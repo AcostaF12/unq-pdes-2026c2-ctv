@@ -11,9 +11,23 @@
     radial-gradient(85% 95% at 92% 0%, rgb(196 154 88 / 0.16), transparent 60%),
     radial-gradient(60% 70% at 10% 100%, rgb(255 255 255 / 0.04), transparent 55%),
     linear-gradient(140deg, #0d0f13 0%, #151820 55%, #1d212b 100%);
-  border: 1px solid rgb(255 255 255 / 0.07);
+  border: 1px solid rgb(214 182 125 / 0.18);
   border-radius: 26px;
   box-shadow: var(--shadow-hard);
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border-radius: 18px;
+  border: 1px solid rgb(214 182 125 / 0.14);
+  pointer-events: none;
+  transition: border-color var(--dur-slow) var(--ease-out);
+}
+
+.hero:hover::before {
+  border-color: rgb(214 182 125 / 0.28);
 }
 
 .hero__scene {
@@ -23,15 +37,29 @@
   pointer-events: none;
 }
 
+.hero__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 720ms var(--ease-out);
+}
+
+.hero__canvas--ready {
+  opacity: 1;
+}
+
 .hero__wash {
   position: absolute;
   top: -28%;
   right: 4%;
-  width: 420px;
-  height: 420px;
+  width: 440px;
+  height: 440px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(214 182 125 / 0.16), transparent 68%);
-  filter: blur(24px);
+  background: radial-gradient(circle, rgb(214 182 125 / 0.17), transparent 68%);
+  will-change: transform, opacity;
   animation: hero-breathe 14s ease-in-out infinite;
 }
 
@@ -39,11 +67,10 @@
   position: absolute;
   bottom: -40%;
   left: -8%;
-  width: 340px;
-  height: 340px;
+  width: 360px;
+  height: 360px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgb(255 255 255 / 0.05), transparent 70%);
-  filter: blur(18px);
+  background: radial-gradient(circle, rgb(255 255 255 / 0.06), transparent 70%);
 }
 
 .hero__arc {
@@ -130,6 +157,11 @@
   border-radius: 24px;
 }
 
+.hero--compact::before {
+  inset: 8px;
+  border-radius: 16px;
+}
+
 .hero--compact .hero__title {
   font-size: clamp(28px, 3.6vw, 38px);
 }
@@ -143,6 +175,8 @@
 }
 
 .hero__cta {
+  position: relative;
+  overflow: hidden;
   margin-top: var(--space-2);
   display: inline-block;
   padding: 10px 22px;
@@ -154,13 +188,17 @@
   border-radius: var(--radius-pill);
   box-shadow: 0 8px 20px rgb(0 0 0 / 0.28);
   transition:
-    transform var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-base) var(--ease-out);
+    transform var(--dur-base) var(--ease-silk),
+    box-shadow var(--dur-base) var(--ease-silk),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
 .hero__cta:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 26px rgb(0 0 0 / 0.36);
+  background: #f8f5ef;
+  box-shadow:
+    0 12px 26px rgb(0 0 0 / 0.36),
+    0 0 0 1px rgb(214 182 125 / 0.45);
 }
 
 @media (max-width: 640px) {

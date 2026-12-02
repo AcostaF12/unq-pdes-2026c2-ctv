@@ -10,3 +10,5 @@ export const ADMIN_USERS_PATH = '/admin/users'
 export const ADMIN_AGENCIES_PATH = '/admin/agencies'
 export const ADMIN_SALES_PATH = '/admin/sales'
 export const ADMIN_SYSTEM_PATH = '/admin/system'
+
+export const ADMIN_AUDIT_PATH = '/admin/audit'

@@ -123,3 +123,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.choice-card:has(input:disabled) { opacity: .55; cursor: not-allowed; background: var(--color-bg); }
+.choice-card input:disabled { cursor: not-allowed; }
+.choice-card:has(input:disabled):hover { transform: none; }

@@ -6,6 +6,8 @@
   --hotel-card-lift: 0px;
   --hotel-card-media-scale: 1;
   --hotel-card-scrim: 0.45;
+  --rx: 0deg;
+  --ry: 0deg;
 
   position: relative;
   display: flex;
@@ -18,11 +20,14 @@
   background: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: 20px;
-  box-shadow: var(--shadow-sm);
-  transform: translate3d(0, var(--hotel-card-lift), 0);
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 1px 0 rgb(255 255 255 / 0.7);
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translate3d(0, var(--hotel-card-lift), 0);
+  transform-style: preserve-3d;
   transition:
-    transform var(--dur-base) var(--ease-out),
-    box-shadow var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-silk),
+    box-shadow var(--dur-base) var(--ease-silk),
     border-color var(--dur-base) var(--ease-out);
   isolation: isolate;
 }

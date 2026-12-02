@@ -18,11 +18,17 @@ export function HotelPhoto({
   viewTransitionName,
 }: HotelPhotoProps) {
   const [failedSrcs, setFailedSrcs] = useState<ReadonlySet<string>>(() => new Set())
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
   const citySrc = photosForCity(cityCode)[0]
   const hotelUsable = Boolean(src) && !isUnusableHotelPhotoUrl(src) && !failedSrcs.has(src)
   const cityUsable = Boolean(citySrc) && !failedSrcs.has(citySrc)
   const displaySrc = hotelUsable ? src : cityUsable ? citySrc : null
-  const classes = ['hotel-photo', size === 'large' ? 'hotel-photo--large' : '']
+  const isLoaded = displaySrc !== null && loadedSrc === displaySrc
+  const classes = [
+    'hotel-photo',
+    size === 'large' ? 'hotel-photo--large' : '',
+    isLoaded ? 'hotel-photo--loaded' : '',
+  ]
     .filter(Boolean)
     .join(' ')
   const transitionStyle = viewTransitionName ? { viewTransitionName } : undefined
@@ -45,6 +51,7 @@ export function HotelPhoto({
         alt={alt}
         loading={size === 'large' ? 'eager' : 'lazy'}
         decoding="async"
+        onLoad={() => setLoadedSrc(displaySrc)}
         onError={() => {
           setFailedSrcs((current) => {
             const next = new Set(current)

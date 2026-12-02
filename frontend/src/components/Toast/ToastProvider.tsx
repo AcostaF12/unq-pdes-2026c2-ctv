@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { AlertIcon, CheckIcon, CloseIcon, InfoIcon } from '../Icons/Icons'
 import './Toast.css'
 
 type ToastTone = 'success' | 'info' | 'error'
@@ -44,7 +45,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => (
           <div key={toast.id} className={`toast toast--${toast.tone}`} role="status">
             <span className="toast__icon" aria-hidden="true">
-              {toast.tone === 'error' ? '!' : toast.tone === 'info' ? 'i' : '✓'}
+              {toast.tone === 'error' ? (
+                <AlertIcon size={13} />
+              ) : toast.tone === 'info' ? (
+                <InfoIcon size={13} />
+              ) : (
+                <CheckIcon size={13} />
+              )}
             </span>
             <span className="toast__message">{toast.message}</span>
             <button
@@ -53,7 +60,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               aria-label="Cerrar aviso"
               onClick={() => dismiss(toast.id)}
             >
-              ×
+              <CloseIcon size={14} />
             </button>
           </div>
         ))}

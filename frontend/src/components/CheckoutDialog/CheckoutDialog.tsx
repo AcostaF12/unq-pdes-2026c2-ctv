@@ -15,6 +15,9 @@ interface CheckoutDialogProps {
   status: CheckoutStatus
   purchase?: Purchase
   error?: string | null
+  checking?: boolean
+  availabilityError?: string | null
+  onRetry?: () => void
   onConfirm: () => void
   onClose: () => void
 }
@@ -44,6 +47,9 @@ export function CheckoutDialog({
   status,
   purchase,
   error,
+  checking = false,
+  availabilityError,
+  onRetry,
   onConfirm,
   onClose,
 }: CheckoutDialogProps) {
@@ -185,13 +191,15 @@ export function CheckoutDialog({
                 {error}
               </p>
             ) : null}
+            {checking ? <p role="status" className="catalog__muted">Verificando precio y disponibilidad…</p> : null}
+            {availabilityError ? <p role="alert" className="catalog__error">{availabilityError}{' '}<Button type="button" variant="ghost" onClick={onRetry} disabled={checking}>Actualizar disponibilidad</Button></p> : null}
             {soldOut ? (
               <p className="catalog__error" role="alert">
                 Uno de los vuelos ya no tiene asientos disponibles.
               </p>
             ) : null}
             <div className="checkout__actions">
-              <Button type="button" onClick={onConfirm} disabled={soldOut} data-autofocus>
+              <Button type="button" onClick={onConfirm} disabled={soldOut || checking || Boolean(availabilityError)} data-autofocus>
                 Confirmar compra
               </Button>
               <Button type="button" variant="ghost" onClick={onClose}>

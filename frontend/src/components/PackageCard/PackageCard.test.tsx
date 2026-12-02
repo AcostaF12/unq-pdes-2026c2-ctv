@@ -40,7 +40,7 @@ describe('PackageCard', () => {
     expect(screen.getByText('Despegar')).toBeInTheDocument()
     expect(screen.getByLabelText('Puntaje 7.5 de 10 · 4 reseñas')).toBeInTheDocument()
     expect(screen.getByText('USD 1500')).toBeInTheDocument()
-    expect(screen.queryByText('★ Destacado')).not.toBeInTheDocument()
+    expect(screen.queryByText('Destacado')).not.toBeInTheDocument()
   })
 
   it('shows the empty rating state when there are no reviews', () => {
@@ -52,13 +52,13 @@ describe('PackageCard', () => {
   it('highlights packages with an excellent score backed by several reviews', () => {
     renderCard({ ...base, averageScore: 9.4, reviewCount: 3 })
 
-    expect(screen.getByText('★ Destacado')).toBeInTheDocument()
+    expect(screen.getByText('Destacado')).toBeInTheDocument()
   })
 
   it('does not highlight an excellent score backed by a single review', () => {
     renderCard({ ...base, averageScore: 10, reviewCount: 1 })
 
-    expect(screen.queryByText('★ Destacado')).not.toBeInTheDocument()
+    expect(screen.queryByText('Destacado')).not.toBeInTheDocument()
   })
 
   it('renders the heart only when favorites are available and reports toggles', async () => {

@@ -5,6 +5,7 @@ import { getApiErrorMessage } from '../../api/errors'
 import { listFlights } from '../../api/flights'
 import type { Flight } from '../../api/packages'
 import { queryKeys } from '../../query/keys'
+import { Button } from '../Button/Button'
 import { Input } from '../Input/Input'
 import { Select } from '../Select/Select'
 import { describeFlight, describeSeats, outboundOptions, returnOptions } from './flightOptions'
@@ -51,6 +52,7 @@ interface FlightPickerProps extends FlightSelection {
   onChange: (selection: FlightSelection) => void
   outboundError?: string
   returnError?: string
+  onFlightsResolved?: (outbound: Flight | undefined, inbound: Flight | undefined) => void
 }
 
 interface FlightChoicesProps {
@@ -100,6 +102,7 @@ function FlightChoices({
                   value={flight.id}
                   aria-label={describeFlight(flight)}
                   checked={value === String(flight.id)}
+                  disabled={flight.availability <= 0}
                   onChange={() => onSelect(String(flight.id))}
                 />
                 <span className="choice-card__title">{flight.airline}</span>
@@ -131,6 +134,7 @@ export function FlightPicker({
   onChange,
   outboundError,
   returnError,
+  onFlightsResolved,
 }: FlightPickerProps) {
   const [origin, setOrigin] = useState('')
   const [outboundDate, setOutboundDate] = useState('')
@@ -170,12 +174,17 @@ export function FlightPicker({
     [returnQuery.data, selectedOutbound],
   )
 
+  const selectedReturn = inbound.find((flight) => String(flight.id) === returnFlightId)
+  useEffect(() => {
+    onFlightsResolved?.(selectedOutbound, selectedReturn)
+  }, [selectedOutbound, selectedReturn, onFlightsResolved])
+
   useEffect(() => {
     if (!selectedOutbound || !returnQuery.isSuccess || returnQuery.isFetching) {
       return
     }
-    const available = returnOptions(returnQuery.data ?? [], selectedOutbound)
-    const stillValid = available.some((flight) => String(flight.id) === returnFlightId)
+    const available = returnOptions(returnQuery.data ?? [], selectedOutbound).filter((flight) => flight.availability > 0)
+    const stillValid = returnOptions(returnQuery.data ?? [], selectedOutbound).some((flight) => String(flight.id) === returnFlightId)
     if (returnFlightId && stillValid) {
       return
     }
@@ -244,6 +253,7 @@ export function FlightPicker({
           }}
         />
         <Input
+          min={selectedOutbound?.flightDate}
           label="Fecha de vuelta"
           data-testid="package-return-date"
           type="date"
@@ -288,7 +298,12 @@ export function FlightPicker({
       />
       {loadError ? (
         <p className="flight-picker__error" role="alert">
-          {getApiErrorMessage(loadError) ?? 'No pudimos cargar los vuelos. Intentá de nuevo.'}
+          {getApiErrorMessage(loadError) ?? 'No pudimos cargar los vuelos. Intentá de nuevo.'}{' '}
+          <Button type="button" variant="ghost" onClick={() => {
+            if (destinationCode) void outboundQuery.refetch()
+            if (returnParams) void returnQuery.refetch()
+            if (citiesQuery.isError) void citiesQuery.refetch()
+          }}>Reintentar vuelos</Button>
         </p>
       ) : null}
     </div>

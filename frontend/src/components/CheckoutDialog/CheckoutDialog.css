@@ -6,29 +6,39 @@
   place-items: center;
   padding: var(--space-3);
   overflow-y: auto;
-  background: rgb(18 20 23 / 0.56);
-  backdrop-filter: blur(8px);
-  animation: fade-in var(--dur-base) var(--ease-out);
+  background: rgb(14 16 21 / 0.62);
+  backdrop-filter: blur(10px);
+  animation: fade-in var(--dur-base) var(--ease-silk);
 }
 
 .checkout {
   position: relative;
   width: min(100%, 520px);
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  box-shadow: var(--shadow-hard);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 24%, var(--color-line));
+  box-shadow:
+    var(--shadow-hard),
+    0 0 0 1px rgb(255 255 255 / 0.7) inset;
   padding: var(--space-5);
   overflow: hidden;
-  animation: pop-in 380ms var(--ease-spring);
+  animation: pop-in 380ms var(--ease-silk);
   outline: none;
   border-radius: 24px;
+}
+
+.checkout::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-brand), transparent);
 }
 
 .checkout__stage {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  animation: fade-up 300ms var(--ease-out) backwards;
+  animation: fade-up 340ms var(--ease-silk) backwards;
 }
 
 .checkout__eyebrow {
@@ -151,7 +161,8 @@
   left: 0;
   right: 0;
   top: 50%;
-  border-top: 1px dashed var(--color-line);
+  border-top: 1px dashed var(--color-brand);
+  opacity: 0.55;
 }
 
 .checkout__runway-plane {
@@ -160,6 +171,7 @@
   left: 0;
   display: inline-flex;
   color: var(--color-brand);
+  filter: drop-shadow(0 0 8px rgb(214 182 125 / 0.55));
   animation: runway-fly 2.4s var(--ease-out) infinite;
 }
 

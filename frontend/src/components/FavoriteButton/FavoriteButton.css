@@ -6,8 +6,9 @@
   stroke-width: 1.9;
   stroke-linejoin: round;
   transition:
-    fill var(--dur-base) var(--ease-out),
-    stroke var(--dur-base) var(--ease-out);
+    fill var(--dur-base) var(--ease-silk),
+    stroke var(--dur-base) var(--ease-silk),
+    transform var(--dur-base) var(--ease-spring);
 }
 
 .heart--filled {
@@ -25,8 +26,8 @@
   font-family: var(--font-display);
   font-weight: 700;
   transition:
-    transform var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-base) var(--ease-spring),
+    box-shadow var(--dur-base) var(--ease-silk),
     background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out);
 }
@@ -62,11 +63,12 @@
 
 .favorite-btn--icon:hover:not(:disabled) {
   background: #fff;
-  transform: scale(1.06);
+  transform: scale(1.08);
+  box-shadow: 0 6px 18px rgb(18 20 23 / 0.22);
 }
 
 .favorite-btn--icon:active:not(:disabled) {
-  transform: scale(0.95);
+  transform: scale(0.92);
 }
 
 .favorite-btn--labeled {

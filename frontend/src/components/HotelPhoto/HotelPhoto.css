@@ -11,12 +11,17 @@
   animation: photo-shimmer 1.4s linear infinite;
 }
 
+.hotel-photo--loaded {
+  animation: none;
+  background: #1c1f26;
+}
+
 .hotel-photo__img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: fade-in 600ms var(--ease-out) backwards;
+  animation: fade-in 420ms var(--ease-out) backwards;
 }
 
 .hotel-photo::after {
@@ -38,8 +43,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--color-ink);
-  background: rgb(255 255 255 / 0.92);
-  backdrop-filter: blur(8px);
+  background: rgb(255 255 255 / 0.94);
   border: 0;
   padding: 4px 10px;
   border-radius: var(--radius-pill);

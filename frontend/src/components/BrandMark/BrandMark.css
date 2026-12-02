@@ -1,72 +1,128 @@
 .brand-mark {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   min-width: 0;
 }
 
 .brand-mark__mark {
   display: block;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
   object-fit: cover;
   border-radius: 10px;
-  background: var(--color-ink);
-  border: 1px solid color-mix(in srgb, var(--color-brand) 30%, transparent);
-  box-shadow: 0 2px 10px rgb(18 20 23 / 0.14);
-  transition: transform var(--dur-base) var(--ease-spring);
+  background: #0f1314;
+  border: 1px solid rgb(214 182 125 / 0.34);
+  box-shadow:
+    0 2px 10px rgb(18 20 23 / 0.16),
+    0 0 0 1px rgb(18 20 23 / 0.05);
+  transition:
+    transform var(--dur-base) var(--ease-spring),
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
 }
 
 .brand-mark:hover .brand-mark__mark {
   transform: scale(1.04);
+  border-color: rgb(214 182 125 / 0.72);
+  box-shadow:
+    0 6px 20px rgb(152 112 53 / 0.24),
+    0 0 0 3px rgb(214 182 125 / 0.14);
 }
 
 .brand-mark__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
 .brand-mark__code {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-family: var(--font-body);
   font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.26em;
   line-height: 1;
   color: var(--color-brand);
 }
 
+.brand-mark__code::after {
+  content: '';
+  width: 16px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-brand) 68%, transparent),
+    transparent
+  );
+  transition: width var(--dur-base) var(--ease-out);
+}
+
+.brand-mark:hover .brand-mark__code::after {
+  width: 24px;
+}
+
 .brand-mark__name {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-weight: 700;
   font-size: 15.5px;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
   color: var(--color-ink);
 }
 
 .brand-mark--auth {
   margin-bottom: var(--space-3);
+  gap: 14px;
 }
 
 .brand-mark--auth .brand-mark__mark {
-  width: 44px;
-  height: 44px;
-  flex-basis: 44px;
+  width: 48px;
+  height: 48px;
+  flex-basis: 48px;
   border-radius: 12px;
 }
 
 .brand-mark--auth .brand-mark__name {
-  font-size: 19px;
+  font-size: 20px;
+  letter-spacing: -0.03em;
 }
 
 /* On the dark obsidian editorial panel, the wordmark turns warm ivory & champagne. */
+.brand-mark--light .brand-mark__mark {
+  border-color: rgb(214 182 125 / 0.44);
+  box-shadow:
+    0 6px 22px rgb(0 0 0 / 0.38),
+    0 0 0 1px rgb(214 182 125 / 0.14);
+}
+
 .brand-mark--light .brand-mark__name {
-  color: #fff;
+  color: #f8f5ef;
 }
 
 .brand-mark--light .brand-mark__code {
   color: #d6b67d;
+}
+
+.brand-mark--light .brand-mark__code::after {
+  background: linear-gradient(90deg, rgb(214 182 125 / 0.78), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark__mark,
+  .brand-mark__code::after {
+    transition: none;
+  }
+
+  .brand-mark:hover .brand-mark__mark {
+    transform: none;
+  }
+
+  .brand-mark:hover .brand-mark__code::after {
+    width: 16px;
+  }
 }

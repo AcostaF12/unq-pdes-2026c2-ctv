@@ -20,25 +20,29 @@
 
 .rating__stars {
   position: relative;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   line-height: 1;
   white-space: nowrap;
 }
 
-.rating--md .rating__stars {
-  font-size: 18px;
+.rating__star-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .rating__stars-base {
+  display: inline-flex;
   color: #ded9cf;
 }
 
 .rating__stars-fill {
   position: absolute;
   inset: 0 auto 0 0;
+  display: inline-flex;
   overflow: hidden;
   color: #c28e3a;
-  -webkit-text-stroke: 0;
   transition: width var(--dur-slow) var(--ease-out);
 }
 

@@ -18,7 +18,7 @@
 
 .photo-carousel__img--leaving {
   z-index: 0;
-  animation: carousel-fade-out 520ms var(--ease-out) forwards;
+  animation: carousel-fade-out 580ms var(--ease-silk) forwards;
 }
 
 .photo-carousel__img--active {
@@ -27,13 +27,13 @@
 
 .photo-carousel__img--next {
   animation:
-    carousel-in-next 520ms var(--ease-out),
+    carousel-in-next 580ms var(--ease-silk),
     ken-burns 12s var(--ease-out) forwards;
 }
 
 .photo-carousel__img--prev {
   animation:
-    carousel-in-prev 520ms var(--ease-out),
+    carousel-in-prev 580ms var(--ease-silk),
     ken-burns 12s var(--ease-out) forwards;
 }
 
@@ -92,17 +92,18 @@
   font-size: 20px;
   line-height: 1;
   color: var(--color-ink);
-  background: rgb(255 255 255 / 0.88);
-  border: 0;
+  background: rgb(255 255 255 / 0.9);
+  border: 1px solid rgb(214 182 125 / 0.25);
   border-radius: 50%;
   box-shadow: 0 4px 16px rgb(18 20 23 / 0.2);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
   cursor: pointer;
   padding: 0;
-  opacity: 0.82;
+  opacity: 0.84;
   transition:
     opacity var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out),
+    transform var(--dur-base) var(--ease-silk),
+    border-color var(--dur-base) var(--ease-out),
     background-color var(--dur-fast) var(--ease-out);
 }
 
@@ -121,7 +122,8 @@
 
 .photo-carousel__nav:hover {
   background: #fff;
-  transform: translateY(-50%) scale(1.06);
+  border-color: rgb(214 182 125 / 0.65);
+  transform: translateY(-50%) scale(1.07);
 }
 
 .photo-carousel__nav:active {

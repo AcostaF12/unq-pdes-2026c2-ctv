@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { HeroCanvas3D } from './HeroCanvas3D'
 import './HeroScene.css'
 
 interface HeroSceneProps {
@@ -9,14 +10,23 @@ interface HeroSceneProps {
   children?: ReactNode
   /** Shorter banner for secondary pages; the catalog uses the tall one under the search card. */
   compact?: boolean
+  /** Optional IATA city code to rotate the 3D globe toward. */
+  focusCity?: string
 }
 
-/** Minimalist architectural backdrop (ambient gold glow and fine flight arc); sizes itself to the parent. */
-export function SceneBackdrop() {
+/** Architectural backdrop combining Three.js 3D globe & flight arcs with crisp SVG vector fallback. */
+export function SceneBackdrop({
+  variant = 'banner',
+  focusCity,
+}: {
+  variant?: 'banner' | 'auth'
+  focusCity?: string
+}) {
   return (
     <div className="hero__scene" aria-hidden="true">
       <span className="hero__wash" />
       <span className="hero__orb" />
+      <HeroCanvas3D variant={variant} focusCity={focusCity} />
       <svg
         className="hero__arc"
         viewBox="0 0 1200 320"
@@ -51,10 +61,17 @@ export function SceneBackdrop() {
 /**
  * Editorial dark-obsidian banner used across top-level pages.
  */
-export function HeroScene({ eyebrow, title, subtitle, children, compact = false }: HeroSceneProps) {
+export function HeroScene({
+  eyebrow,
+  title,
+  subtitle,
+  children,
+  compact = false,
+  focusCity,
+}: HeroSceneProps) {
   return (
     <section className={compact ? 'hero hero--compact' : 'hero'}>
-      <SceneBackdrop />
+      <SceneBackdrop focusCity={focusCity} />
       <div className="hero__copy">
         <p className="hero__eyebrow">{eyebrow}</p>
         <h1 className="hero__title">{title}</h1>

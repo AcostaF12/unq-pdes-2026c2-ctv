@@ -30,6 +30,13 @@ describe('flight option helpers', () => {
     expect(returnOptions(allFlights, undefined)).toEqual([])
   })
 
+  it('excludes returns before the outbound departure and handles both time formats', () => {
+    const earlier = { ...returnFromParis, id: 30, flightDate: outboundToParis.flightDate, departureTime: '07:30' }
+    const simultaneous = { ...earlier, id: 31, departureTime: '08:30:00' }
+    const later = { ...earlier, id: 32, departureTime: '09:30:00' }
+    expect(returnOptions([earlier, simultaneous, later, returnFromParis], outboundToParis).map((flight) => flight.id)).toEqual([32, 2])
+  })
+
   it('describes flights with airline, date, time, route and seats left', () => {
     expect(describeFlight(returnFromParis)).toBe('Air Sur · 2026-12-10 08:30 · PAR → BUE · 1 lugar')
     expect(flightChoiceLabel(returnFromParis)).toBe('Air Sur · 08:30 · 1 lugar')
@@ -120,6 +127,12 @@ describe('FlightPicker', () => {
     await user.click(screen.getByRole('radio', { name: describeFlight(laterOutboundToParis) }))
 
     expect(checkedValue('Vuelo de vuelta')).toBe(String(returnFromParis.id))
+  })
+
+  it('shows sold-out flights but prevents selecting them', async () => {
+    renderPicker('PAR')
+    expect(await screen.findByRole('radio', { name: describeFlight(laterOutboundToParis) })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: describeFlight(outboundToParis) })).toBeEnabled()
   })
 
   it('tells the admin when there are no flights to the destination', async () => {

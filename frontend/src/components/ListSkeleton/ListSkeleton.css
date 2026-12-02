@@ -19,10 +19,11 @@
 
 .list-skeleton__item {
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 14%, var(--color-line));
   box-shadow: var(--shadow-sm);
   overflow: hidden;
   border-radius: 20px;
+  animation: fade-up var(--dur-base) var(--ease-silk) backwards;
 }
 
 .list-skeleton--rows .list-skeleton__item {
@@ -44,9 +45,9 @@
   height: 196px;
   border-bottom: 0;
   background:
-    linear-gradient(90deg, #efece5 0%, #faf8f4 45%, #efece5 100%) 0 0 / 200% 100%,
+    linear-gradient(90deg, #efece5 0%, #faf8f4 35%, #f5efe3 50%, #faf8f4 65%, #efece5 100%) 0 0 / 200% 100%,
     #efece5;
-  animation: skeleton-shift 1.2s linear infinite;
+  animation: skeleton-shift 1.35s ease-in-out infinite;
 }
 
 .list-skeleton--detail .list-skeleton__media {
@@ -72,9 +73,9 @@
   width: 100%;
   border: 0;
   background:
-    linear-gradient(90deg, #efece5 0%, #faf8f4 45%, #efece5 100%) 0 0 / 200% 100%,
+    linear-gradient(90deg, #efece5 0%, #faf8f4 35%, #f5efe3 50%, #faf8f4 65%, #efece5 100%) 0 0 / 200% 100%,
     #efece5;
-  animation: skeleton-shift 1.2s linear infinite;
+  animation: skeleton-shift 1.35s ease-in-out infinite;
   border-radius: var(--radius-pill);
 }
 

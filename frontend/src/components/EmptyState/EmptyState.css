@@ -1,6 +1,8 @@
 .empty-state {
+  position: relative;
+  overflow: hidden;
   background: var(--color-surface);
-  border: 1px solid var(--color-line);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 18%, var(--color-line));
   box-shadow: var(--shadow-sm);
   padding: var(--space-6) var(--space-5);
   display: flex;
@@ -11,6 +13,15 @@
   margin-inline: auto;
   text-align: center;
   border-radius: 24px;
+  animation: empty-state-in 440ms var(--ease-silk) backwards;
+}
+
+.empty-state::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-brand) 55%, transparent), transparent);
 }
 
 .empty-state--error {
@@ -88,6 +99,8 @@
 }
 
 .empty-state__cta {
+  position: relative;
+  overflow: hidden;
   display: inline-block;
   font-family: var(--font-display);
   font-size: 14px;
@@ -101,12 +114,14 @@
   border-radius: var(--radius-pill);
   transition:
     background-color var(--dur-fast) var(--ease-out),
-    transform var(--dur-fast) var(--ease-out);
+    box-shadow var(--dur-base) var(--ease-silk),
+    transform var(--dur-base) var(--ease-silk);
 }
 
 .empty-state__cta:hover {
   background: var(--color-primary-hover);
-  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgb(18 20 23 / 0.22);
+  transform: translateY(-2px);
 }
 
 .empty-state__cta:active {

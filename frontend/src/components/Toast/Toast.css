@@ -15,17 +15,18 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 16px;
-  background: var(--color-ink);
-  color: #fff;
-  border: 1px solid rgb(255 255 255 / 0.12);
+  padding: 13px 16px;
+  background: rgb(18 20 23 / 0.94);
+  backdrop-filter: blur(14px);
+  color: #f8f5ef;
+  border: 1px solid rgb(214 182 125 / 0.28);
   box-shadow: var(--shadow-hard);
   font-family: var(--font-body);
   font-size: 13.5px;
   font-weight: 600;
   pointer-events: auto;
-  animation: toast-in 340ms var(--ease-spring) both;
-  border-radius: 14px;
+  animation: toast-in 360ms var(--ease-silk) both;
+  border-radius: 16px;
 }
 
 .toast__icon {

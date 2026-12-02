@@ -8,7 +8,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="auth">
       <aside className="auth__scene" aria-hidden="true">
-        <SceneBackdrop />
+        <SceneBackdrop variant="auth" />
         <div className="auth__brand">
           <BrandMark variant="auth" tone="light" />
         </div>

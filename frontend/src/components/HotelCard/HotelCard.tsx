@@ -1,6 +1,10 @@
-import type { PointerEvent } from 'react'
+import { useContext } from 'react'
+import { QueryClientContext } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import type { Hotel } from '../../api/hotels'
+import { getHotel, type Hotel } from '../../api/hotels'
+import { resetCardSpotlight, updateCardSpotlight } from '../../lib/spotlight'
+import { queryKeys } from '../../query/keys'
+import { preloadHotelDetail } from '../../router/preload'
 import { HotelPhoto } from '../HotelPhoto/HotelPhoto'
 import './HotelCard.css'
 
@@ -8,22 +12,28 @@ interface HotelCardProps {
   hotel: Hotel
 }
 
-function updateCardSpotlight(event: PointerEvent<HTMLElement>) {
-  const rect = event.currentTarget.getBoundingClientRect()
-  if (rect.width <= 0 || rect.height <= 0) {
-    return
-  }
-  event.currentTarget.style.setProperty('--mx', `${event.clientX - rect.left}px`)
-  event.currentTarget.style.setProperty('--my', `${event.clientY - rect.top}px`)
-}
-
 export function HotelCard({ hotel }: HotelCardProps) {
+  const queryClient = useContext(QueryClientContext)
+  const warmHotel = () => {
+    preloadHotelDetail()
+    if (queryClient) {
+      void queryClient.prefetchQuery({
+        queryKey: queryKeys.hotels.detail(hotel.id),
+        queryFn: () => getHotel(hotel.id),
+        staleTime: 30_000,
+      })
+    }
+  }
   return (
     <Link
       className="hotel-card"
       to={`/hotels/${hotel.id}`}
+      state={{ previewHotel: hotel }}
       viewTransition
+      onPointerEnter={warmHotel}
+      onFocus={warmHotel}
       onPointerMove={updateCardSpotlight}
+      onPointerLeave={resetCardSpotlight}
     >
       <HotelPhoto
         src={hotel.photoUrl}

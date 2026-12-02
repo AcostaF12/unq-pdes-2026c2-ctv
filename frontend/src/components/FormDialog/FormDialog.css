@@ -1,0 +1,53 @@
+.form-dialog {
+  width: min(760px, calc(100% - 32px));
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 24px;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 22%, var(--color-line));
+  border-radius: 24px;
+  box-shadow: var(--shadow-hard);
+}
+
+.form-dialog[open] {
+  animation: dialog-in 320ms var(--ease-silk) backwards;
+}
+
+.form-dialog::backdrop {
+  background: rgb(14 16 21 / 0.6);
+  backdrop-filter: blur(8px);
+  animation: fade-in var(--dur-base) var(--ease-silk) backwards;
+}
+.form-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--color-line);
+}
+.form-dialog__header h2 { margin: 0; font-size: 22px; }
+.form-dialog__header button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  background: var(--color-bg);
+  color: inherit;
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.form-dialog__header button:hover:not(:disabled) {
+  background: var(--color-secondary);
+  border-color: color-mix(in srgb, var(--color-brand) 36%, var(--color-line));
+  transform: rotate(90deg);
+}
+.form-dialog .catalog__form.package-form { margin: 0; padding: 0; border: 0; box-shadow: none; overflow: visible; }
+.form-dialog .catalog__form.package-form::before { display: none; }
