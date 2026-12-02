@@ -1,9 +1,9 @@
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --dur-fast: 140ms;
-  --dur-base: 240ms;
-  --dur-slow: 480ms;
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --dur-fast: 150ms;
+  --dur-base: 260ms;
+  --dur-slow: 520ms;
 }
 
 @keyframes fade-in {
@@ -18,7 +18,7 @@
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -29,7 +29,7 @@
 @keyframes pop-in {
   0% {
     opacity: 0;
-    transform: scale(0.88) translateY(10px);
+    transform: scale(0.95) translateY(6px);
   }
   100% {
     opacity: 1;
@@ -42,10 +42,10 @@
     transform: scale(1);
   }
   35% {
-    transform: scale(1.45) rotate(-8deg);
+    transform: scale(1.35);
   }
   70% {
-    transform: scale(0.92) rotate(4deg);
+    transform: scale(0.94);
   }
   100% {
     transform: scale(1);
@@ -55,20 +55,40 @@
 @keyframes card-out {
   to {
     opacity: 0;
-    transform: scale(0.9) translateY(8px);
+    transform: scale(0.95) translateY(6px);
+  }
+}
+
+@keyframes ken-burns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-0.6%, -0.4%, 0);
   }
 }
 
 /* Staggered entrance for lists: set --i on each item. */
 .reveal {
-  /* `backwards` (not `both`) so the final keyframe does not pin transform and block hover effects. */
   animation: fade-up var(--dur-slow) var(--ease-out) backwards;
-  animation-delay: calc(min(var(--i, 0), 12) * 55ms);
+  animation-delay: calc(min(var(--i, 0), 10) * 45ms);
 }
 
-/* Route change: the page body slides in once per pathname. */
+/* Route change: gentle entrance per pathname when native View Transitions are inactive. */
 .page-transition {
-  animation: fade-up 360ms var(--ease-out) backwards;
+  animation: fade-up 340ms var(--ease-out) backwards;
+}
+
+/* Native View Transitions API: silky shared-element morphs & root crossfade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-out);
+}
+
+::view-transition-group(*) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -80,5 +100,11 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(*) {
+    animation-duration: 0.001ms !important;
   }
 }

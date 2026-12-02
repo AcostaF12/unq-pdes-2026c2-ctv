@@ -4,36 +4,37 @@
   flex: 0 0 auto;
   font-family: var(--font-display);
   font-weight: 700;
+  letter-spacing: 0.02em;
   line-height: 1;
   border-radius: 50%;
 }
 
 .user-avatar--sm {
-  width: 36px;
-  height: 36px;
-  font-size: 13px;
+  width: 34px;
+  height: 34px;
+  font-size: 12px;
 }
 
 .user-avatar--md {
-  width: 44px;
-  height: 44px;
-  font-size: 15px;
+  width: 42px;
+  height: 42px;
+  font-size: 14px;
 }
 
 .user-avatar--lg {
-  width: 72px;
-  height: 72px;
-  font-size: 24px;
+  width: 68px;
+  height: 68px;
+  font-size: 22px;
 }
 
 .user-avatar--on-dark {
-  background: linear-gradient(135deg, var(--color-brand), #5b8cff);
-  color: #fff;
-  border: 0;
+  background: linear-gradient(135deg, #1b1e24, #2e323c);
+  color: #e6cfa3;
+  border: 1px solid rgb(196 154 88 / 0.35);
 }
 
 .user-avatar--on-light {
   background: var(--color-secondary);
-  color: var(--color-brand);
-  border: 0;
+  color: var(--color-brand-dark);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 24%, transparent);
 }

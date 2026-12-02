@@ -33,7 +33,7 @@ export function RelatedPackages({ title, filters, excludeId, seeAllTo, limit = 3
       <header className="related__head">
         <h2>{title}</h2>
         {seeAllTo ? (
-          <Link className="related__all" to={seeAllTo}>
+          <Link className="related__all" to={seeAllTo} viewTransition>
             Ver todos →
           </Link>
         ) : null}

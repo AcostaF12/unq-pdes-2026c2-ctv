@@ -1,17 +1,20 @@
 .btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: #fff;
   background: var(--color-primary);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-primary);
   border-radius: var(--radius-pill);
-  box-shadow: 0 6px 16px rgb(255 107 0 / 0.28);
-  padding: 13px 26px;
+  box-shadow: 0 4px 14px rgb(18 20 23 / 0.14);
+  padding: 12px 24px;
   cursor: pointer;
   transition:
     transform var(--dur-fast) var(--ease-out),
@@ -20,32 +23,56 @@
     border-color var(--dur-fast) var(--ease-out);
 }
 
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 24%,
+    rgb(226 196 140 / 0.22) 50%,
+    transparent 76%
+  );
+  transform: translateX(-115%);
+  transition: transform 640ms var(--ease-out);
+}
+
+.btn:hover:not(:disabled)::after {
+  transform: translateX(115%);
+}
+
+.btn--ghost::after {
+  display: none;
+}
+
 .btn:hover:not(:disabled) {
   background: var(--color-primary-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgb(255 107 0 / 0.34);
+  border-color: var(--color-primary-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgb(18 20 23 / 0.2);
 }
 
 .btn:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow: 0 3px 8px rgb(255 107 0 / 0.25);
+  box-shadow: 0 2px 6px rgb(18 20 23 / 0.14);
 }
 
 .btn:focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
 .btn:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.45;
   transform: none;
   box-shadow: none;
 }
 
 .btn--ghost {
   background: var(--color-surface);
-  color: var(--color-brand);
+  color: var(--color-ink);
   border-color: var(--color-line);
   box-shadow: none;
 }

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../api/errors'
@@ -93,6 +93,8 @@ export function PackageDetail() {
   const [comment, setComment] = useState('')
   const [error, setError] = useState<string | null>(invalidId ? 'Paquete inválido.' : null)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
+  const [stickyVisible, setStickyVisible] = useState(false)
+  const actionsRef = useRef<HTMLDivElement>(null)
 
   const detailQuery = useQuery({
     queryKey: queryKeys.packages.detail(packageId),
@@ -112,6 +114,25 @@ export function PackageDetail() {
   const alreadyReviewed = Boolean(
     user && detail?.reviews.some((review) => review.buyerUsername === user.username),
   )
+
+  useEffect(() => {
+    const target = actionsRef.current
+    if (!target || typeof IntersectionObserver === 'undefined') {
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (!entry) {
+          return
+        }
+        setStickyVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0)
+      },
+      { threshold: 0 },
+    )
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [detail?.id, isBuyer])
 
   const buyMutation = useMutation({
     mutationFn: () => buyPackage(packageId),
@@ -179,7 +200,7 @@ export function PackageDetail() {
                 'No pudimos cargar este paquete. Intentá de nuevo.')
           }
           action={
-            <Link className="empty-state__cta" to="/trips">
+            <Link className="empty-state__cta" to="/trips" viewTransition>
               Volver al catálogo
             </Link>
           }
@@ -198,7 +219,7 @@ export function PackageDetail() {
 
   return (
     <section className="page">
-      <Link className="catalog__back" to="/trips">
+      <Link className="catalog__back" to="/trips" viewTransition>
         ← Volver
       </Link>
       <article className="package-detail">
@@ -207,6 +228,7 @@ export function PackageDetail() {
             key={detail.destination.code}
             cityCode={detail.destination.code}
             alt={detail.hotel.name}
+            viewTransitionName={`package-photo-${detail.id}`}
           />
           <p className="package-detail__route">
             {detail.origin.name} → {detail.destination.name}
@@ -256,7 +278,7 @@ export function PackageDetail() {
             </p>
           ) : null}
           {isBuyer ? (
-            <div className="catalog__actions">
+            <div className="catalog__actions" ref={actionsRef}>
               <Button
                 type="button"
                 onClick={openCheckout}
@@ -279,7 +301,7 @@ export function PackageDetail() {
                 onClick={() => favorites.toggle(detail)}
               />
               {purchased ? (
-                <Link className="package-detail__link" to="/purchases">
+                <Link className="package-detail__link" to="/purchases" viewTransition>
                   Ver mis compras →
                 </Link>
               ) : null}
@@ -363,6 +385,28 @@ export function PackageDetail() {
         excludeId={detail.id}
         seeAllTo={`/trips?destination=${encodeURIComponent(detail.destination.code)}`}
       />
+
+      {isBuyer && stickyVisible && !checkoutOpen ? (
+        <aside className="package-sticky-bar" aria-label="Resumen rápido de compra">
+          <div className="package-sticky-bar__info">
+            <span className="package-sticky-bar__name">{detail.name}</span>
+            <strong className="package-sticky-bar__price">USD {detail.price}</strong>
+          </div>
+          <Button
+            type="button"
+            onClick={openCheckout}
+            disabled={purchased || detail.active === false || detail.agency.active === false}
+          >
+            {detail.active === false
+              ? 'Paquete archivado'
+              : detail.agency.active === false
+                ? 'Agencia inactiva'
+                : purchased
+                  ? 'Ya comprado'
+                  : 'Comprar'}
+          </Button>
+        </aside>
+      ) : null}
 
       {checkoutOpen && detail.active !== false && detail.agency.active !== false ? (
         <CheckoutDialog

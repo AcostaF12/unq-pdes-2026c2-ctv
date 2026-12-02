@@ -6,13 +6,13 @@
 
 .flight-picker__error {
   grid-column: 1 / -1;
-  font-family: var(--font-mono);
-  font-size: 13px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
   color: var(--color-error);
   background: var(--color-error-bg);
-  border: var(--border-width) solid var(--color-error);
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--color-error) 28%, transparent);
+  padding: 10px 14px;
+  border-radius: 12px;
 }
 
 .flight-picker__filters {
@@ -31,6 +31,7 @@
 .flight-picker__hint {
   grid-column: 1 / -1;
   font-size: 14px;
+  color: var(--color-muted);
 }
 
 .flight-picker__group {
@@ -42,9 +43,9 @@
 
 .flight-picker__group-title,
 .flight-picker__day-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-muted);
 }
@@ -63,27 +64,27 @@
 .choice-card {
   position: relative;
   display: grid;
-  gap: 2px;
-  padding: var(--space-3);
+  gap: 3px;
+  padding: 14px 16px;
   background: var(--color-surface);
-  border: var(--border-width) solid var(--color-line);
-  border-radius: var(--radius);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
   cursor: pointer;
   transition:
-    border-color 160ms ease,
-    transform 160ms ease,
-    box-shadow 160ms ease;
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
 }
 
 .choice-card:hover {
   transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--color-brand) 35%, var(--color-line));
+  border-color: color-mix(in srgb, var(--color-brand) 38%, var(--color-line));
 }
 
 .choice-card:has(input:checked),
 .choice-card--selected {
-  border-color: var(--color-brand);
-  background: color-mix(in srgb, var(--color-brand) 6%, var(--color-surface));
+  border-color: var(--color-ink);
+  background: var(--color-secondary);
   box-shadow: inset 3px 0 0 var(--color-brand);
 }
 
@@ -105,7 +106,7 @@
 }
 
 .choice-card:focus-within {
-  outline: 3px solid var(--color-focus);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 

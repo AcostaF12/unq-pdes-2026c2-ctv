@@ -13,15 +13,19 @@
 }
 
 .related__head h2 {
-  font-size: 22px;
+  font-size: 20px;
+  letter-spacing: -0.02em;
 }
 
 .related__all {
-  font-family: var(--font-mono);
-  font-size: 13px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-brand-dark);
   text-decoration: none;
 }
 
 .related__all:hover {
-  color: var(--color-primary);
+  color: var(--color-ink);
+  text-decoration: underline;
 }

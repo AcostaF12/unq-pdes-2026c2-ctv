@@ -1,7 +1,8 @@
 .admin-query-scroll {
   overflow-x: auto;
   max-width: 100%;
-  border: var(--border-width) solid var(--color-line);
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
   background: var(--color-surface);
 }
 
@@ -26,14 +27,14 @@
 
 .admin-reports .catalog__back {
   width: fit-content;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--color-muted);
   text-decoration: none;
 }
 
 .admin-reports .catalog__back:hover {
-  color: var(--color-brand);
+  color: var(--color-ink);
 }
 
 .admin-report h2 {
@@ -62,7 +63,7 @@
   height: 6px;
   margin-top: 6px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--color-secondary) 55%, white);
+  background: var(--color-secondary);
   overflow: hidden;
 }
 
@@ -70,7 +71,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--color-brand), var(--color-primary));
+  background: linear-gradient(90deg, var(--color-brand), var(--color-ink));
 }
 
 .admin-query-summary {
@@ -81,16 +82,16 @@
   margin: 0;
   padding: var(--space-3) var(--space-4);
   background: var(--color-surface);
-  border: var(--border-width) solid var(--color-line);
+  border: 1px solid var(--color-line);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-hard-sm);
+  box-shadow: var(--shadow-sm);
 }
 
 .admin-query-summary strong {
   font-family: var(--font-display);
   font-size: 32px;
   line-height: 1;
-  color: var(--color-primary);
+  color: var(--color-ink);
 }
 
 .admin-reports .admin-query-scroll {
@@ -113,9 +114,12 @@
 }
 
 .admin-reports .admin-query-table th {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--color-muted);
+  background: var(--color-bg);
   border-bottom: 1px solid var(--color-line);
 }
 
@@ -135,7 +139,7 @@
 }
 
 .admin-query-scroll:focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 

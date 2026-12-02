@@ -1,37 +1,45 @@
 :root {
-  /* Surfaces and text */
-  --color-bg: #f3f6fc; /* cool off-white page background */
-  --color-surface: #ffffff; /* cards, inputs, panels */
-  --color-ink: #14224a; /* deep navy: text and dark surfaces */
-  --color-muted: #66749a; /* secondary text */
-  --color-line: #e1e7f3; /* hairline borders */
+  /* Quiet Luxury Surfaces & Ink */
+  --color-bg: #f8f6f2; /* warm alabaster canvas */
+  --color-surface: #ffffff; /* crisp elevated cards & panels */
+  --color-surface-subtle: #f2efe9; /* warm limestone tint */
+  --color-ink: #121417; /* deep obsidian charcoal */
+  --color-muted: #686b73; /* refined stone slate */
+  --color-line: #e6e1d8; /* warm hairline border */
 
-  /* Brand */
-  --color-brand: #1f5eff; /* blue: header accents, links, focus */
-  --color-brand-dark: #0b2f8a;
-  --color-primary: #ff6b00; /* orange: calls to action and prices */
-  --color-primary-hover: #e05f00;
-  --color-secondary: #e6eeff; /* soft blue tint: badges, stubs, hovers */
-  --color-focus: #1f5eff;
+  /* Brand & Accents */
+  --color-brand: #987035; /* burnished champagne gold */
+  --color-brand-dark: #745322; /* deep antique bronze */
+  --color-primary: #121417; /* obsidian primary CTA */
+  --color-primary-hover: #252930; /* elevated charcoal hover */
+  --color-secondary: #f2ede4; /* warm champagne-sand tint */
+  --color-focus: #987035; /* champagne focus ring */
 
-  --color-error: #c4372b;
-  --color-error-bg: #fdecea;
-  --color-success: #12805c;
+  /* Semantic Status */
+  --color-error: #b5342b;
+  --color-error-bg: #fdf2f1;
+  --color-success: #166e51;
 
-  /* Hairlines instead of heavy borders */
+  /* Hairlines */
   --border-width: 1px;
   --border-width-lg: 1px;
 
-  /* Soft elevations (names kept from the previous system) */
+  /* Diffused Ambient Elevations */
   --shadow-offset: 0;
-  --shadow-sm: 0 1px 2px rgb(20 34 74 / 0.06), 0 2px 8px rgb(20 34 74 / 0.06);
+  --shadow-sm:
+    0 1px 2px rgb(18 20 23 / 0.03),
+    0 4px 14px rgb(18 20 23 / 0.04);
   --shadow-hard-sm: var(--shadow-sm);
-  --shadow-hard: 0 4px 12px rgb(20 34 74 / 0.08), 0 18px 40px rgb(20 34 74 / 0.12);
+  --shadow-hard:
+    0 4px 12px rgb(18 20 23 / 0.04),
+    0 20px 48px rgb(18 20 23 / 0.09);
 
-  --font-display: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif;
-  --font-body: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif;
-  --font-mono: 'Space Grotesk', system-ui, 'Segoe UI', sans-serif;
+  /* Typography */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Space Mono', ui-monospace, monospace;
 
+  /* Rhythm & Spacing */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 16px;
@@ -39,7 +47,8 @@
   --space-5: 32px;
   --space-6: 48px;
 
-  --radius: 16px;
+  /* Geometry */
+  --radius: 18px;
   --radius-sm: 10px;
   --radius-pill: 999px;
 }

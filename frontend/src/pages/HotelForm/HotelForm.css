@@ -11,11 +11,11 @@
 
 .hotel-editor__eyebrow {
   margin: 0;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--color-primary);
+  color: var(--color-brand);
 }
 
 .hotel-editor .page__title {
@@ -26,7 +26,7 @@
   margin: 0;
   max-width: 46ch;
   color: var(--color-muted);
-  font-size: 15px;
+  font-size: 14.5px;
 }
 
 .hotel-form {
@@ -34,9 +34,9 @@
   max-width: none;
   padding: 28px 28px 24px 32px;
   border: 1px solid var(--color-line);
-  border-radius: 24px;
-  box-shadow: var(--shadow-hard);
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.98), var(--color-surface));
+  border-radius: 22px;
+  box-shadow: var(--shadow-sm);
+  background: var(--color-surface);
   overflow: hidden;
 }
 
@@ -44,8 +44,8 @@
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
-  width: 3px;
-  background: linear-gradient(180deg, var(--color-ink), var(--color-brand));
+  width: 2px;
+  background: linear-gradient(180deg, var(--color-brand), var(--color-ink));
 }
 
 .hotel-form__layout {
@@ -68,24 +68,25 @@
 .hotel-form__back {
   width: fit-content;
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--color-muted);
   text-decoration: none;
 }
 
 .hotel-form__back:hover {
-  color: var(--color-brand);
+  color: var(--color-ink);
+  text-decoration: underline;
 }
 
 .hotel-form__error {
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--color-error);
   background: var(--color-error-bg);
-  border: var(--border-width) solid var(--color-error);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--color-error) 28%, transparent);
+  padding: 10px 14px;
+  border-radius: 12px;
 }
 
 .hotel-form__preview {
@@ -99,8 +100,8 @@
   position: relative;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  border-radius: 18px;
-  background: linear-gradient(160deg, #1a2a55, #0e1733);
+  border-radius: 16px;
+  background: linear-gradient(155deg, #1a1d24, #0d0f13);
 }
 
 .hotel-form__frame img {

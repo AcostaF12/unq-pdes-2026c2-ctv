@@ -1,3 +1,4 @@
+import type { PointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import type { TravelPackage } from '../../api/packages'
 import { FavoriteButton } from '../FavoriteButton/FavoriteButton'
@@ -21,6 +22,15 @@ interface PackageCardProps {
 const FEATURED_MIN_SCORE = 9
 const FEATURED_MIN_REVIEWS = 2
 
+function updateCardSpotlight(event: PointerEvent<HTMLElement>) {
+  const rect = event.currentTarget.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) {
+    return
+  }
+  event.currentTarget.style.setProperty('--mx', `${event.clientX - rect.left}px`)
+  event.currentTarget.style.setProperty('--my', `${event.clientY - rect.top}px`)
+}
+
 export function PackageCard({ travelPackage, index = 0, favorite, leaving = false }: PackageCardProps) {
   const featured =
     (travelPackage.averageScore ?? 0) >= FEATURED_MIN_SCORE &&
@@ -30,12 +40,17 @@ export function PackageCard({ travelPackage, index = 0, favorite, leaving = fals
     .join(' ')
 
   return (
-    <article className={classes} style={{ ['--i' as string]: index }}>
-      <Link className="package-card__link" to={`/trips/${travelPackage.id}`}>
+    <article
+      className={classes}
+      style={{ ['--i' as string]: index }}
+      onPointerMove={updateCardSpotlight}
+    >
+      <Link className="package-card__link" to={`/trips/${travelPackage.id}`} viewTransition>
         <HotelPhoto
           src={travelPackage.hotel.photoUrl}
           alt={travelPackage.hotel.name}
           cityCode={travelPackage.destination.code}
+          viewTransitionName={`package-photo-${travelPackage.id}`}
         />
         {featured ? <span className="package-card__badge">★ Destacado</span> : null}
         <div className="package-card__body">

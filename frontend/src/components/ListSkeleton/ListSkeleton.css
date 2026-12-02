@@ -6,7 +6,7 @@
 
 .list-skeleton--cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(252px, 1fr));
   gap: var(--space-4);
 }
 
@@ -19,10 +19,10 @@
 
 .list-skeleton__item {
   background: var(--color-surface);
-  border: var(--border-width) solid var(--color-line);
-  box-shadow: var(--shadow-hard-sm);
+  border: 1px solid var(--color-line);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
-  border-radius: var(--radius);
+  border-radius: 20px;
 }
 
 .list-skeleton--rows .list-skeleton__item {
@@ -36,22 +36,21 @@
   width: 72px;
   height: 72px;
   flex-shrink: 0;
-  border-bottom: none;
-  border-right: var(--border-width) solid var(--color-line);
+  border-radius: 12px;
+  border: 0;
 }
 
 .list-skeleton__media {
-  height: 180px;
-  border-bottom: var(--border-width) solid var(--color-line);
+  height: 196px;
+  border-bottom: 0;
   background:
-    linear-gradient(90deg, var(--color-bg) 0%, var(--color-secondary) 45%, var(--color-bg) 100%)
-      0 0 / 200% 100%,
-    var(--color-bg);
-  animation: skeleton-shift 1.15s linear infinite;
+    linear-gradient(90deg, #efece5 0%, #faf8f4 45%, #efece5 100%) 0 0 / 200% 100%,
+    #efece5;
+  animation: skeleton-shift 1.2s linear infinite;
 }
 
 .list-skeleton--detail .list-skeleton__media {
-  height: 280px;
+  height: 300px;
 }
 
 .list-skeleton__body {
@@ -71,13 +70,12 @@
   display: block;
   height: 12px;
   width: 100%;
-  border: var(--border-width) solid var(--color-line);
+  border: 0;
   background:
-    linear-gradient(90deg, var(--color-bg) 0%, var(--color-secondary) 45%, var(--color-bg) 100%)
-      0 0 / 200% 100%,
-    var(--color-bg);
-  animation: skeleton-shift 1.15s linear infinite;
-  border-radius: var(--radius);
+    linear-gradient(90deg, #efece5 0%, #faf8f4 45%, #efece5 100%) 0 0 / 200% 100%,
+    #efece5;
+  animation: skeleton-shift 1.2s linear infinite;
+  border-radius: var(--radius-pill);
 }
 
 .list-skeleton__line--title {
@@ -102,24 +100,6 @@
   .list-skeleton__media,
   .list-skeleton__line {
     animation: none;
-    background: var(--color-bg);
+    background: #efece5;
   }
-}
-
-/* ---- Modern theme refinements ---- */
-.list-skeleton__item {
-  border-radius: 20px;
-}
-
-.list-skeleton__line {
-  border: 0;
-  border-radius: var(--radius-pill);
-  height: 12px;
-}
-
-.list-skeleton__media,
-.list-skeleton__line {
-  background:
-    linear-gradient(90deg, #e9eef8 0%, #f6f8fd 45%, #e9eef8 100%) 0 0 / 200% 100%,
-    #e9eef8;
 }

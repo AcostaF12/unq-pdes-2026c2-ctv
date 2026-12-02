@@ -29,19 +29,41 @@ export function AppShell() {
         Saltar al contenido
       </a>
       <header className="app-shell__header">
-        <NavLink className="app-shell__brand" to="/trips" aria-label="Compra Tu Viaje">
+        <NavLink className="app-shell__brand" to="/trips" aria-label="Compra Tu Viaje" viewTransition>
           <BrandMark />
         </NavLink>
         <nav className="app-shell__nav" aria-label="Principal">
-          <NavLink to="/trips">Paquetes</NavLink>
-          <NavLink to="/hotels" end>
+          <NavLink to="/trips" viewTransition>
+            Paquetes
+          </NavLink>
+          <NavLink to="/hotels" end viewTransition>
             Hoteles
           </NavLink>
-          {isBuyer ? <NavLink to="/favorites">Favoritos</NavLink> : null}
-          {isBuyer ? <NavLink to="/purchases">Mis compras</NavLink> : null}
-          {isAgency ? <NavLink to="/agency" end>Agencia</NavLink> : null}
-          {isAgency ? <NavLink to="/agency/sales">Ventas</NavLink> : null}
-          {isAdmin ? <NavLink to={ADMIN_PATH}>Administración</NavLink> : null}
+          {isBuyer ? (
+            <NavLink to="/favorites" viewTransition>
+              Favoritos
+            </NavLink>
+          ) : null}
+          {isBuyer ? (
+            <NavLink to="/purchases" viewTransition>
+              Mis compras
+            </NavLink>
+          ) : null}
+          {isAgency ? (
+            <NavLink to="/agency" end viewTransition>
+              Agencia
+            </NavLink>
+          ) : null}
+          {isAgency ? (
+            <NavLink to="/agency/sales" viewTransition>
+              Ventas
+            </NavLink>
+          ) : null}
+          {isAdmin ? (
+            <NavLink to={ADMIN_PATH} viewTransition>
+              Administración
+            </NavLink>
+          ) : null}
         </nav>
         <div className="app-shell__session">
           {user ? (

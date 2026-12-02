@@ -99,7 +99,7 @@ export function HotelDetail() {
 
   return (
     <article className="page hotel-detail">
-      <Link className="hotel-detail__back reveal" to="/hotels" style={{ ['--i' as string]: 0 }}>
+      <Link className="hotel-detail__back reveal" to="/hotels" viewTransition style={{ ['--i' as string]: 0 }}>
         ← Hoteles
       </Link>
       <header className="hotel-detail__hero reveal" style={{ ['--i' as string]: 1 }}>
@@ -108,6 +108,7 @@ export function HotelDetail() {
           alt=""
           cityCode={hotel.city.code}
           size="large"
+          viewTransitionName={`hotel-photo-${hotel.id}`}
         />
         {isAdmin ? (
           <div className="hotel-detail__actions">

@@ -7,8 +7,9 @@
 
 .field__label {
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
+  letter-spacing: 0.01em;
   color: var(--color-muted);
 }
 
@@ -21,12 +22,12 @@
 .field__input {
   width: 100%;
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: 15px;
   color: var(--color-ink);
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  padding: 13px 14px;
+  border-radius: 12px;
+  padding: 12px 14px;
   transition:
     border-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out),
@@ -34,11 +35,11 @@
 }
 
 .field__input::placeholder {
-  color: color-mix(in srgb, var(--color-muted) 70%, transparent);
+  color: color-mix(in srgb, var(--color-muted) 65%, transparent);
 }
 
 .field__input:hover {
-  border-color: color-mix(in srgb, var(--color-brand) 30%, var(--color-line));
+  border-color: color-mix(in srgb, var(--color-ink) 28%, var(--color-line));
 }
 
 .field__input--with-icon {
@@ -47,8 +48,9 @@
 
 .field__input:focus {
   outline: none;
-  border-color: var(--color-brand);
-  box-shadow: 0 0 0 4px rgb(31 94 255 / 0.14);
+  background: var(--color-surface);
+  border-color: var(--color-ink);
+  box-shadow: 0 0 0 3px rgb(152 112 53 / 0.16);
 }
 
 .field__input--error {
@@ -56,7 +58,7 @@
 }
 
 .field__input--error:focus {
-  box-shadow: 0 0 0 4px rgb(196 55 43 / 0.14);
+  box-shadow: 0 0 0 3px rgb(181 52 43 / 0.14);
 }
 
 .field__right-slot {
@@ -70,6 +72,6 @@
 
 .field__error {
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--color-error);
 }

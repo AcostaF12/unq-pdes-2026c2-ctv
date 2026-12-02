@@ -7,9 +7,16 @@ interface HotelPhotoProps {
   alt: string
   cityCode: string
   size?: 'default' | 'large'
+  viewTransitionName?: string
 }
 
-export function HotelPhoto({ src, alt, cityCode, size = 'default' }: HotelPhotoProps) {
+export function HotelPhoto({
+  src,
+  alt,
+  cityCode,
+  size = 'default',
+  viewTransitionName,
+}: HotelPhotoProps) {
   const [failedSrcs, setFailedSrcs] = useState<ReadonlySet<string>>(() => new Set())
   const citySrc = photosForCity(cityCode)[0]
   const hotelUsable = Boolean(src) && !isUnusableHotelPhotoUrl(src) && !failedSrcs.has(src)
@@ -18,17 +25,18 @@ export function HotelPhoto({ src, alt, cityCode, size = 'default' }: HotelPhotoP
   const classes = ['hotel-photo', size === 'large' ? 'hotel-photo--large' : '']
     .filter(Boolean)
     .join(' ')
+  const transitionStyle = viewTransitionName ? { viewTransitionName } : undefined
 
   if (!displaySrc) {
     return (
-      <div className={`${classes} hotel-photo--fallback`} aria-hidden="true">
+      <div className={`${classes} hotel-photo--fallback`} aria-hidden="true" style={transitionStyle}>
         <span>{cityCode}</span>
       </div>
     )
   }
 
   return (
-    <div className={classes}>
+    <div className={classes} style={transitionStyle}>
       <img
         className="hotel-photo__img"
         src={displaySrc}

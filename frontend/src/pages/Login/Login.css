@@ -1,12 +1,13 @@
 .login-card {
   width: 100%;
-  max-width: 420px;
+  max-width: 390px;
   text-align: left;
   animation: fade-up 520ms var(--ease-out) backwards;
 }
 
 .login-card__title {
   font-size: 30px;
+  letter-spacing: -0.03em;
   margin-bottom: var(--space-4);
 }
 
@@ -16,13 +17,17 @@
   gap: var(--space-3);
 }
 
+.login-card__form .btn {
+  margin-top: var(--space-1);
+}
+
 .login-card__error {
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--color-error);
   background: var(--color-error-bg);
-  border: var(--border-width) solid var(--color-error);
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--color-error) 25%, transparent);
+  padding: 10px 14px;
+  border-radius: 12px;
 }
 
 .login-card__footer {
@@ -33,6 +38,6 @@
 }
 
 .login-card__footer a {
-  color: var(--color-brand);
+  color: var(--color-ink);
   font-weight: 700;
 }

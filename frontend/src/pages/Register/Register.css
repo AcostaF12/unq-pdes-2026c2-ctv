@@ -1,12 +1,13 @@
 .register-card {
   width: 100%;
-  max-width: 460px;
+  max-width: 430px;
   text-align: left;
   animation: fade-up 520ms var(--ease-out) backwards;
 }
 
 .register-card__title {
   font-size: 30px;
+  letter-spacing: -0.03em;
   margin-bottom: var(--space-4);
 }
 
@@ -14,6 +15,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+.register-card__form .btn {
+  margin-top: var(--space-1);
 }
 
 .register-card__row {
@@ -27,12 +32,12 @@
 }
 
 .register-card__error {
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--color-error);
   background: var(--color-error-bg);
-  border: var(--border-width) solid var(--color-error);
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--color-error) 25%, transparent);
+  padding: 10px 14px;
+  border-radius: 12px;
 }
 
 .register-card__footer {
@@ -43,6 +48,6 @@
 }
 
 .register-card__footer a {
-  color: var(--color-brand);
+  color: var(--color-ink);
   font-weight: 700;
 }

@@ -505,8 +505,8 @@
 }
 
 .ops-ribbon__link:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .ops-ribbon__chips {
@@ -571,7 +571,7 @@
 }
 
 .admin-ops__lane span:nth-child(1) {
-  background: #8b97b8;
+  background: #a39b8e;
 }
 
 .admin-ops__lane span:nth-child(2) {
@@ -579,7 +579,7 @@
 }
 
 .admin-ops__lane span:nth-child(3) {
-  background: var(--color-brand-dark);
+  background: var(--color-ink);
 }
 
 .admin-ops__lane-note {
@@ -1061,7 +1061,7 @@
 }
 
 .ops-weight__seg--1 rect {
-  fill: #c5cde0;
+  fill: #d8d2c7;
 }
 
 .ops-weight__seg--2 rect {
