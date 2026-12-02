@@ -6,6 +6,7 @@
   "editable": false,
   "graphTooltip": 1,
   "links": [
+    { "title": "Negocio", "type": "link", "icon": "dashboard", "url": "/d/ctv-domain", "keepTime": true },
     { "title": "Carga", "type": "link", "icon": "dashboard", "url": "/d/ctv-load", "keepTime": true }
   ],
   "timezone": "browser",

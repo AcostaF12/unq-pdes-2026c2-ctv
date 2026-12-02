@@ -17,7 +17,7 @@ class CorsConfig(
         config.allowedOriginPatterns = split(allowedOriginPatterns)
         config.allowedMethods = listOf("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
         config.allowedHeaders = listOf("*")
-        config.exposedHeaders = listOf("Authorization")
+        config.exposedHeaders = listOf("Authorization", "X-Trace-Id")
         config.allowCredentials = true
         config.maxAge = 3600
         val source = UrlBasedCorsConfigurationSource()

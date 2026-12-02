@@ -24,6 +24,7 @@ import unq.pdes.backend.helpers.factory.PersistentObjectsFactory
 import unq.pdes.backend.model.user.AgencyUser
 import unq.pdes.backend.model.user.Role
 import unq.pdes.backend.search.TravelPackageSearchCriteria
+import unq.pdes.backend.service.DomainStatsService
 import unq.pdes.backend.service.PurchaseService
 import unq.pdes.backend.service.TravelPackageService
 import unq.pdes.backend.service.UserAdministrationService
@@ -64,6 +65,9 @@ class PostgresQueriesTest {
 
     @Autowired
     private lateinit var users: UserService
+
+    @Autowired
+    private lateinit var domainStats: DomainStatsService
 
     @MockitoBean
     private lateinit var flightsClient: FlightsClient
@@ -236,6 +240,29 @@ class PostgresQueriesTest {
                 .first()
                 .buyerSnapshot.firstName,
         )
+    }
+
+    @Test
+    fun `08 - the business totals are grouped and added up by postgres`() {
+        val buyer = factory.buyerNamed("buyer")
+        val trip = factory.packageNamed("París Romántico")
+        purchaseService.purchase(buyer.username, trip.id!!)
+
+        val totals = domainStats.refresh()!!
+
+        assertEquals(1, totals.activePurchases)
+        assertEquals(0, totals.cancelledPurchases)
+        assertEquals(1, totals.purchasesLastDay)
+        assertEquals(0, trip.price.compareTo(totals.revenue))
+        assertEquals(0, trip.price.compareTo(totals.revenueLastDay))
+        assertEquals(1, totals.publishedPackages)
+        assertEquals(1, totals.buyers)
+        assertEquals(0, totals.reviews)
+        assertEquals(null, totals.averageScore)
+        assertEquals(listOf(trip.agency.name), totals.topAgencies.map { it.name })
+        assertEquals(listOf(1L), totals.topAgencies.map { it.sales })
+        assertEquals(listOf(1L), totals.topDestinations.map { it.sales })
+        assertEquals(0, trip.price.compareTo(totals.topDestinations.first().revenue))
     }
 
     private fun criteria(

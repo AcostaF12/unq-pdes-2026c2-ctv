@@ -118,12 +118,85 @@ export interface AdminCircuitBreaker {
   failureRate: number | null
 }
 
+export interface AdminSalesRanking {
+  name: string
+  sales: number
+  revenue: number
+}
+
+/** Totals read from the database. They survive a restart of the backend. */
+export interface AdminBusinessTotals {
+  capturedAt: string
+  activePurchases: number
+  cancelledPurchases: number
+  revenue: number
+  purchasesLastDay: number
+  revenueLastDay: number
+  publishedPackages: number
+  archivedPackages: number
+  hiddenPackages: number
+  buyers: number
+  agencyUsers: number
+  admins: number
+  activeAgencies: number
+  inactiveAgencies: number
+  hotels: number
+  favorites: number
+  reviews: number
+  averageScore: number | null
+  topAgencies: AdminSalesRanking[]
+  topDestinations: AdminSalesRanking[]
+}
+
+export interface AdminOutcomeCount {
+  outcome: string
+  count: number
+}
+
+export interface AdminStepTiming {
+  step: string
+  count: number
+  meanMillis: number | null
+  p95Millis: number | null
+}
+
+/** How the purchases or the cancellations of this process ended, and where their time went. */
+export interface AdminFlow {
+  total: number
+  outcomes: AdminOutcomeCount[]
+  steps: AdminStepTiming[]
+}
+
+export interface AdminOperation {
+  at: string
+  flow: string
+  outcome: string
+  packageId: number | null
+  packageName: string | null
+  purchaseId: number | null
+  totalMillis: number
+  steps: Record<string, number>
+  traceId: string | null
+}
+
+export interface AdminDomainSnapshot {
+  business: AdminBusinessTotals | null
+  purchases: AdminFlow
+  cancellations: AdminFlow
+  purchasesInFlight: number
+  compensations: { succeeded: number; failed: number }
+  flightCalls: { active: number | null; queued: number | null; max: number | null }
+  searches: { total: number; empty: number; p95Millis: number | null }
+  recent: AdminOperation[]
+}
+
 export interface AdminSystemSnapshot {
   capturedAt: string
   systems: AdminSystemComponent[]
   http: AdminHttpTraffic
   concurrency: AdminConcurrency
   circuitBreaker: AdminCircuitBreaker
+  domain: AdminDomainSnapshot
 }
 
 export async function getAdminSystem(): Promise<AdminSystemSnapshot> {

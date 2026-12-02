@@ -1,5 +1,7 @@
 package unq.pdes.backend.tests.integration.controller.exceptions
 
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException
+import io.github.resilience4j.circuitbreaker.CircuitBreaker
 import jakarta.persistence.EntityNotFoundException
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -90,6 +92,16 @@ class ExceptionControllerAdviceTest {
     }
 
     @Test
+    fun `06b - an open circuit breaker answers 503, like flights being down`() {
+        mvc
+            .perform(get("/test/breaker-open").contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isServiceUnavailable)
+            .andExpect(jsonPath("$.httpCode").value(503))
+            .andExpect(jsonPath("$.httpStatus").value("SERVICE_UNAVAILABLE"))
+            .andExpect(jsonPath("$.errorData.description").value("Flights service is unavailable."))
+    }
+
+    @Test
     fun `07 - should use fallback messages when the exception has no message`() {
         mvc
             .perform(get("/test/illegal-argument-null").contentType(MediaType.APPLICATION_JSON))
@@ -122,6 +134,10 @@ private class TestExceptionController {
 
     @GetMapping("/test/flights-unavailable")
     fun throwFlightsUnavailable(): Unit = throw FlightsServiceUnavailableException("Flights service is unavailable.")
+
+    @GetMapping("/test/breaker-open")
+    fun throwCallNotPermitted(): Unit =
+        throw CallNotPermittedException.createCallNotPermittedException(CircuitBreaker.ofDefaults("flightsService"))
 
     @GetMapping("/test/illegal-argument-null")
     fun throwIllegalArgumentWithoutMessage(): Unit = throw IllegalArgumentException(null as String?)

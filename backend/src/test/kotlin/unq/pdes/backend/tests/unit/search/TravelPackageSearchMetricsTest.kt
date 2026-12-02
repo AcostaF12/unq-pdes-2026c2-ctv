@@ -40,4 +40,23 @@ class TravelPackageSearchMetricsTest {
         assertEquals(1, summary.count())
         assertEquals(7.0, summary.max())
     }
+
+    @Test
+    fun `record should tell searches that found nothing from the rest`() {
+        val criteria = TravelPackageSearchCriteria.from("Atlantis", null, null, null, null)
+
+        metrics.record(criteria, resultCount = 0, duration = Duration.ofMillis(8))
+        metrics.record(criteria, resultCount = 0, duration = Duration.ofMillis(8))
+        metrics.record(criteria, resultCount = 4, duration = Duration.ofMillis(8))
+
+        assertEquals(2.0, searches("empty"))
+        assertEquals(1.0, searches("found"))
+    }
+
+    private fun searches(result: String): Double =
+        registry
+            .get(TravelPackageSearchMetrics.SEARCHES)
+            .tag("result", result)
+            .counter()
+            .count()
 }

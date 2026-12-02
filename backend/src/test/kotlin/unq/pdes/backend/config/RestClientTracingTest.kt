@@ -19,6 +19,9 @@ import org.springframework.test.web.client.match.MockRestRequestMatchers.request
 import org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess
 import org.springframework.web.client.RestClient
 import unq.pdes.backend.external.flights.FlightsClient
+import unq.pdes.backend.metrics.DomainMetrics
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executors
 
 /**
  * FlightsClient must use the RestClient.Builder auto-configured by Spring Boot, so outgoing
@@ -42,6 +45,9 @@ class RestClientTracingTest {
 
     @Autowired
     private lateinit var tracer: Tracer
+
+    @Autowired
+    private lateinit var metrics: DomainMetrics
 
     @Test
     fun `flights client propagates the current trace to flights-service`() {
@@ -67,6 +73,41 @@ class RestClientTracingTest {
                 )
 
             client.findById(1)
+        }
+
+        server.verify()
+    }
+
+    /**
+     * The purchase sells the outbound and the return seat from a pool. Without the request's context
+     * each of those calls would start its own trace and the purchase would not be one trace anymore.
+     */
+    @Test
+    fun `a call made from the flight call pool stays in the trace of the request`() {
+        val server = MockRestServiceServer.bindTo(restClientBuilder).build()
+        val client = FlightsClient("http://flights", restClientBuilder)
+        val pool = metrics.instrument(Executors.newSingleThreadExecutor(), "tracing-test")
+
+        try {
+            Observation.createNotStarted("incoming-request", observationRegistry).observe {
+                val traceId = tracer.currentSpan()?.context()?.traceId()
+                assertNotNull(traceId, "a span should be active during the observation")
+
+                server
+                    .expect(requestTo("http://flights/flights/1/sales"))
+                    .andExpect(method(HttpMethod.POST))
+                    .andExpect(header("traceparent", matchesPattern("00-$traceId-[0-9a-f]{16}-0[01]")))
+                    .andRespond(
+                        withSuccess(
+                            """{"id":10,"flightId":1,"passengerName":"Bruno Buyer"}""",
+                            MediaType.APPLICATION_JSON,
+                        ),
+                    )
+
+                CompletableFuture.supplyAsync({ client.sell(1, "Bruno Buyer") }, pool).join()
+            }
+        } finally {
+            pool.shutdownNow()
         }
 
         server.verify()

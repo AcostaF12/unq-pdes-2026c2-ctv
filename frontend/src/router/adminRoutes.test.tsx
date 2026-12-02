@@ -13,6 +13,7 @@ import { getAdminSales } from '../api/purchases'
 import { getCurrentUser } from '../api/auth'
 import { persistSession } from '../api/session'
 import { AuthProvider } from '../auth/AuthContext'
+import { adminDomain } from '../test/adminDomain'
 import { createTestQueryClient } from '../test/queryClient'
 import { adminRoute } from './adminRoutes'
 
@@ -102,6 +103,7 @@ describe('admin routes', () => {
         threadsMax: null,
       },
       circuitBreaker: { name: 'flightsService', state: 'UNKNOWN', failureRate: null },
+      domain: adminDomain,
     })
     vi.mocked(getAdminSales).mockResolvedValue({
       content: [],

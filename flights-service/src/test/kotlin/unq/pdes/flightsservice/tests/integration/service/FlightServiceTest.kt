@@ -1,5 +1,6 @@
 package unq.pdes.flightsservice.tests.integration.service
 
+import io.micrometer.core.instrument.MeterRegistry
 import jakarta.persistence.EntityNotFoundException
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -11,6 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import unq.pdes.flightsservice.helpers.factory.PersistentObjectsFactory
 import unq.pdes.flightsservice.helpers.service.DataServiceH2
+import unq.pdes.flightsservice.metrics.FlightMetrics
+import unq.pdes.flightsservice.service.FlightInventoryService
 import unq.pdes.flightsservice.service.FlightService
 import java.time.LocalDate
 import java.time.LocalTime
@@ -25,6 +28,12 @@ class FlightServiceTest {
 
     @Autowired
     private lateinit var dataServiceH2: DataServiceH2
+
+    @Autowired
+    private lateinit var inventoryService: FlightInventoryService
+
+    @Autowired
+    private lateinit var meterRegistry: MeterRegistry
 
     @AfterEach
     fun tearDown() {
@@ -180,4 +189,91 @@ class FlightServiceTest {
 
         assertEquals(1, flightService.findById(flight.id!!).availability)
     }
+
+    @Test
+    fun `14 - seat sales and releases are counted by outcome and the wait for the lock is timed`() {
+        val flight = factory.flightWithAvailability(1)
+        val soldBefore = sales("sold")
+        val soldOutBefore = sales("sold_out")
+        val missingBefore = sales("not_found")
+        val releasedBefore = releases("released")
+        val waitsBefore = lockWaits("sell")
+
+        val sale = flightService.sell(flight.id!!, "Bruno Buyer")
+        assertThrows(IllegalArgumentException::class.java) { flightService.sell(flight.id!!, "Otro Buyer") }
+        assertThrows(EntityNotFoundException::class.java) { flightService.sell(-1, "Bruno Buyer") }
+        flightService.cancelSale(sale.id!!)
+
+        assertEquals(soldBefore + 1, sales("sold"))
+        assertEquals(soldOutBefore + 1, sales("sold_out"))
+        assertEquals(missingBefore + 1, sales("not_found"))
+        assertEquals(releasedBefore + 1, releases("released"))
+        assertEquals(waitsBefore + 3, lockWaits("sell"))
+    }
+
+    @Test
+    fun `15 - the inventory adds up the seats of the flights that have not left`() {
+        val tomorrow = LocalDate.now().plusDays(1)
+        flightService.create("Aerolineas Argentinas", tomorrow, LocalTime.of(8, 0), "BUE", "PAR", 100, 40)
+        flightService.create("Aerolineas Argentinas", tomorrow, LocalTime.of(9, 0), "BUE", "MAD", 50, 0)
+        flightService.create("Aerolineas Argentinas", LocalDate.now().minusDays(1), LocalTime.of(9, 0), "BUE", "ROM", 80, 80)
+
+        val inventory = inventoryService.refresh()!!
+
+        assertEquals(2, inventory.flights)
+        assertEquals(1, inventory.soldOut)
+        assertEquals(150, inventory.capacity)
+        assertEquals(40, inventory.available)
+        assertEquals(150.0, seats("capacity"))
+        assertEquals(40.0, seats("available"))
+        assertEquals(1.0, flights("open"))
+        assertEquals(1.0, flights("sold_out"))
+    }
+
+    @Test
+    fun `16 - with no flights the inventory is zero and a read inside the TTL does not ask the database`() {
+        inventoryService.refresh()
+        assertEquals(0.0, seats("capacity"))
+        assertEquals(0.0, flights("sold_out"))
+
+        factory.flightWithAvailability(5)
+
+        assertEquals(0, inventoryService.current()!!.flights)
+        assertEquals(0.0, seats("available"))
+    }
+
+    private fun sales(outcome: String): Double = counter(FlightMetrics.SEAT_SALES, outcome)
+
+    private fun releases(outcome: String): Double = counter(FlightMetrics.SEAT_RELEASES, outcome)
+
+    private fun counter(
+        name: String,
+        outcome: String,
+    ): Double =
+        meterRegistry
+            .get(name)
+            .tag(FlightMetrics.OUTCOME, outcome)
+            .counter()
+            .count()
+
+    private fun lockWaits(operation: String): Long =
+        meterRegistry
+            .get(FlightMetrics.LOCK_WAIT)
+            .tag(FlightMetrics.OPERATION, operation)
+            .timer()
+            .count()
+
+    private fun seats(kind: String): Double =
+        meterRegistry
+            .get(FlightMetrics.SEATS)
+            .tag(FlightMetrics.KIND, kind)
+            .gauge()
+            .value()
+
+    private fun flights(state: String): Double =
+        meterRegistry
+            .get(FlightMetrics.FLIGHTS)
+            .tag(FlightMetrics.STATE, state)
+            .gauge()
+            .value()
 }

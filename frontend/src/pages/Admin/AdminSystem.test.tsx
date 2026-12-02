@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { getAdminSystem, type AdminSystemSnapshot } from '../../api/admin'
+import { adminDomain } from '../../test/adminDomain'
 import { createTestQueryClient } from '../../test/queryClient'
 import { AdminSystem } from './AdminSystem'
 
@@ -35,6 +36,7 @@ const snapshot: AdminSystemSnapshot = {
     threadsMax: 200,
   },
   circuitBreaker: { name: 'flightsService', state: 'HALF_OPEN', failureRate: 42.5 },
+  domain: adminDomain,
 }
 
 function renderPage() {
@@ -77,6 +79,18 @@ describe('AdminSystem page', () => {
     expect(screen.getByRole('link', { name: /Zipkin/ })).toHaveAttribute('href', 'http://localhost:9411')
   })
 
+  it('shows the business, the flows and the last operations of the same snapshot', async () => {
+    renderPage()
+
+    expect(await screen.findByRole('heading', { name: 'Negocio' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Compras y cancelaciones' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Concurrencia de la compra' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Últimas operaciones' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Compras: cómo terminaron' })).toHaveTextContent('Sin lugar')
+    expect(screen.getByRole('link', { name: /^Traza de la compra/ })).toBeInTheDocument()
+    expect(getAdminSystem).toHaveBeenCalledTimes(1)
+  })
+
   it('shows a dash when a gauge is missing', async () => {
     vi.mocked(getAdminSystem).mockResolvedValue({
       ...snapshot,
@@ -102,6 +116,7 @@ describe('AdminSystem page', () => {
     expect(await screen.findByText('No se pudo leer el estado')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Flujo de una compra' })).toBeInTheDocument()
     expect(screen.queryByText('p95 de POST /purchases')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Negocio' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Grafana/ })).toBeInTheDocument()
   })
 

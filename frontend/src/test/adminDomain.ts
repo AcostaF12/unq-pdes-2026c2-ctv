@@ -1,0 +1,85 @@
+import type { AdminDomainSnapshot } from '../api/admin'
+
+/** The domain block of `/admin/system` after a few purchases, one sold out flight and a cancellation. */
+export const adminDomain: AdminDomainSnapshot = {
+  business: {
+    capturedAt: '2026-11-26T15:03:50Z',
+    activePurchases: 18,
+    cancelledPurchases: 2,
+    revenue: 27000,
+    purchasesLastDay: 5,
+    revenueLastDay: 7500,
+    publishedPackages: 12,
+    archivedPackages: 3,
+    hiddenPackages: 1,
+    buyers: 9,
+    agencyUsers: 3,
+    admins: 1,
+    activeAgencies: 2,
+    inactiveAgencies: 1,
+    hotels: 6,
+    favorites: 14,
+    reviews: 7,
+    averageScore: 8.4,
+    topAgencies: [
+      { name: 'Despegar', sales: 11, revenue: 16500 },
+      { name: 'Almundo', sales: 7, revenue: 10500 },
+    ],
+    topDestinations: [{ name: 'París', sales: 9, revenue: 13500 }],
+  },
+  purchases: {
+    total: 10,
+    outcomes: [
+      { outcome: 'completed', count: 7 },
+      { outcome: 'no_seats', count: 2 },
+      { outcome: 'flights_unavailable', count: 1 },
+      { outcome: 'error', count: 0 },
+    ],
+    steps: [
+      { step: 'read', count: 10, meanMillis: 3.2, p95Millis: 10 },
+      { step: 'seats', count: 10, meanMillis: 140.5, p95Millis: 350 },
+      { step: 'ticket', count: 7, meanMillis: 9, p95Millis: 25 },
+    ],
+  },
+  cancellations: {
+    total: 0,
+    outcomes: [
+      { outcome: 'completed', count: 0 },
+      { outcome: 'already_cancelled', count: 0 },
+    ],
+    steps: [
+      { step: 'check', count: 0, meanMillis: null, p95Millis: null },
+      { step: 'flight', count: 0, meanMillis: null, p95Millis: null },
+      { step: 'release', count: 0, meanMillis: null, p95Millis: null },
+      { step: 'mark', count: 0, meanMillis: null, p95Millis: null },
+    ],
+  },
+  purchasesInFlight: 3,
+  compensations: { succeeded: 2, failed: 0 },
+  flightCalls: { active: 6, queued: 0, max: 16 },
+  searches: { total: 40, empty: 10, p95Millis: 85 },
+  recent: [
+    {
+      at: '2026-11-26T15:03:40Z',
+      flow: 'purchase',
+      outcome: 'no_seats',
+      packageId: 4,
+      packageName: 'París Romántico',
+      purchaseId: null,
+      totalMillis: 182,
+      steps: { read: 3, seats: 179 },
+      traceId: '6b10336b430040541e99f6c02ab51b9c',
+    },
+    {
+      at: '2026-11-26T15:03:10Z',
+      flow: 'purchase',
+      outcome: 'completed',
+      packageId: 4,
+      packageName: 'París Romántico',
+      purchaseId: 31,
+      totalMillis: 164,
+      steps: { read: 2, seats: 150, ticket: 12 },
+      traceId: null,
+    },
+  ],
+}

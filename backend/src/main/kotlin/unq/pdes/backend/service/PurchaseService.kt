@@ -14,6 +14,10 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
 import unq.pdes.backend.external.flights.ExternalFlightSaleDto
 import unq.pdes.backend.external.flights.FlightsClient
+import unq.pdes.backend.metrics.DomainMetrics
+import unq.pdes.backend.metrics.Flow
+import unq.pdes.backend.metrics.FlowAttempt
+import unq.pdes.backend.metrics.FlowStep
 import unq.pdes.backend.model.Purchase
 import unq.pdes.backend.model.PurchaseStatus
 import unq.pdes.backend.model.TravelPackage
@@ -39,6 +43,7 @@ class PurchaseService(
     private val flightsClient: FlightsClient,
     private val entityManager: EntityManager,
     transactionManager: PlatformTransactionManager,
+    private val metrics: DomainMetrics,
 ) {
     private val transactions = TransactionTemplate(transactionManager)
 
@@ -46,11 +51,15 @@ class PurchaseService(
         const val FLIGHT_CALL_THREADS = 16
     }
 
-    // Ida y vuelta pegan a vuelos distintos: se pueden hacer a la vez. El pool acota los hilos.
+    // Ida y vuelta pegan a vuelos distintos: se pueden hacer a la vez. El pool acota los hilos,
+    // se mide (activos, en cola) y lleva la traza del pedido a cada llamada.
     private val flightCalls: ExecutorService =
-        Executors.newFixedThreadPool(FLIGHT_CALL_THREADS) { runnable ->
-            Thread(runnable, "flight-call").apply { isDaemon = true }
-        }
+        metrics.instrument(
+            Executors.newFixedThreadPool(FLIGHT_CALL_THREADS) { runnable ->
+                Thread(runnable, "flight-call").apply { isDaemon = true }
+            },
+            DomainMetrics.FLIGHT_CALLS,
+        )
 
     @PreDestroy
     fun shutdownFlightCalls() {
@@ -175,52 +184,80 @@ class PurchaseService(
     }
 
     /**
-     * Sells both seats before taking the package row lock. The lock only covers the re-check and the
-     * insert, so concurrent buyers of a package with seats left do not queue on the flight HTTP.
-     * Oversell is still prevented by the flight row lock in flights-service. If the package was archived
-     * or its flights changed while the seats were being sold, both sales are cancelled.
+     * Sells both seats sequentially in ascending flight-id order before taking the package row lock.
+     * Ordering prevents concurrent buyers from splitting seats across outbound and return flights and
+     * leaving seats unsold after compensation. The lock only covers the re-check and the insert, so
+     * concurrent buyers do not hold a package row lock across flight HTTP calls. Oversell is still
+     * prevented by the flight row lock in flights-service. If the package was archived or its flights
+     * changed while the seats were being sold, both sales are cancelled.
      */
     fun purchase(
         username: String,
         packageId: Long,
     ): Purchase {
-        val buyer = userService.findByUsername(username)
-        if (buyer.role != Role.BUYER) {
-            throw AccessDeniedException("Only buyers can purchase packages.")
+        val attempt = metrics.begin(Flow.PURCHASE)
+        attempt.about(packageId)
+        try {
+            val purchase = purchase(attempt, username, packageId)
+            attempt.about(packageId, purchaseId = purchase.id, amount = purchase.purchasePrice)
+            attempt.completed()
+            return purchase
+        } catch (ex: Exception) {
+            attempt.failed(ex)
+            throw ex
         }
-        val preview = travelPackageService.findById(packageId)
-        require(preview.agency.active) { "This agency is inactive. The package is not available for purchase." }
-        require(preview.active) { "Este paquete está archivado y no admite nuevas compras." }
+    }
+
+    private fun purchase(
+        attempt: FlowAttempt,
+        username: String,
+        packageId: Long,
+    ): Purchase {
+        val (buyer, preview) =
+            attempt.step(FlowStep.PURCHASE_READ) {
+                val buyer = userService.findByUsername(username)
+                if (buyer.role != Role.BUYER) {
+                    throw AccessDeniedException("Only buyers can purchase packages.")
+                }
+                val preview = travelPackageService.findById(packageId)
+                attempt.about(packageId, packageName = preview.name)
+                require(preview.agency.active) { "This agency is inactive. The package is not available for purchase." }
+                require(preview.active) { "Este paquete está archivado y no admite nuevas compras." }
+                buyer to preview
+            }
         val outboundFlightId = preview.outboundFlightId
         val returnFlightId = preview.returnFlightId
         val passengerName = "${buyer.firstName} ${buyer.lastName}"
 
-        val (outboundSale, returnSale) = sellSeats(outboundFlightId, returnFlightId, passengerName)
+        val (outboundSale, returnSale) =
+            attempt.step(FlowStep.PURCHASE_SEATS) { sellSeats(outboundFlightId, returnFlightId, passengerName) }
 
-        return try {
-            transactions.execute<Purchase> {
-                val travelPackage = lockedPackage(preview)
-                require(travelPackage.agency.active) { "This agency is inactive. The package is not available for purchase." }
-                require(travelPackage.active) { "Este paquete está archivado y no admite nuevas compras." }
-                require(travelPackage.outboundFlightId == outboundFlightId && travelPackage.returnFlightId == returnFlightId) {
-                    "El paquete cambió de vuelos durante la compra."
+        return attempt.step(FlowStep.PURCHASE_TICKET) {
+            try {
+                transactions.execute<Purchase> {
+                    val travelPackage = lockedPackage(preview)
+                    require(travelPackage.agency.active) { "This agency is inactive. The package is not available for purchase." }
+                    require(travelPackage.active) { "Este paquete está archivado y no admite nuevas compras." }
+                    require(travelPackage.outboundFlightId == outboundFlightId && travelPackage.returnFlightId == returnFlightId) {
+                        "El paquete cambió de vuelos durante la compra."
+                    }
+                    val currentBuyer = if (entityManager.contains(buyer)) buyer else userService.findByUsername(username)
+                    purchaseRepository.save(
+                        Purchase
+                            .Builder()
+                            .buyer(currentBuyer)
+                            .travelPackage(travelPackage)
+                            .agency(travelPackage.agency)
+                            .purchasePrice(travelPackage.price)
+                            .purchasedAt(LocalDateTime.now())
+                            .flightSales(outboundSale.id, returnSale.id)
+                            .build(),
+                    )
                 }
-                val currentBuyer = if (entityManager.contains(buyer)) buyer else userService.findByUsername(username)
-                purchaseRepository.save(
-                    Purchase
-                        .Builder()
-                        .buyer(currentBuyer)
-                        .travelPackage(travelPackage)
-                        .agency(travelPackage.agency)
-                        .purchasePrice(travelPackage.price)
-                        .purchasedAt(LocalDateTime.now())
-                        .flightSales(outboundSale.id, returnSale.id)
-                        .build(),
-                )
+            } catch (ex: Exception) {
+                compensate(outboundSale.id, returnSale.id)
+                throw ex
             }
-        } catch (ex: Exception) {
-            compensate(outboundSale.id, returnSale.id)
-            throw ex
         }
     }
 
@@ -233,26 +270,55 @@ class PurchaseService(
         username: String,
         id: Long,
     ): Purchase {
+        val attempt = metrics.begin(Flow.CANCELLATION)
+        attempt.about(packageId = null, purchaseId = id)
+        try {
+            val cancelled = cancel(attempt, username, id)
+            attempt.about(cancelled.travelSnapshot.id, amount = cancelled.purchasePrice)
+            attempt.completed()
+            return cancelled
+        } catch (ex: Exception) {
+            attempt.failed(ex)
+            throw ex
+        }
+    }
+
+    private fun cancel(
+        attempt: FlowAttempt,
+        username: String,
+        id: Long,
+    ): Purchase {
         val purchase =
-            purchaseRepository.findById(id).orElseThrow {
-                EntityNotFoundException("There is no Purchase with id: $id.")
+            attempt.step(FlowStep.CANCEL_CHECK) {
+                val purchase =
+                    purchaseRepository.findById(id).orElseThrow {
+                        EntityNotFoundException("There is no Purchase with id: $id.")
+                    }
+                attempt.about(purchase.travelSnapshot.id, packageName = purchase.travelSnapshot.name)
+                val requester = userService.findByUsername(username)
+                if (purchase.buyer.id != requester.id && requester.role != Role.ADMIN) {
+                    throw AccessDeniedException("Only the buyer or an admin can cancel this purchase.")
+                }
+                require(purchase.isActive) { "La compra ya fue cancelada." }
+                purchase
             }
-        val requester = userService.findByUsername(username)
-        if (purchase.buyer.id != requester.id && requester.role != Role.ADMIN) {
-            throw AccessDeniedException("Only the buyer or an admin can cancel this purchase.")
-        }
-        require(purchase.isActive) { "La compra ya fue cancelada." }
-        val outbound = flightsClient.findById(purchase.travelSnapshot.outboundFlightId)
         val now = LocalDateTime.now()
-        require(LocalDateTime.of(outbound.flightDate, outbound.departureTime).isAfter(now)) {
-            "El vuelo de ida ya partió. La compra no puede cancelarse."
+        attempt.step(FlowStep.CANCEL_FLIGHT) {
+            val outbound = flightsClient.findById(purchase.travelSnapshot.outboundFlightId)
+            require(LocalDateTime.of(outbound.flightDate, outbound.departureTime).isAfter(now)) {
+                "El vuelo de ida ya partió. La compra no puede cancelarse."
+            }
         }
-        releaseSeats(listOfNotNull(purchase.outboundSaleId, purchase.returnSaleId))
-        return transactions.execute<Purchase> {
-            val locked = lockedPurchase(purchase, id)
-            require(locked.isActive) { "La compra ya fue cancelada." }
-            locked.cancel(now)
-            purchaseRepository.save(locked)
+        attempt.step(FlowStep.CANCEL_RELEASE) {
+            releaseSeats(listOfNotNull(purchase.outboundSaleId, purchase.returnSaleId))
+        }
+        return attempt.step(FlowStep.CANCEL_MARK) {
+            transactions.execute<Purchase> {
+                val locked = lockedPurchase(purchase, id)
+                require(locked.isActive) { "La compra ya fue cancelada." }
+                locked.cancel(now)
+                purchaseRepository.save(locked)
+            }
         }
     }
 
@@ -261,15 +327,18 @@ class PurchaseService(
         returnFlightId: Long,
         passengerName: String,
     ): Pair<ExternalFlightSaleDto, ExternalFlightSaleDto> {
-        val outboundFuture = inFlightContext { flightsClient.sell(outboundFlightId, passengerName) }
-        val returnFuture = inFlightContext { flightsClient.sell(returnFlightId, passengerName) }
-        val outbound = unwrap(runCatching { outboundFuture.join() })
-        val returning = unwrap(runCatching { returnFuture.join() })
-        if (outbound.isFailure || returning.isFailure) {
-            compensate(outbound.getOrNull()?.id, returning.getOrNull()?.id)
-            throw outbound.exceptionOrNull() ?: returning.exceptionOrNull()!!
-        }
-        return outbound.getOrThrow() to returning.getOrThrow()
+        val outboundFirst = outboundFlightId <= returnFlightId
+        val firstFlightId = if (outboundFirst) outboundFlightId else returnFlightId
+        val secondFlightId = if (outboundFirst) returnFlightId else outboundFlightId
+        val firstSale = flightsClient.sell(firstFlightId, passengerName)
+        val secondSale =
+            try {
+                flightsClient.sell(secondFlightId, passengerName)
+            } catch (ex: Exception) {
+                compensate(firstSale.id, null)
+                throw ex
+            }
+        return if (outboundFirst) firstSale to secondSale else secondSale to firstSale
     }
 
     /**
@@ -314,22 +383,19 @@ class PurchaseService(
     ) {
         val ids = listOfNotNull(firstSaleId, secondSaleId)
         if (ids.size < 2) {
-            ids.forEach { id -> runCatching { flightsClient.cancelSale(id) } }
+            ids.forEach(::giveBack)
             return
         }
-        val first = CompletableFuture.runAsync({ runCatching { flightsClient.cancelSale(ids[0]) } }, flightCalls)
-        val second = CompletableFuture.runAsync({ runCatching { flightsClient.cancelSale(ids[1]) } }, flightCalls)
+        val first = CompletableFuture.runAsync({ giveBack(ids[0]) }, flightCalls)
+        val second = CompletableFuture.runAsync({ giveBack(ids[1]) }, flightCalls)
         first.join()
         second.join()
     }
 
-    private fun <T> inFlightContext(block: () -> T): CompletableFuture<T> = CompletableFuture.supplyAsync(block, flightCalls)
-
-    private fun <T> unwrap(result: Result<T>): Result<T> =
-        result.fold(
-            onSuccess = { Result.success(it) },
-            onFailure = { error -> Result.failure((error as? CompletionException)?.cause ?: error) },
-        )
+    /** A compensation that fails leaves a seat sold without a purchase: it is counted, never thrown. */
+    private fun giveBack(saleId: Long) {
+        metrics.compensation(runCatching { flightsClient.cancelSale(saleId) }.isSuccess)
+    }
 
     private fun releaseSeats(saleIds: List<Long>) {
         if (saleIds.size < 2) {

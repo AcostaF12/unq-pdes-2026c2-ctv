@@ -26,7 +26,8 @@ import {
   ADMIN_SYSTEM_PATH,
   ADMIN_USERS_PATH,
 } from '../../router/paths'
-import { statusLabel, systemName } from './systemLabels'
+import { formatMoney } from './domainLabels'
+import { formatMetric, statusLabel, systemName } from './systemLabels'
 import '../Packages/packages.css'
 import './admin.css'
 import './AdminSystem.css'
@@ -143,7 +144,18 @@ function OpsRibbon({
   failed: boolean
   pending: boolean
 }) {
-  const chips = snapshot?.systems.map((system) => `${systemName(system.name)}: ${statusLabel(system.status)}`) ?? []
+  const business = snapshot?.domain.business
+  const chips = [
+    ...(business
+      ? [
+          `Compras vigentes: ${formatMetric(business.activePurchases)}`,
+          `Ingresos: ${formatMoney(business.revenue)}`,
+          `Compras en 24 h: ${formatMetric(business.purchasesLastDay)}`,
+        ]
+      : []),
+    ...(snapshot ? [`Compras en curso: ${formatMetric(snapshot.domain.purchasesInFlight)}`] : []),
+    ...(snapshot?.systems.map((system) => `${systemName(system.name)}: ${statusLabel(system.status)}`) ?? []),
+  ]
   const breaker = snapshot
     ? `${systemName(snapshot.circuitBreaker.name)}: ${statusLabel(snapshot.circuitBreaker.state)}`
     : null
@@ -151,7 +163,7 @@ function OpsRibbon({
   if (failed) {
     note = 'No se pudo leer el estado del proceso'
   } else if (snapshot) {
-    note = 'Salud, pool de conexiones y corte hacia vuelos.'
+    note = 'Ventas, compras en curso, salud y corte hacia vuelos.'
   } else if (!pending) {
     note = 'Sin lectura del proceso'
   }

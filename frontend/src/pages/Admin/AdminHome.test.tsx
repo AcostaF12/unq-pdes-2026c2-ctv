@@ -14,6 +14,7 @@ import {
 import { listFlights } from '../../api/flights'
 import { listHotels } from '../../api/hotels'
 import { searchPackages } from '../../api/packages'
+import { adminDomain } from '../../test/adminDomain'
 import { allFlights, buenosAiresHotel, parisHotel } from '../../test/fixtures'
 import { createTestQueryClient } from '../../test/queryClient'
 import { AdminHome } from './AdminHome'
@@ -89,6 +90,7 @@ describe('AdminHome page', () => {
         threadsMax: 200,
       },
       circuitBreaker: { name: 'flightsService', state: 'CLOSED', failureRate: null },
+      domain: adminDomain,
     })
   })
 
@@ -124,6 +126,10 @@ describe('AdminHome page', () => {
     expect(screen.getByTestId('admin-card-reports')).toHaveTextContent('Puntaje: Roma (8,5)')
     expect(screen.getByTestId('admin-card-system')).toHaveTextContent('Vuelos: Caído')
     expect(screen.getByTestId('admin-card-system')).toHaveTextContent('Servicio de vuelos: Cerrado')
+    expect(screen.getByTestId('admin-card-system')).toHaveTextContent('Compras vigentes: 18')
+    expect(screen.getByTestId('admin-card-system')).toHaveTextContent(/Ingresos: .*27\.000/)
+    expect(screen.getByTestId('admin-card-system')).toHaveTextContent('Compras en 24 h: 5')
+    expect(screen.getByTestId('admin-card-system')).toHaveTextContent('Compras en curso: 3')
     expect(getAdminUsers).toHaveBeenCalledWith(0, 1)
   })
 

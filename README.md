@@ -65,7 +65,7 @@ Release [`ctv-version-2`](https://github.com/AcostaF12/unq-pdes-2026c2-ctv/relea
 ## 📝 Release Notes - Entrega 3
 
 - **Tests de stress con k6:** catálogo, login, último asiento y pico de tráfico, con el workflow "Load Tests" contra el runner o la VM. Contra la VM pasaron los cuatro escenarios sin errores, y en el del último asiento se vendieron 5 de 30 intentos, sin sobreventa ([resultados](docs/load-tests.md#resultados)).
-- **Observabilidad:** métricas en Prometheus y Grafana (dashboard `CTV - Overview`), logs por request con `traceId` de los dos servicios en ELK (data view `ctv-logs-*`) y traza distribuida backend → flights-service en Zipkin.
+- **Observabilidad:** métricas técnicas y de dominio en Prometheus y Grafana (dashboards `CTV - Overview`, `CTV - Load` y `CTV - Negocio`), logs por request con `traceId` de los dos servicios en ELK (data view `ctv-logs-*`) y traza distribuida backend → flights-service en Zipkin.
 - **Kubernetes:** manifiestos con Kustomize en `k8s/` (Postgres en `StatefulSet`, 2 réplicas de backend y frontend, probes, `ConfigMap` y `Secret`) y el workflow "Kubernetes CI", que levanta un cluster kind, hace un smoke test y comprueba que se repone un pod borrado ([guía](docs/kubernetes.md)).
 
 ---
@@ -171,7 +171,7 @@ Los datos de ejemplo se cargan una sola vez y se conservan entre reinicios. Para
 
 Con el perfil `monitoring` (los tres):
 
-- **Grafana** abre en `CTV - Overview` (servicios activos, uptime, heap usado contra el máximo y requests por segundo, sin `/actuator`). `CTV - Load` muestra el p95 por endpoint (sin `/actuator`), los 5xx, el pool de Hikari, el circuit breaker y el p95 de la búsqueda. Los dos dashboards se enlazan. Grafana no consulta logs: eso queda en Kibana, así el perfil `metrics` no deja un datasource caído.
+- **Grafana** abre en `CTV - Overview` (servicios activos, uptime, heap usado contra el máximo y requests por segundo, sin `/actuator`). `CTV - Load` muestra el p95 por endpoint (sin `/actuator`), los 5xx, el pool de Hikari, el circuit breaker y el p95 de la búsqueda. `CTV - Negocio` muestra el dominio: compras vigentes e ingresos, compras por resultado y conversión, motivos de rechazo, p95 de cada paso de la compra y de la cancelación, compras en curso, pool de llamadas a vuelos, espera del lock del vuelo, compensaciones, ventas por agencia y por destino, ocupación de los vuelos, búsquedas, logins, favoritos y reseñas. Las series están en [docs/admin.md](docs/admin.md#métricas-de-dominio). Los tres dashboards se enlazan. Grafana no consulta logs: eso queda en Kibana, así el perfil `metrics` no deja un datasource caído.
 - **Zipkin** muestra cada llamada del backend a flights-service como una sola traza con los dos servicios; la pestaña Dependencies dibuja el arco backend → flights-service.
 - **Kibana** arranca con el data view `ctv-logs-*` (campo de tiempo `@timestamp`), creado por el job `kibana-setup`. Para recrearlo: `docker compose --profile logs run --rm kibana-setup`. Los logs incluyen `traceId` y `spanId`, así que se puede filtrar por el `traceId` de una traza de Zipkin. El backend y flights-service loguean cada request (método, ruta, status y duración, sin `/actuator/**`) con su `traceId`, así que esa búsqueda trae líneas de los dos servicios.
 

@@ -29,12 +29,35 @@ function consoleHref(configured: unknown, port: string): string {
   return `${protocol}//${hostname}:${port}`
 }
 
+function withoutTrailingSlash(url: string): string {
+  return url.replace(/\/+$/, '')
+}
+
+/** The Grafana dashboard with the business series: what the admin screen shows, over time. */
+export function domainDashboardHref(): string {
+  const grafana = consoleHref(import.meta.env.VITE_GRAFANA_URL, PUBLISHED_PORTS.grafana)
+  return `${withoutTrailingSlash(grafana)}/d/ctv-domain`
+}
+
+/** Where one operation can be followed: its spans in Zipkin and its log lines in Kibana. */
+export function traceLinks(traceId: string): { spans: string; logs: string } {
+  const zipkin = consoleHref(import.meta.env.VITE_ZIPKIN_URL, PUBLISHED_PORTS.zipkin)
+  const kibana = consoleHref(import.meta.env.VITE_KIBANA_URL, PUBLISHED_PORTS.kibana)
+  const id = encodeURIComponent(traceId)
+  return {
+    spans: `${withoutTrailingSlash(zipkin)}/zipkin/traces/${id}`,
+    logs:
+      `${withoutTrailingSlash(kibana)}/app/discover#/?_g=(time:(from:now-24h,to:now))` +
+      `&_a=(query:(language:kuery,query:'traceId:%22${id}%22'))`,
+  }
+}
+
 export function observabilityConsoles(): ObservabilityConsole[] {
   return [
     {
       id: 'grafana',
       label: 'Grafana',
-      detail: 'Requests, p95, pool de conexiones, circuit breaker y memoria.',
+      detail: 'Ventas, motivos de rechazo, tiempo por paso, p95, pool y circuit breaker.',
       href: consoleHref(import.meta.env.VITE_GRAFANA_URL, PUBLISHED_PORTS.grafana),
     },
     {
@@ -46,7 +69,7 @@ export function observabilityConsoles(): ObservabilityConsole[] {
     {
       id: 'zipkin',
       label: 'Zipkin',
-      detail: 'La llamada del backend al servicio de vuelos, como una sola traza.',
+      detail: 'La compra y sus dos ventas de asiento en vuelos, como una sola traza.',
       href: consoleHref(import.meta.env.VITE_ZIPKIN_URL, PUBLISHED_PORTS.zipkin),
     },
     {

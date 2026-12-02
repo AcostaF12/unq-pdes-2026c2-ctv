@@ -46,7 +46,7 @@ Para volver a los datos iniciales entre ensayos: `docker compose --profile monit
 
 - **Swagger.** Contrato completo de la API.
 - **Resiliencia.** El backend protege las llamadas a `flights-service` con Resilience4j (reintentos, timeout y circuit breaker). El estado del breaker figura en `http://localhost:8080/actuator/health`.
-- **Grafana.** Abre en *CTV - Overview*: servicios activos, uptime, heap usado contra el máximo y requests por segundo. *CTV - Load* es la corrida de k6 (p95, 5xx, pool, circuit breaker). Los dos dashboards se enlazan arriba a la derecha. Los logs no están acá.
+- **Grafana.** Abre en *CTV - Overview*: servicios activos, uptime, heap usado contra el máximo y requests por segundo. *CTV - Load* es la corrida de k6 (p95, 5xx, pool, circuit breaker). *CTV - Negocio* es el dominio: ventas e ingresos, por qué no se concretó una compra, tiempo de cada paso, compras en curso y espera del lock del vuelo. Los tres dashboards se enlazan arriba a la derecha. Los logs no están acá.
 - **Zipkin.** Buscar trazas del servicio `backend` y abrir una que llame a vuelos (por ejemplo, una compra): la misma traza muestra `backend` y `flights-service`. La pestaña *Dependencies* dibuja el arco backend → flights-service.
 - **Kibana.** El data view `ctv-logs-*` ya viene creado por el job `kibana-setup`. En *Discover*, filtrar por `service` o pegar el `traceId` de la traza de Zipkin: aparecen las líneas de los dos servicios. Abrí una línea y el `traceId` es el de Zipkin.
 

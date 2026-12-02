@@ -6,7 +6,8 @@
   "editable": false,
   "graphTooltip": 1,
   "links": [
-    { "title": "Overview", "type": "link", "icon": "dashboard", "url": "/d/ctv-overview", "keepTime": true }
+    { "title": "Overview", "type": "link", "icon": "dashboard", "url": "/d/ctv-overview", "keepTime": true },
+    { "title": "Negocio", "type": "link", "icon": "dashboard", "url": "/d/ctv-domain", "keepTime": true }
   ],
   "timezone": "browser",
   "schemaVersion": 39,

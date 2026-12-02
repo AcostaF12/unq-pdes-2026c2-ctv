@@ -10,6 +10,7 @@ import { getApiErrorMessage } from '../../api/errors'
 import { Button } from '../../components/Button/Button'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { ListSkeleton } from '../../components/ListSkeleton/ListSkeleton'
+import { DomainBoard } from './DomainBoard'
 import { observabilityConsoles } from './observability'
 import { OperationFlow } from './OperationFlow'
 import { formatMetric, statusLabel, statusTone, systemName } from './systemLabels'
@@ -337,6 +338,7 @@ export function AdminSystem() {
           message={getApiErrorMessage(query.error) ?? 'Intentá de nuevo.'}
         />
       ) : null}
+      {query.data ? <DomainBoard domain={query.data.domain} /> : null}
       {query.data ? <SnapshotBoard snapshot={query.data} /> : null}
 
       <section className="admin-ops__panel" aria-labelledby="admin-ops-consoles">

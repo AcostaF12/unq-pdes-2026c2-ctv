@@ -4,6 +4,7 @@ import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.slf4j.LoggerFactory
+import org.slf4j.MDC
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
@@ -16,6 +17,8 @@ import org.springframework.web.filter.OncePerRequestFilter
  * observation scope is already open and the MDC carries the request's traceId/spanId, and before
  * Spring Security's filter chain (order -100), so requests rejected there (401/403) are logged too.
  * Only the method, path and status are logged: never headers, tokens or bodies.
+ * Every response carries the trace id in X-Trace-Id, so an answer seen in the browser, in k6 or in
+ * curl can be looked up in Zipkin and Kibana without guessing by time.
  * Actuator endpoints are skipped to keep health checks and Prometheus scrapes out of the index.
  */
 @Component
@@ -32,6 +35,7 @@ class RequestLoggingFilter : OncePerRequestFilter() {
     ) {
         val start = System.nanoTime()
         var status = HttpServletResponse.SC_INTERNAL_SERVER_ERROR
+        MDC.get(TRACE_ID)?.let { response.setHeader(TRACE_HEADER, it) }
         try {
             filterChain.doFilter(request, response)
             status = response.status
@@ -39,5 +43,10 @@ class RequestLoggingFilter : OncePerRequestFilter() {
             val durationMs = (System.nanoTime() - start) / 1_000_000
             requestLogger.info("{} {} -> {} ({} ms)", request.method, request.requestURI, status, durationMs)
         }
+    }
+
+    companion object {
+        const val TRACE_HEADER = "X-Trace-Id"
+        private const val TRACE_ID = "traceId"
     }
 }

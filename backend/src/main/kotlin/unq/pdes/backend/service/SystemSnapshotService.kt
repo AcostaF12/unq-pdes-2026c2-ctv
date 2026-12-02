@@ -4,7 +4,6 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.Timer
-import io.micrometer.core.instrument.distribution.CountAtBucket
 import org.springframework.boot.health.contributor.CompositeHealthContributor
 import org.springframework.boot.health.contributor.HealthContributor
 import org.springframework.boot.health.contributor.HealthIndicator
@@ -12,6 +11,7 @@ import org.springframework.boot.health.registry.HealthContributorRegistry
 import org.springframework.stereotype.Service
 import unq.pdes.backend.system.CircuitBreakerSnapshot
 import unq.pdes.backend.system.ConcurrencySnapshot
+import unq.pdes.backend.system.HistogramPercentiles
 import unq.pdes.backend.system.HttpEndpointSample
 import unq.pdes.backend.system.HttpTraffic
 import unq.pdes.backend.system.SystemComponent
@@ -97,31 +97,17 @@ class SystemSnapshotService(
     }
 
     private fun Timer.p95Millis(): Double? {
-        val snapshot = takeSnapshot()
-        val fromHistogram = histogramPercentileMillis(snapshot.histogramCounts(), count().toDouble())
+        val fromHistogram = HistogramPercentiles.p95Millis(listOf(this))
         if (fromHistogram != null) {
             return fromHistogram
         }
         val value =
-            snapshot
+            takeSnapshot()
                 .percentileValues()
                 .firstOrNull { abs(it.percentile() - SystemMeters.P95) < SystemMeters.PERCENTILE_TOLERANCE }
                 ?.value(TimeUnit.MILLISECONDS)
                 ?: return null
         return value.takeIf { it.isFinite() && it > 0.0 }
-    }
-
-    private fun histogramPercentileMillis(
-        buckets: Array<CountAtBucket>,
-        total: Double,
-    ): Double? {
-        if (buckets.isEmpty() || total <= 0.0) {
-            return null
-        }
-        val target = SystemMeters.P95 * total
-        val bucket = buckets.firstOrNull { it.count() >= target } ?: buckets.last()
-        val millis = bucket.bucket(TimeUnit.MILLISECONDS)
-        return millis.takeIf { it.isFinite() && it > 0.0 }
     }
 
     private fun concurrency(): ConcurrencySnapshot =

@@ -1,5 +1,6 @@
 package unq.pdes.backend.tests.integration.controller
 
+import org.hamcrest.Matchers.contains
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -50,5 +51,27 @@ class AdminSystemControllerTest {
             .andExpect(jsonPath("$.circuitBreaker.state").value("CLOSED"))
             .andExpect(jsonPath("$.http.requestCount").isNumber())
             .andExpect(jsonPath("$.concurrency").exists())
+    }
+
+    @Test
+    fun `an admin reads the business block next to the technical one`() {
+        mvc
+            .perform(get("/admin/system").with(user("admin").roles("ADMIN")))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.domain.business.capturedAt").exists())
+            .andExpect(jsonPath("$.domain.business.activePurchases").isNumber())
+            .andExpect(jsonPath("$.domain.business.revenue").isNumber())
+            .andExpect(jsonPath("$.domain.business.publishedPackages").isNumber())
+            .andExpect(jsonPath("$.domain.business.topAgencies").isArray())
+            .andExpect(jsonPath("$.domain.business.topDestinations").isArray())
+            .andExpect(jsonPath("$.domain.purchases.total").isNumber())
+            .andExpect(jsonPath("$.domain.purchases.outcomes[0].outcome").value("completed"))
+            .andExpect(jsonPath("$.domain.purchases.steps[*].step").value(contains("read", "seats", "ticket")))
+            .andExpect(jsonPath("$.domain.cancellations.steps[*].step").value(contains("check", "flight", "release", "mark")))
+            .andExpect(jsonPath("$.domain.purchasesInFlight").value(0))
+            .andExpect(jsonPath("$.domain.compensations.failed").isNumber())
+            .andExpect(jsonPath("$.domain.flightCalls.max").value(16.0))
+            .andExpect(jsonPath("$.domain.searches.total").isNumber())
+            .andExpect(jsonPath("$.domain.recent").isArray())
     }
 }

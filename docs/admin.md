@@ -82,6 +82,12 @@ En `/admin/system`, desde "Ver operación", el administrador ve el instante del 
 - Pool de conexiones (activas, libres, pendientes y tope) e hilos que atienden pedidos.
 - Requests acumulados desde el arranque, errores 4xx y 5xx, promedio y los cinco endpoints con más tráfico, con su p95.
 - El recorrido de una compra y de una cancelación, el p95 de `POST /purchases` y las dos suites de prueba: la corta (`npm run test:stress` y Kubernetes) y Load Tests contra la VM.
+- **Negocio:** compras vigentes y canceladas, ingresos totales y de las últimas 24 horas, paquetes publicados, archivados y ocultos, compradores, agencias, hoteles, reseñas, puntaje promedio y el ranking de agencias y de destinos por ventas e ingresos. Sale de la base, así que no se pierde cuando el backend reinicia.
+- **Compras y cancelaciones:** cuántos intentos hubo desde el arranque, cómo terminó cada uno (completada, sin lugar, el paquete cambió, vuelos no responde, ya estaba cancelada, el vuelo ya salió…) y el p95 de cada paso: leer el paquete, vender los asientos y guardar la compra; permisos, fecha de la ida, devolver asientos y marcar cancelada.
+- **Concurrencia de la compra:** compras en curso, hilos ocupados y llamadas en cola del pool que llama a vuelos, asientos devueltos por compras que no terminaron (y los que no se pudieron devolver) y búsquedas sin resultados.
+- **Últimas operaciones:** las últimas 20 compras y cancelaciones con su resultado, el tiempo de cada paso y dos enlaces por fila: la traza en Zipkin y sus líneas de log en Kibana, filtradas por `traceId`.
+
+Todo llega en el mismo `GET /admin/system` que ya se pedía cada 5 segundos: la pantalla no suma requests. La tarjeta de Operación de `/admin` muestra compras vigentes, ingresos, compras de las últimas 24 horas y compras en curso con ese mismo pedido.
 
 La pantalla y Prometheus se actualizan cada 5 segundos, también en la VM. Prometheus guarda solo las series que dibujan los tableros. El chequeo de vuelos se reutiliza dos segundos. Pasado ese tiempo el pedido devuelve el último resultado y la renovación corre en segundo plano, así la pantalla no espera el HTTP a vuelos. El p95 se calcula solo para los cinco endpoints que se muestran. No scrapea Prometheus y no dispara las pruebas: las corre el workflow. La observabilidad de Grafana, Kibana y Zipkin ya está armada. La cancelación queda cubierta por `PurchaseCancellationControllerTest`: la segunda vez responde 400 y cada asiento se devuelve una sola vez.
 
@@ -89,6 +95,31 @@ Corridas de referencia, ambas en verde:
 
 - [Kubernetes CI](https://github.com/AcostaF12/unq-pdes-2026c2-ctv/actions/runs/45822899741): smoke y autorecuperación, todavía sin la suite corta. En este workflow esa suite corre después del smoke y antes de borrar un pod.
 - [Load Tests en la VM](https://github.com/AcostaF12/unq-pdes-2026c2-ctv/actions/runs/45822461627): `catalog-load`, `login-load`, `last-seat-stress` y `catalog-spike`.
+
+#### Métricas de dominio
+
+Las series de negocio empiezan con `ctv_` y se ven en Grafana, en el dashboard `CTV - Negocio` (`/d/ctv-domain`), enlazado desde la pantalla y desde los otros dos dashboards.
+
+| Serie | Qué cuenta | Etiquetas |
+| --- | --- | --- |
+| `ctv_purchases_total`, `ctv_cancellations_total` | Intentos de compra y de cancelación por resultado | `outcome` |
+| `ctv_purchase_step_seconds`, `ctv_cancellation_step_seconds` | Tiempo de cada paso del flujo (histograma, para el p95) | `step` |
+| `ctv_purchases_in_flight` | Compras entre el pedido y la respuesta | |
+| `ctv_seat_compensations_total` | Asientos devueltos porque la compra no terminó | `result` (`ok`, `failed`) |
+| `ctv_revenue_total`, `ctv_refunds_total` | Dinero vendido y dinero de las compras canceladas | |
+| `ctv_package_searches_total` | Búsquedas de paquetes, con o sin resultados | `result` (`found`, `empty`) |
+| `ctv_logins_total`, `ctv_registrations_total`, `ctv_favorites_total`, `ctv_review_score` | Uso de la cuenta, favoritos y reseñas | `outcome`, `action` |
+| `ctv_business_*` | Totales leídos de la base: compras, ingresos, paquetes, usuarios, agencias, hoteles, reseñas y rankings | `status`, `state`, `role`, `agency`, `destination` |
+| `executor_*{name="flight-calls"}` | Hilos activos, cola y tope del pool que llama a vuelos | |
+| `ctv_seat_sales_total`, `ctv_seat_releases_total` (flights-service) | Ventas y devoluciones de asiento por resultado (`sold`, `sold_out`, `not_found`, `released`) | `outcome` |
+| `ctv_flight_lock_wait_seconds` (flights-service) | Espera hasta tener el lock de la fila del vuelo: la cola de los que compran el mismo asiento | `operation` |
+| `ctv_flight_seats`, `ctv_flights` (flights-service) | Capacidad y asientos libres de los vuelos que no salieron; vuelos con lugar y agotados | `kind`, `state` |
+
+Las etiquetas son conjuntos cerrados: ninguna lleva ids de usuario, de paquete ni de compra, porque el TSDB de la VM tiene 64 MB. El detalle por operación está en la lista de últimas operaciones y en los logs: cada compra y cada cancelación escribe una línea con `flow`, `outcome`, `packageId`, `purchaseId`, `totalMs` y `steps`.
+
+Los totales `ctv_business_*` (y el inventario de asientos en vuelos) se leen con consultas agrupadas y se guardan 15 segundos (`app.metrics.business-ttl`, `app.metrics.inventory-ttl`). Vencido ese tiempo se sirve el último valor y la relectura corre en segundo plano: ni el scrape de Prometheus ni la pantalla esperan una conexión del pool. Si nadie los lee, no hay consultas.
+
+Trazabilidad: cada respuesta del backend lleva el encabezado `X-Trace-Id`, el mismo id que aparece en sus líneas de log y en Zipkin. Las dos ventas de asiento de una compra corren en un pool propio y siguen dentro de la traza del pedido, así una compra es una sola traza con sus dos llamadas a vuelos. Con el circuit breaker abierto la compra responde 503, igual que cuando vuelos no contesta.
 
 Abajo hay enlaces a Grafana (3001), Kibana (5601), Zipkin (9411) y Prometheus (9090), en el mismo host desde el que se abrió la aplicación. Hace falta el perfil `monitoring`. Se pueden pisar con `VITE_GRAFANA_URL`, `VITE_KIBANA_URL`, `VITE_ZIPKIN_URL` y `VITE_PROMETHEUS_URL` al construir el frontend. En la VM, Prometheus no publica puerto.
 
@@ -100,6 +131,7 @@ Abajo hay enlaces a Grafana (3001), Kibana (5601), Zipkin (9411) y Prometheus (9
 4. Crear un paquete para la agencia Despegar usando esos vuelos y comprobar que aparece en el catálogo y en el panel de la agencia (`agency` / `agency123`).
 5. Entrar como `buyer` / `buyer123` y confirmar que las rutas de administración no están disponibles.
 6. En `/admin/system`, confirmar salud, circuit breaker y los enlaces a Grafana, Kibana y Zipkin.
+7. Comprar un paquete como `buyer` y volver a `/admin/system`: sube Compras vigentes, aparece la compra en Últimas operaciones con sus tres pasos y el enlace Traza abre esa compra en Zipkin.
 
 ## Referencias
 

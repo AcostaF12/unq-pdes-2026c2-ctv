@@ -1,5 +1,6 @@
 package unq.pdes.backend.tests.integration.controller
 
+import io.micrometer.core.instrument.MeterRegistry
 import jakarta.persistence.EntityNotFoundException
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,6 +28,8 @@ import unq.pdes.backend.external.flights.FlightsClient
 import unq.pdes.backend.external.flights.FlightsServiceUnavailableException
 import unq.pdes.backend.helpers.factory.PersistentObjectsFactory
 import unq.pdes.backend.helpers.service.DataServiceH2
+import unq.pdes.backend.metrics.DomainMetrics
+import unq.pdes.backend.metrics.OperationTrail
 import unq.pdes.backend.model.Purchase
 import unq.pdes.backend.model.PurchaseStatus
 import unq.pdes.backend.persistence.jpa.PurchaseRepository
@@ -48,6 +51,10 @@ class PurchaseCancellationControllerTest {
     @Autowired private lateinit var cleanup: DataServiceH2
 
     @MockitoBean private lateinit var flightsClient: FlightsClient
+
+    @Autowired private lateinit var meterRegistry: MeterRegistry
+
+    @Autowired private lateinit var trail: OperationTrail
 
     private lateinit var mvc: MockMvc
 
@@ -296,4 +303,38 @@ class PurchaseCancellationControllerTest {
             .perform(delete("/purchases/${purchase.id}"))
             .andExpect(status().isForbidden)
     }
+
+    @Test
+    fun `15 - cancellations are counted by how they ended and leave the refund and the trail`() {
+        val purchase = boughtByBuyer()
+        val completedBefore = cancellations("completed")
+        val repeatedBefore = cancellations("already_cancelled")
+        val departedBefore = cancellations("departed")
+        val refundsBefore = meterRegistry.find(DomainMetrics.REFUNDS).counter()?.count() ?: 0.0
+
+        mvc.perform(delete("/purchases/${purchase.id}").with(user("buyer").roles("BUYER"))).andExpect(status().isNoContent)
+        mvc.perform(delete("/purchases/${purchase.id}").with(user("buyer").roles("BUYER"))).andExpect(status().isBadRequest)
+        val late = purchaseService.purchase("buyer", purchase.travelPackage.id!!)
+        outboundDepartsOn(LocalDate.now().minusDays(1))
+        mvc.perform(delete("/purchases/${late.id}").with(user("buyer").roles("BUYER"))).andExpect(status().isBadRequest)
+
+        assertEquals(completedBefore + 1, cancellations("completed"))
+        assertEquals(repeatedBefore + 1, cancellations("already_cancelled"))
+        assertEquals(departedBefore + 1, cancellations("departed"))
+        assertEquals(refundsBefore + 1500.0, meterRegistry.get(DomainMetrics.REFUNDS).counter().count())
+        val (departed, repeated, completed) = trail.recent().filter { it.flow == "cancellation" }
+        assertEquals("departed", departed.outcome)
+        assertEquals(listOf("check", "flight"), departed.steps.keys.toList())
+        assertEquals("already_cancelled", repeated.outcome)
+        assertEquals("completed", completed.outcome)
+        assertEquals(purchase.id, completed.purchaseId)
+        assertEquals(listOf("check", "flight", "release", "mark"), completed.steps.keys.toList())
+    }
+
+    private fun cancellations(outcome: String): Double =
+        meterRegistry
+            .get("ctv.cancellations")
+            .tag("outcome", outcome)
+            .counter()
+            .count()
 }

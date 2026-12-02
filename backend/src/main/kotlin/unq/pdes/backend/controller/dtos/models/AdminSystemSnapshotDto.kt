@@ -8,6 +8,7 @@ data class AdminSystemSnapshotDto(
     val http: AdminHttpTrafficDto,
     val concurrency: AdminConcurrencyDto,
     val circuitBreaker: AdminCircuitBreakerDto,
+    val domain: AdminDomainSnapshotDto,
 )
 
 data class AdminSystemComponentDto(
