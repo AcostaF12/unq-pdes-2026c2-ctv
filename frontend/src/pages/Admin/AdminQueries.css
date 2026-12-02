@@ -72,6 +72,8 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, var(--color-brand), var(--color-ink));
+  transform-origin: left center;
+  animation: bar-scale-x 620ms var(--ease-out) backwards;
 }
 
 .admin-query-summary {

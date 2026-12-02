@@ -15,7 +15,7 @@ export function AdminFlow({ current }: { current: (typeof STEPS)[number]['id'] }
           {step.id === current ? (
             <span aria-current="step">{`${index + 1}. ${step.label}`}</span>
           ) : (
-            <Link to={step.to}>{`${index + 1}. ${step.label}`}</Link>
+            <Link to={step.to} viewTransition>{`${index + 1}. ${step.label}`}</Link>
           )}
         </li>
       ))}

@@ -115,3 +115,5 @@
     text-align: right;
   }
 }
+
+.flight-index__row > .btn { grid-column: 2 / -1; justify-self: start; }

@@ -1,39 +1,85 @@
 import type { CSSProperties, ReactNode } from 'react'
-import type { AdminConcurrency, AdminHttpEndpoint, AdminHttpTraffic } from '../../api/admin'
+import type {
+  AdminConcurrency,
+  AdminDomainSnapshot,
+  AdminHttpEndpoint,
+  AdminHttpTraffic,
+  AdminStepTiming,
+} from '../../api/admin'
+import { formatMillis } from './domainLabels'
 import { formatMetric } from './systemLabels'
 
 const P95_SCALE_MS = 1000
 
 const PURCHASE_STEPS = [
   {
+    stepKey: 'read',
     title: 'Leer el paquete',
     lane: 'Leer',
-    detail: 'Sin lock. Publicado y agencia activa.',
+    badge: 'Catálogo · Sin lock',
+    detail: 'Valida oferta publicada y agencia activa sin bloquear a otros compradores.',
   },
   {
+    stepKey: 'seats',
     title: 'Vender ida y vuelta',
     lane: 'Asientos',
-    detail: 'A la vez. Cada una lockea su fila. Si una falla, se cancela la otra.',
+    badge: 'Vuelos · Orden min→max ID',
+    detail: 'Reserva por ID ascendente con lock en vuelos; si uno falla, compensa el primero.',
   },
   {
+    stepKey: 'ticket',
     title: 'Guardar',
     lane: 'Ticket',
-    detail: 'Lock corto. Si cambió, se cancelan las dos ventas.',
+    badge: 'Postgres · Lock corto',
+    detail: 'Emite la compra con lock corto; si el paquete cambió, devuelve ambos lugares.',
   },
 ] as const
 
 const CANCEL_STEPS = [
   {
+    stepKey: 'check',
     title: 'Quién y cuándo',
+    badge: 'Auth · Reglas',
     detail: 'Comprador o admin, antes de que parta la ida.',
   },
   {
+    stepKey: 'release',
     title: 'Devolver asientos',
+    badge: 'Vuelos · Compensación',
     detail: 'Un 404 de una venta ya devuelta cuenta como liberada.',
   },
   {
+    stepKey: 'mark',
     title: 'Marcar cancelada',
+    badge: 'Postgres · Idempotente',
     detail: 'Una sola transacción gana. La otra recibe 400.',
+  },
+] as const
+
+const FLOW_TOPOLOGY = [
+  {
+    actor: 'Cliente Web',
+    action: 'POST /purchases',
+    tag: 'JWT · Sesión',
+    tone: 'ink',
+  },
+  {
+    actor: 'Backend API',
+    action: 'Orquesta y valida',
+    tag: 'X-Request-Id',
+    tone: 'brand',
+  },
+  {
+    actor: 'Vuelos · DB',
+    action: 'Lock min→max ID',
+    tag: 'Stock atómico',
+    tone: 'ok',
+  },
+  {
+    actor: 'Observabilidad',
+    action: 'Zipkin · Kibana',
+    tag: 'X-Trace-Id',
+    tone: 'gold',
   },
 ] as const
 
@@ -179,12 +225,15 @@ function WeightChart({ millis }: { millis: number | null }) {
   const ratio = millis === null ? 0 : Math.min(millis / P95_SCALE_MS, 1)
   const filled = ratio * width
   const label = millis === null ? 'Sin p95 medido, escala de 1 segundo' : `p95 ${Math.round(millis)} ms sobre ${P95_SCALE_MS} ms`
+  const tone = gaugeTone(millis)
   return (
-    <svg className="ops-weight" viewBox={`0 0 ${width} 72`} role="img" aria-label={label}>
+    <svg className={`ops-weight ops-weight--${tone}`} viewBox={`0 0 ${width} 78`} role="img" aria-label={label}>
       <rect className="ops-weight__track" x="0" y="16" width={width} height="12" rx="6" />
       <rect className="ops-weight__fill" x="0" y="16" width={filled} height="12" rx="6" />
+      <line className="ops-weight__tick" x1="200" y1="10" x2="200" y2="34" />
+      <line className="ops-weight__tick" x1="500" y1="10" x2="500" y2="34" />
       {PURCHASE_STEPS.map((step, index) => (
-        <text key={step.lane} x={((index + 0.5) / PURCHASE_STEPS.length) * width} y="58" textAnchor="middle">
+        <text key={step.lane} x={((index + 0.5) / PURCHASE_STEPS.length) * width} y="62" textAnchor="middle">
           {step.lane}
         </text>
       ))}
@@ -243,24 +292,80 @@ function ScenarioGrid({
   )
 }
 
+function FlowTopologyBar({
+  inFlight,
+  requestCount,
+}: {
+  inFlight: number | undefined
+  requestCount: number | undefined
+}) {
+  return (
+    <div className="ops-topology" aria-label="Recorrido e identificación de cada operación">
+      <div className="ops-topology__head">
+        <span className="ops-topology__eyebrow">Recorrido e identificación</span>
+        <span className="ops-topology__live">
+          {inFlight !== undefined
+            ? `${formatMetric(inFlight)} en curso`
+            : requestCount !== undefined
+              ? `${formatMetric(requestCount)} compras`
+              : 'Esperando lectura'}
+        </span>
+      </div>
+      <ul className="ops-topology__nodes">
+        {FLOW_TOPOLOGY.map((node, index) => (
+          <li key={node.actor} className={`ops-topology__node ops-topology__node--${node.tone}`} style={{ '--i': index } as CSSProperties}>
+            <div className="ops-topology__card">
+              <span className="ops-topology__actor">{node.actor}</span>
+              <strong className="ops-topology__action">{node.action}</strong>
+              <code className="ops-topology__tag">{node.tag}</code>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function FlowList({
   steps,
   label,
   columns = 'four',
+  timings = [],
 }: {
-  steps: ReadonlyArray<{ title: string; detail: string; weight?: number }>
+  steps: ReadonlyArray<{ stepKey: string; title: string; badge: string; detail: string }>
   label: string
   columns?: 'three' | 'four'
+  timings?: AdminStepTiming[]
 }) {
+  const maxStepMs = Math.max(...timings.map((item) => item.p95Millis ?? item.meanMillis ?? 0), 1)
   return (
     <ol className={`admin-ops__flow admin-ops__flow--${columns}`} aria-label={label}>
-      {steps.map((step, index) => (
-        <li key={step.title} className="admin-ops__flow-step reveal" style={{ '--i': index } as CSSProperties}>
-          <span className="admin-ops__flow-index">{index + 1}</span>
-          <strong>{step.title}</strong>
-          <span className="admin-ops__flow-detail">{step.detail}</span>
-        </li>
-      ))}
+      {steps.map((step, index) => {
+        const timing = timings.find((item) => item.step === step.stepKey)
+        const latency = timing ? (timing.p95Millis ?? timing.meanMillis) : null
+        const heatRatio = latency === null ? 0 : Math.min(Math.max(latency / maxStepMs, 0.08), 1)
+        return (
+          <li key={step.title} className="admin-ops__flow-step reveal" style={{ '--i': index } as CSSProperties}>
+            <div className="admin-ops__flow-top">
+              <span className="admin-ops__flow-index">{index + 1}</span>
+              <span className="admin-ops__flow-badge">{step.badge}</span>
+            </div>
+            <strong>{step.title}</strong>
+            <span className="admin-ops__flow-detail">{step.detail}</span>
+            {timing ? (
+              <div className="admin-ops__flow-telemetry">
+                <div className="admin-ops__flow-metrics">
+                  <span>p95 {formatMillis(latency)}</span>
+                  <span>{formatMetric(timing.count)} ejec.</span>
+                </div>
+                <span className="admin-ops__flow-heat" aria-hidden="true">
+                  <span style={{ width: `${heatRatio * 100}%` }} />
+                </span>
+              </div>
+            ) : null}
+          </li>
+        )
+      })}
     </ol>
   )
 }
@@ -277,10 +382,12 @@ function More({ title, children }: { title: string; children: ReactNode }) {
 export function OperationFlow({
   http,
   concurrency,
+  domain,
   series = [],
 }: {
   http?: AdminHttpTraffic
   concurrency?: AdminConcurrency
+  domain?: AdminDomainSnapshot
   series?: number[]
 }) {
   const purchase = purchaseEndpoint(http)
@@ -291,15 +398,22 @@ export function OperationFlow({
     <section className="admin-ops__panel admin-ops__panel--flow" aria-labelledby="admin-ops-flow">
       <header className="admin-ops__panel-head">
         <h2 id="admin-ops-flow">Flujo de una compra</h2>
-        <p>La ida y la vuelta se venden antes del lock del paquete. El stress no gasta el catálogo de demo.</p>
+        <p>La ida y la vuelta se venden en orden por ID antes del lock del paquete. El stress no gasta el catálogo de demo.</p>
       </header>
+
+      <FlowTopologyBar inFlight={domain?.purchasesInFlight} requestCount={purchase?.requestCount} />
 
       <WeightChart millis={purchase?.p95Millis ?? null} />
       <p className="admin-ops__lane-note">
-        La barra es el p95 sobre 1 segundo. Los nombres son los pasos, no una duración aparte.
+        La barra es el p95 sobre 1 segundo (cortes en 200 ms y 500 ms). Cada etapa refleja cómo viaja e identifica la transacción.
       </p>
 
-      <FlowList steps={PURCHASE_STEPS} label="Pasos de la compra" columns="three" />
+      <FlowList
+        steps={PURCHASE_STEPS}
+        label="Pasos de la compra"
+        columns="three"
+        timings={domain?.purchases.steps}
+      />
 
       {reading ? (
         <div className="admin-ops__readout">
@@ -332,7 +446,12 @@ export function OperationFlow({
 
       <More title="Cancelación, estrés y demo">
         <h3>Cancelar</h3>
-        <FlowList steps={CANCEL_STEPS} label="Pasos de la cancelación" columns="three" />
+        <FlowList
+          steps={CANCEL_STEPS}
+          label="Pasos de la cancelación"
+          columns="three"
+          timings={domain?.cancellations.steps}
+        />
         <h3>Suite corta</h3>
         <p className="admin-ops__empty">
           <span className="admin-ops__code">npm run test:stress</span> y Kubernetes, con dos réplicas.

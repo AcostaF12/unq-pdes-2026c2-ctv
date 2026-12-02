@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import { FormDialog } from '../../components/FormDialog/FormDialog'
+import { QuickAgencyForm } from '../../components/PackageForm/QuickResourceForms'
 import type { CreateManagedUser, ManagedUser, UpdateManagedUser } from '../../api/adminUsers'
 import type { Agency } from '../../api/packages'
 import { USER_ROLES, roleLabel, type UserRole } from '../../auth/roles'
@@ -8,6 +10,8 @@ import { Select } from '../../components/Select/Select'
 
 interface Props {
   user?: ManagedUser
+  initialRole?: UserRole
+  initialAgencyId?: string
   self: boolean
   agencies: Agency[]
   pending: boolean
@@ -19,6 +23,8 @@ interface Props {
 
 export function ManagedUserForm({
   user,
+  initialRole,
+  initialAgencyId,
   self,
   agencies,
   pending,
@@ -31,13 +37,21 @@ export function ManagedUserForm({
   const [password, setPassword] = useState('')
   const [firstName, setFirstName] = useState(user?.firstName ?? '')
   const [lastName, setLastName] = useState(user?.lastName ?? '')
-  const [role, setRole] = useState<UserRole>(user?.role ?? 'BUYER')
-  const [agencyId, setAgencyId] = useState(String(user?.agency?.id ?? ''))
+  const [role, setRole] = useState<UserRole>(user?.role ?? initialRole ?? 'BUYER')
+  const [agencyId, setAgencyId] = useState(String(user?.agency?.id ?? initialAgencyId ?? (initialRole === 'AGENCY' && agencies.filter((agency) => agency.active !== false).length === 1 ? agencies.find((agency) => agency.active !== false)?.id : '') ?? ''))
   const [enabled, setEnabled] = useState(user?.enabled ?? true)
+  const [createAgencyOpen, setCreateAgencyOpen] = useState(false)
+  const [agencyBusy, setAgencyBusy] = useState(false)
+  const sellerMode = !user && initialRole === 'AGENCY'
+  const activeAgencies = agencies.filter((agency) => agency.active !== false)
   const [validation, setValidation] = useState<string | null>(null)
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
+    if (pending) return
+    if (role === 'AGENCY' && !activeAgencies.some((agency) => String(agency.id) === agencyId)) {
+      setValidation('Elegí una agencia activa para el vendedor.'); return
+    }
     if (!firstName.trim() || !lastName.trim()) {
       setValidation('Completá nombre y apellido.')
       return
@@ -54,16 +68,18 @@ export function ManagedUserForm({
       ...(role === 'AGENCY' ? { agencyId: Number(agencyId) } : {}),
     }
     if (user) onUpdate({ ...payload, enabled })
-    else onCreate({ ...payload, username, password })
+    else onCreate({ ...payload, username: username.trim(), password })
   }
 
   return (
+    <>
     <form
       className="admin-card"
       onSubmit={submit}
-      aria-label={user ? `Editar usuario ${user.username}` : 'Nuevo usuario'}
+      aria-label={user ? `Editar usuario ${user.username}` : sellerMode ? 'Nuevo vendedor' : 'Nuevo usuario'}
     >
-      <h2>{user ? `Editar @${user.username}` : 'Nuevo usuario'}</h2>
+      <h2>{user ? `Editar @${user.username}` : sellerMode ? 'Nuevo vendedor' : 'Nuevo usuario'}</h2>
+      {sellerMode ? <p className="catalog__muted">Asigná una agencia y creá su acceso para gestionar paquetes y consultar ventas.</p> : null}
       <fieldset className="admin-form__fieldset" disabled={pending}>
         <div className="admin-form__grid">
           {!user ? (
@@ -120,8 +136,8 @@ export function ManagedUserForm({
             <Select label="Agencia" value={agencyId} onChange={(e) => setAgencyId(e.target.value)} required>
               <option value="">Seleccioná una agencia</option>
               {agencies.map((agency) => (
-                <option key={agency.id} value={agency.id}>
-                  {agency.name}
+                <option key={agency.id} value={agency.id} disabled={agency.active === false}>
+                  {agency.name}{agency.active === false ? ' · Inactiva' : ''}
                 </option>
               ))}
             </Select>
@@ -143,17 +159,18 @@ export function ManagedUserForm({
             Tu propia cuenta debe conservar el rol de administrador y permanecer habilitada.
           </p>
         ) : null}
-        {role === 'AGENCY' && !agencies.length ? (
-          <p role="status">Primero creá una agencia en Administración → Agencias.</p>
+        {role === 'AGENCY' && !activeAgencies.length ? (
+          <p role="status">Primero creá una agencia activa para asignar este vendedor.</p>
         ) : null}
+        {role === 'AGENCY' ? <Button type="button" variant="ghost" onClick={() => setCreateAgencyOpen(true)}>Crear agencia sin salir</Button> : null}
         {validation || error ? (
           <p className="package-form__error" role="alert">
             {validation ?? error}
           </p>
         ) : null}
         <div className="page__actions">
-          <Button type="submit" loading={pending} disabled={role === 'AGENCY' && !agencies.length}>
-            {user ? 'Guardar cambios' : 'Crear usuario'}
+          <Button type="submit" loading={pending} disabled={role === 'AGENCY' && !activeAgencies.length}>
+            {user ? 'Guardar cambios' : sellerMode ? 'Crear vendedor' : 'Crear usuario'}
           </Button>
           <Button type="button" variant="ghost" onClick={onCancel}>
             Cancelar
@@ -161,5 +178,11 @@ export function ManagedUserForm({
         </div>
       </fieldset>
     </form>
+    {createAgencyOpen ? <FormDialog title="Nueva agencia" busy={agencyBusy} onClose={() => { if (!agencyBusy) setCreateAgencyOpen(false) }}>
+      <QuickAgencyForm onPendingChange={setAgencyBusy} onCancel={() => setCreateAgencyOpen(false)} onSaved={(agency) => {
+        setAgencyId(String(agency.id)); setValidation(null); setCreateAgencyOpen(false)
+      }} />
+    </FormDialog> : null}
+    </>
   )
 }

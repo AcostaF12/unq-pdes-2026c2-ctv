@@ -8,6 +8,7 @@ import { listHotels } from '../api/hotels'
 import { searchPackages, searchAdminPackages } from '../api/packages'
 import { listAgencies } from '../api/agencies'
 import { listManagedUsers } from '../api/adminUsers'
+import { getAdminAudit } from '../api/audit'
 import { getAdminSystem } from '../api/admin'
 import { getAdminSales } from '../api/purchases'
 import { getCurrentUser } from '../api/auth'
@@ -17,6 +18,7 @@ import { adminDomain } from '../test/adminDomain'
 import { createTestQueryClient } from '../test/queryClient'
 import { adminRoute } from './adminRoutes'
 
+vi.mock('../api/audit', () => ({ getAdminAudit: vi.fn() }))
 vi.mock('../api/auth', () => ({ getCurrentUser: vi.fn() }))
 vi.mock('../api/flights', () => ({ listFlights: vi.fn(), createFlight: vi.fn() }))
 vi.mock('../api/hotels', () => ({ listHotels: vi.fn(), deleteHotel: vi.fn(), getHotel: vi.fn(), createHotel: vi.fn(), updateHotel: vi.fn() }))
@@ -65,6 +67,7 @@ function renderAt(path: string, role: string) {
 describe('admin routes', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(getAdminAudit).mockResolvedValue({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, capturedAt: '2026-12-02T12:00:00Z', failedWritesSinceStart: 0, insights: { resources: [], actors: [] }, summary: { total: 0, succeeded: 0, denied: 0, rejected: 0, errors: 0, averageMillis: null } })
     vi.mocked(searchPackages).mockResolvedValue({
       content: [],
       page: 0,
@@ -124,6 +127,7 @@ describe('admin routes', () => {
     '/admin/agencies',
     '/admin/sales',
     '/admin/system',
+    '/admin/audit',
     '/admin/hotels',
   ])(
     'lets an admin open %s',
@@ -137,6 +141,8 @@ describe('admin routes', () => {
 
   it.each([
     ['/admin', 'BUYER'],
+    ['/admin/audit', 'BUYER'],
+    ['/admin/audit', 'AGENCY'],
     ['/admin/packages', 'AGENCY'],
     ['/admin/flights', 'BUYER'],
     ['/admin/users', 'BUYER'],
@@ -155,5 +161,6 @@ describe('admin routes', () => {
     expect(listFlights).not.toHaveBeenCalled()
     expect(listManagedUsers).not.toHaveBeenCalled()
     expect(getAdminSales).not.toHaveBeenCalled()
+    expect(getAdminAudit).not.toHaveBeenCalled()
   })
 })

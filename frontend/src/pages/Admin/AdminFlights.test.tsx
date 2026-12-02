@@ -170,6 +170,19 @@ describe('AdminFlights page', () => {
     })
   })
 
+  it('prepares a reverse flight retaining airline and capacity without copying the departure date', async () => {
+    const user = userEvent.setup()
+    renderAdminFlights()
+    await user.click(await screen.findByRole('button', { name: `Preparar regreso del vuelo ${outboundToParis.id}` }))
+    expect(screen.getByLabelText('Aerolínea')).toHaveValue(outboundToParis.airline)
+    expect(screen.getByLabelText('Origen')).toHaveValue(outboundToParis.destination)
+    expect(screen.getByLabelText('Destino')).toHaveValue(outboundToParis.origin)
+    expect(screen.getByLabelText('Capacidad')).toHaveValue(outboundToParis.capacity)
+    expect(screen.getByLabelText('Lugares disponibles')).toHaveValue(outboundToParis.capacity)
+    expect(screen.getByLabelText('Fecha')).toHaveValue('')
+    expect(mockedCreateFlight).not.toHaveBeenCalled()
+  })
+
   it('shows the server message when the flight is rejected', async () => {
     const user = userEvent.setup()
     mockedCreateFlight.mockRejectedValue(apiError('La capacidad debe ser mayor a cero'))

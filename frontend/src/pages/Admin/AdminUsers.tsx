@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   createManagedUser,
   listManagedUsers,
@@ -32,7 +32,8 @@ export function AdminUsers() {
   const client = useQueryClient()
   const { user: currentUser, updateUser } = useAuth()
   const [page, setPage] = useState(0)
-  const [editing, setEditing] = useState<ManagedUser | 'new' | null>(null)
+  const [searchParams] = useSearchParams()
+  const [editing, setEditing] = useState<ManagedUser | 'new' | 'seller' | null>(() => searchParams.get('new') === 'seller' ? 'seller' : null)
   const [notice, setNotice] = useState<string | null>(null)
   const users = useQuery({ queryKey: [...queryKeys.adminUsers, page], queryFn: () => listManagedUsers(page) })
   const agencies = useQuery({ queryKey: queryKeys.agencies, queryFn: listAgencies })
@@ -61,7 +62,7 @@ export function AdminUsers() {
       </Link>
       <div className="page__header">
         <h1 className="page__title">Usuarios y vendedores</h1>
-        {!editing ? <Button onClick={() => open('new')}>Nuevo usuario</Button> : null}
+        {!editing ? <div className="page__actions"><Button onClick={() => open('seller')}>Nuevo vendedor</Button><Button variant="ghost" onClick={() => open('new')}>Nuevo usuario</Button></div> : null}
       </div>
       <p className="catalog__muted">
         Asigná roles y agencias. Deshabilitar una cuenta bloquea el acceso y conserva sus compras y ventas.
@@ -93,15 +94,17 @@ export function AdminUsers() {
         <>
           {editing ? (
             <ManagedUserForm
-              key={editing === 'new' ? 'new' : editing.id}
-              user={editing === 'new' ? undefined : editing}
-              self={editing !== 'new' && editing.id === currentUser?.id}
+              key={typeof editing === 'string' ? editing : editing.id}
+              user={typeof editing === 'string' ? undefined : editing}
+              initialRole={editing === 'seller' ? 'AGENCY' : undefined}
+              initialAgencyId={searchParams.get('agency') ?? undefined}
+              self={typeof editing !== 'string' && editing.id === currentUser?.id}
               agencies={agencies.data ?? []}
               pending={save.isPending}
               error={save.error ? (getApiErrorMessage(save.error) ?? 'No pudimos guardar el usuario.') : null}
               onCreate={(payload) => save.mutate({ create: payload })}
               onUpdate={(payload) => {
-                if (editing !== 'new') save.mutate({ id: editing.id, update: payload })
+                if (typeof editing !== 'string') save.mutate({ id: editing.id, update: payload })
               }}
               onCancel={() => open(null)}
             />

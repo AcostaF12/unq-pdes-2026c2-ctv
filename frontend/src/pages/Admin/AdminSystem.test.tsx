@@ -66,8 +66,10 @@ describe('AdminSystem page', () => {
     expect(screen.getByText('Pool, hilos y tráfico').closest('details')).toHaveTextContent('4 / 10')
     expect(screen.getByText('Pool, hilos y tráfico').closest('details')).toHaveTextContent('/purchases')
     expect(screen.getByRole('heading', { name: 'Flujo de una compra' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Recorrido e identificación de cada operación')).toHaveTextContent('X-Trace-Id')
     expect(screen.getByRole('list', { name: 'Pasos de la compra' })).toBeInTheDocument()
     expect(screen.getByText('Vender ida y vuelta')).toBeInTheDocument()
+    expect(screen.getByText('p95 350 ms')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'p95 240 ms sobre 1000 ms' })).toBeInTheDocument()
     const folded = screen.getByText('Cancelación, estrés y demo').closest('details')
     expect(folded).toHaveTextContent('purchase-throughput')
@@ -118,6 +120,15 @@ describe('AdminSystem page', () => {
     expect(screen.queryByText('p95 de POST /purchases')).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Negocio' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Grafana/ })).toBeInTheDocument()
+  })
+
+  it('lets the administrator pause automatic updates while investigating', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole('heading', { name: 'Salud del proceso' })
+    await user.click(screen.getByRole('button', { name: 'Pausar actualización' }))
+    expect(screen.getByText(/Actualización pausada/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reanudar actualización' })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('asks for a fresh snapshot', async () => {

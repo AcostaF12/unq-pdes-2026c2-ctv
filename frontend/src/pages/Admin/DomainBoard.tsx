@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type {
   AdminBusinessTotals,
   AdminDomainSnapshot,
@@ -5,6 +6,7 @@ import type {
   AdminOperation,
   AdminSalesRanking,
 } from '../../api/admin'
+import { Link } from 'react-router-dom'
 import {
   flowLabel,
   formatMillis,
@@ -276,10 +278,13 @@ function TraceLinks({ operation }: { operation: AdminOperation }) {
   if (operation.traceId === null) {
     return <>—</>
   }
-  const links = traceLinks(operation.traceId)
+  const links = traceLinks(operation.traceId, operation.at)
   const what = `${flowLabel(operation.flow).toLowerCase()} de las ${timeLabel(operation.at)}`
   return (
     <span className="admin-domain__trace">
+      <code className="admin-domain__trace-id" title={`X-Trace-Id: ${operation.traceId}`}>
+        {operation.traceId.slice(0, 8)}
+      </code>
       <a href={links.spans} target="_blank" rel="noreferrer" aria-label={`Traza de la ${what}`}>
         Traza
       </a>
@@ -299,6 +304,7 @@ function TrailPanel({ recent }: { recent: AdminOperation[] }) {
           Cada compra y cada cancelación es una sola traza: el mismo id está en los spans de Zipkin, en los logs de
           Kibana y en el encabezado X-Trace-Id de la respuesta. En la VM Zipkin guarda una de cada veinte.
         </p>
+        <Link to="/admin/audit">Abrir historial persistente de auditoría →</Link>
       </header>
       {recent.length === 0 ? (
         <p className="admin-ops__empty">Todavía no hubo compras ni cancelaciones en este proceso.</p>
@@ -319,9 +325,13 @@ function TrailPanel({ recent }: { recent: AdminOperation[] }) {
             </thead>
             <tbody>
               {recent.map((operation, index) => (
-                <tr key={`${operation.at} ${operation.traceId ?? index}`}>
+                <tr key={`${operation.at} ${operation.traceId ?? index}`} className="reveal" style={{ '--i': index } as CSSProperties}>
                   <td>{timeLabel(operation.at)}</td>
-                  <td>{flowLabel(operation.flow)}</td>
+                  <td>
+                    <span className={`admin-domain__flow-tag admin-domain__flow-tag--${operation.flow}`}>
+                      {flowLabel(operation.flow)}
+                    </span>
+                  </td>
                   <td>
                     <span className={`admin-badge admin-badge--${outcomeTone(operation.outcome)}`}>
                       {outcomeLabel(operation.outcome)}

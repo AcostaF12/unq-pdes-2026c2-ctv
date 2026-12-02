@@ -40,14 +40,14 @@ export function domainDashboardHref(): string {
 }
 
 /** Where one operation can be followed: its spans in Zipkin and its log lines in Kibana. */
-export function traceLinks(traceId: string): { spans: string; logs: string } {
+export function traceLinks(traceId: string, at?: string): { spans: string; logs: string } {
   const zipkin = consoleHref(import.meta.env.VITE_ZIPKIN_URL, PUBLISHED_PORTS.zipkin)
   const kibana = consoleHref(import.meta.env.VITE_KIBANA_URL, PUBLISHED_PORTS.kibana)
   const id = encodeURIComponent(traceId)
   return {
     spans: `${withoutTrailingSlash(zipkin)}/zipkin/traces/${id}`,
     logs:
-      `${withoutTrailingSlash(kibana)}/app/discover#/?_g=(time:(from:now-24h,to:now))` +
+      `${withoutTrailingSlash(kibana)}/app/discover#/?_g=${logTimeRange(at)}` +
       `&_a=(query:(language:kuery,query:'traceId:%22${id}%22'))`,
   }
 }
@@ -79,4 +79,18 @@ export function observabilityConsoles(): ObservabilityConsole[] {
       href: consoleHref(import.meta.env.VITE_PROMETHEUS_URL, PUBLISHED_PORTS.prometheus),
     },
   ]
+}
+
+function logTimeRange(at?: string): string {
+  const stamp = at ? new Date(at).getTime() : NaN
+  if (!Number.isFinite(stamp)) return '(time:(from:now-24h,to:now))'
+  const from = encodeURIComponent(new Date(stamp - 15 * 60_000).toISOString())
+  const to = encodeURIComponent(new Date(stamp + 15 * 60_000).toISOString())
+  return `(time:(from:'${from}',to:'${to}'))`
+}
+
+export function requestLogLink(requestId: string, at?: string): string {
+  const kibana = consoleHref(import.meta.env.VITE_KIBANA_URL, PUBLISHED_PORTS.kibana)
+  return `${withoutTrailingSlash(kibana)}/app/discover#/?_g=${logTimeRange(at)}`
+    + `&_a=(query:(language:kuery,query:'requestId:%22${encodeURIComponent(requestId)}%22'))`
 }

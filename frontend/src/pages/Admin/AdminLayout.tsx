@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import {
   ADMIN_AGENCIES_PATH,
+  ADMIN_AUDIT_PATH,
   ADMIN_FLIGHTS_PATH,
   ADMIN_HOTELS_PATH,
   ADMIN_PACKAGES_PATH,
@@ -25,6 +26,7 @@ const CONTROL_LINKS = [
   { to: ADMIN_SALES_PATH, label: 'Ventas', end: false },
   { to: '/admin/reports', label: 'Reportes', end: true },
   { to: ADMIN_SYSTEM_PATH, label: 'Operación', end: true },
+  { to: ADMIN_AUDIT_PATH, label: 'Auditoría', end: true },
 ]
 
 export function AdminLayout() {
@@ -34,7 +36,7 @@ export function AdminLayout() {
         <div className="admin-nav__track">
           <div className="admin-nav__group">
             {FLOW_LINKS.map((link) => (
-              <NavLink key={link.to} to={link.to} end={link.end}>
+              <NavLink key={link.to} to={link.to} end={link.end} viewTransition>
                 {link.label}
               </NavLink>
             ))}
@@ -42,13 +44,13 @@ export function AdminLayout() {
           <span className="admin-nav__rule" aria-hidden="true" />
           <div className="admin-nav__group">
             {CONTROL_LINKS.map((link) => (
-              <NavLink key={link.to} to={link.to} end={link.end}>
+              <NavLink key={link.to} to={link.to} end={link.end} viewTransition>
                 {link.label}
               </NavLink>
             ))}
           </div>
         </div>
-        <NavLink className="admin-nav__catalog" to={HOME_PATH}>
+        <NavLink className="admin-nav__catalog" to={HOME_PATH} viewTransition>
           Ver catálogo
         </NavLink>
       </nav>

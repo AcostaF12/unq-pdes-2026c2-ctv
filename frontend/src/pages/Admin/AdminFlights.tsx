@@ -1,34 +1,25 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { listCities, type City } from '../../api/cities'
 import { getApiErrorMessage } from '../../api/errors'
-import { createFlight, listFlights, type FlightSearchParams } from '../../api/flights'
+import { listFlights, type FlightSearchParams } from '../../api/flights'
 import { Button } from '../../components/Button/Button'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { Input } from '../../components/Input/Input'
 import { ListSkeleton } from '../../components/ListSkeleton/ListSkeleton'
 import { Select } from '../../components/Select/Select'
 import { queryKeys } from '../../query/keys'
-import { ADMIN_PATH } from '../../router/paths'
+import { ADMIN_PATH, ADMIN_PACKAGES_PATH } from '../../router/paths'
 import { AdminFlow } from './AdminFlow'
-import { flightSchema, toFlightPayload, type FlightFormValues } from './flight.schema'
+import { FlightForm } from '../../components/FlightForm/FlightForm'
+import { returnFlightValues } from '../../components/FlightForm/flightPresets'
+import type { Flight } from '../../api/packages'
+import type { FlightFormValues } from './flight.schema'
 import '../Packages/packages.css'
 import '../../components/PackageForm/PackageForm.css'
 import './admin.css'
 import './AdminFlights.css'
-
-const EMPTY_FORM: FlightFormValues = {
-  airline: '',
-  origin: '',
-  destination: '',
-  flightDate: '',
-  departureTime: '',
-  capacity: '',
-  availability: '',
-}
 
 const EMPTY_FILTERS = { origin: '', destination: '', date: '' }
 
@@ -50,9 +41,10 @@ function CityOptions({ cities }: { cities: City[] }) {
 }
 
 export function AdminFlights() {
-  const queryClient = useQueryClient()
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [notice, setNotice] = useState<string | null>(null)
+  const [lastCreated, setLastCreated] = useState<Flight | null>(null)
+  const [preset, setPreset] = useState<{ key: number; values?: Partial<FlightFormValues>; afterDeparture?: Flight }>({ key: 0 })
 
   const citiesQuery = useQuery({ queryKey: queryKeys.cities, queryFn: listCities })
 
@@ -69,25 +61,6 @@ export function AdminFlights() {
     queryFn: () => listFlights(params),
   })
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<FlightFormValues>({
-    resolver: zodResolver(flightSchema),
-    defaultValues: EMPTY_FORM,
-  })
-
-  const createMutation = useMutation({
-    mutationFn: createFlight,
-    onSuccess: async () => {
-      reset(EMPTY_FORM)
-      setNotice('Vuelo creado.')
-      await queryClient.invalidateQueries({ queryKey: queryKeys.flights.all })
-    },
-  })
-
   const cities = citiesQuery.data ?? []
   const flights = useMemo(
     () =>
@@ -97,10 +70,6 @@ export function AdminFlights() {
     [flightsQuery.data],
   )
   const hasFilters = Object.keys(params).length > 0
-  const createError = createMutation.isError
-    ? (getApiErrorMessage(createMutation.error) ?? 'No pudimos crear el vuelo. Intentá de nuevo.')
-    : null
-
   const setFilter = (name: keyof typeof EMPTY_FILTERS, value: string) => {
     setFilters((current) => ({ ...current, [name]: value }))
   }
@@ -150,6 +119,11 @@ export function AdminFlights() {
               <p className="flight-index__seats">
                 {flight.availability} / {flight.capacity} lugares
               </p>
+              <Button type="button" variant="ghost" aria-label={`Preparar regreso del vuelo ${flight.id}`} onClick={() => {
+                setPreset((current) => ({ key: current.key + 1, values: returnFlightValues(flight), afterDeparture: flight }))
+                setNotice('Ruta invertida. Elegí la fecha del regreso y revisá los lugares.')
+                document.querySelector('[data-testid="flight-form"]')?.scrollIntoView?.({ block: 'center' })
+              }}>Preparar regreso</Button>
             </li>
           ))}
         </ul>
@@ -169,65 +143,23 @@ export function AdminFlights() {
         <p className="flight-index__lead">Cargá la ida y la vuelta. Después se eligen en el paquete.</p>
       </header>
 
-      <form
-        className="catalog__form package-form"
-        aria-label="Nuevo vuelo"
-        data-testid="flight-form"
-        noValidate
-        onSubmit={handleSubmit((values) => {
-          setNotice(null)
-          createMutation.mutate(toFlightPayload(values))
-        })}
-      >
-        <h2>Nuevo vuelo</h2>
-        <div className="admin-form__grid">
-          <Input label="Aerolínea" error={errors.airline?.message} {...register('airline')} />
-          <Select label="Origen" error={errors.origin?.message} {...register('origin')}>
-            <option value="">Elegí una ciudad</option>
-            <CityOptions cities={cities} />
-          </Select>
-          <Select label="Destino" error={errors.destination?.message} {...register('destination')}>
-            <option value="">Elegí una ciudad</option>
-            <CityOptions cities={cities} />
-          </Select>
-          <Input label="Fecha" type="date" error={errors.flightDate?.message} {...register('flightDate')} />
-          <Input
-            label="Hora de salida"
-            type="time"
-            error={errors.departureTime?.message}
-            {...register('departureTime')}
-          />
-          <Input
-            label="Capacidad"
-            type="number"
-            min={1}
-            error={errors.capacity?.message}
-            {...register('capacity')}
-          />
-          <Input
-            label="Lugares disponibles"
-            type="number"
-            min={0}
-            error={errors.availability?.message}
-            {...register('availability')}
-          />
+      {notice ? (
+        <div className="sales-next">
+          <p className="admin-notice" role="status">{notice}</p>
+          <div className="page__actions">
+            {lastCreated ? <Button type="button" variant="ghost" onClick={() => {
+              setPreset((current) => ({ key: current.key + 1, values: returnFlightValues(lastCreated), afterDeparture: lastCreated }))
+              setNotice('Ruta invertida. Elegí la fecha del regreso y revisá los lugares.')
+            }}>Preparar vuelo de regreso</Button> : null}
+            <Link to={`${ADMIN_PACKAGES_PATH}?new=1`}>Armar un paquete →</Link>
+          </div>
         </div>
-        {createError ? (
-          <p className="package-form__error" role="alert">
-            {createError}
-          </p>
-        ) : null}
-        {notice ? (
-          <p className="admin-notice" role="status">
-            {notice}
-          </p>
-        ) : null}
-        <div className="page__actions">
-          <Button type="submit" loading={createMutation.isPending}>
-            Crear vuelo
-          </Button>
-        </div>
-      </form>
+      ) : null}
+      <FlightForm key={preset.key} initialValues={preset.values} afterDeparture={preset.afterDeparture} onSaved={(flight) => {
+        setLastCreated(flight)
+        setPreset((current) => ({ key: current.key + 1 }))
+        setNotice('Vuelo creado.')
+      }} />
 
       <div className="admin-filters" role="search" aria-label="Filtrar vuelos">
         <Select

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { type ReactNode } from 'react'
+import { type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { listAgencies } from '../../api/agencies'
 import {
@@ -26,6 +26,8 @@ import {
   ADMIN_SYSTEM_PATH,
   ADMIN_USERS_PATH,
 } from '../../router/paths'
+import { AdminAttention } from './AdminAttention'
+import { Button } from '../../components/Button/Button'
 import { formatMoney } from './domainLabels'
 import { formatMetric, statusLabel, systemName } from './systemLabels'
 import '../Packages/packages.css'
@@ -34,6 +36,7 @@ import './AdminSystem.css'
 
 interface AdminCardProps {
   id: string
+  index?: number
   kicker: string
   title: string
   description: string
@@ -47,6 +50,7 @@ interface AdminCardProps {
 
 function AdminCard({
   id,
+  index = 0,
   kicker,
   title,
   description,
@@ -59,7 +63,8 @@ function AdminCard({
 }: AdminCardProps) {
   return (
     <article
-      className="admin-card"
+      className="admin-card reveal"
+      style={{ '--i': index } as CSSProperties}
       data-testid={`admin-card-${id}`}
       aria-labelledby={`admin-card-${id}-title`}
     >
@@ -86,7 +91,7 @@ function AdminCard({
       ) : null}
       <div className="page__actions">
         {links.map((link) => (
-          <Link key={link.to} className="admin-card__link" to={link.to}>
+          <Link key={link.to} className="admin-card__link" to={link.to} viewTransition>
             {link.label}
           </Link>
         ))}
@@ -171,13 +176,17 @@ function OpsRibbon({
   return (
     <section className="admin-hub__section" aria-label="Operación">
       <h2 className="admin-hub__section-title">Operación</h2>
-      <article className="ops-ribbon" data-testid="admin-card-system">
+      <article className="ops-ribbon ops-ribbon--command" data-testid="admin-card-system">
         <div className="ops-ribbon__top">
           <div>
+            <p className="ops-ribbon__eyebrow">
+              <span className="ops-ribbon__pulse" aria-hidden="true" />
+              Centro de operaciones · En vivo
+            </p>
             <h3>Concurrencia y monitoreo</h3>
             <p>{note}</p>
           </div>
-          <Link className="ops-ribbon__link" to={ADMIN_SYSTEM_PATH}>
+          <Link className="ops-ribbon__link" to={ADMIN_SYSTEM_PATH} viewTransition>
             Ver operación
           </Link>
         </div>
@@ -243,8 +252,12 @@ export function AdminHome() {
   const systemQuery = useQuery({
     queryKey: ['admin', 'system'],
     queryFn: getAdminSystem,
+    staleTime: 5_000,
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: false,
   })
 
+  const readings = [packagesQuery, flightsQuery, hotelsQuery, agenciesQuery, usersQuery, favoritesQuery, reviewsQuery, purchasesQuery, reportsQuery, systemQuery]
   const activeAgencies = agenciesQuery.data?.filter((agency) => agency.active !== false).length
   const agencyNote =
     activeAgencies === undefined
@@ -260,7 +273,13 @@ export function AdminHome() {
         <p className="catalog__muted">Cargá el catálogo, mirá la operación y consultá la actividad desde acá.</p>
       </div>
 
+      <div className="admin-hub__refresh">
+        <p>{systemQuery.data ? `Última lectura operativa: ${new Date(systemQuery.data.capturedAt).toLocaleString('es-AR')}` : 'Leyendo la actividad del sistema…'}</p>
+        <Button type="button" variant="ghost" disabled={readings.some((query) => query.isFetching)} onClick={() => { void Promise.all(readings.map((query) => query.refetch())) }}>Actualizar panel</Button>
+      </div>
+      {readings.some((query) => query.isError) ? <p className="catalog__error" role="alert">Algunas lecturas no pudieron actualizarse. Los datos disponibles conservan su última lectura; podés reintentar con Actualizar panel.</p> : null}
       <div className="admin-hub">
+        <AdminAttention snapshot={systemQuery.data} />
         <OpsRibbon
           snapshot={systemQuery.data}
           failed={systemQuery.isError}
@@ -269,15 +288,20 @@ export function AdminHome() {
         <AdminHubSection title="Catálogo">
           <AdminCard
             id="packages"
+            index={0}
             kicker="Producto"
             title="Paquetes"
             description="Cargá, editá y eliminá paquetes de cualquier agencia."
             count={packagesQuery.data?.totalElements}
             countLabel="paquetes"
-            links={[{ to: ADMIN_PACKAGES_PATH, label: 'Gestionar paquetes' }]}
+            links={[
+              { to: ADMIN_PACKAGES_PATH, label: 'Gestionar paquetes' },
+              { to: `${ADMIN_PACKAGES_PATH}?new=1`, label: 'Nuevo paquete' },
+            ]}
           />
           <AdminCard
             id="flights"
+            index={1}
             kicker="Itinerarios"
             title="Vuelos"
             description="Cargá los viajes que después se asocian a los paquetes."
@@ -287,6 +311,7 @@ export function AdminHome() {
           />
           <AdminCard
             id="hotels"
+            index={2}
             kicker="Hospedaje"
             title="Hoteles"
             description="Administrá el catálogo de hoteles por ciudad."
@@ -302,6 +327,7 @@ export function AdminHome() {
         <AdminHubSection title="Acceso y organización">
           <AdminCard
             id="users"
+            index={3}
             kicker="Cuentas"
             title="Usuarios y vendedores"
             description="Creá cuentas, asigná roles y agencias, y habilitá o deshabilitá usuarios."
@@ -311,6 +337,7 @@ export function AdminHome() {
           />
           <AdminCard
             id="agencies"
+            index={4}
             kicker="Red comercial"
             title="Agencias"
             description="Creá agencias y actualizá sus datos para organizar vendedores y paquetes."
@@ -321,6 +348,7 @@ export function AdminHome() {
           />
           <AdminCard
             id="sales"
+            index={5}
             kicker="Operaciones"
             title="Ventas"
             description="Consultá las ventas de todas las agencias y el detalle de cada compra."
@@ -330,9 +358,11 @@ export function AdminHome() {
           />
         </AdminHubSection>
 
-        <AdminHubSection title="Inteligencia" columns={2}>
+        <AdminHubSection title="Inteligencia" columns={3}>
+          <AdminCard index={6} id="audit" showCount={false} kicker="Trazabilidad" title="Auditoría de actividad" description="Seguí altas, cambios, bajas y operaciones rechazadas con usuario, fecha, recurso e identificadores de seguimiento." count={undefined} countLabel="Historial persistente" links={[{ to: '/admin/audit', label: 'Consultar auditoría' }]} />
           <AdminCard
             id="reports"
+            index={7}
             showCount={false}
             kicker="Rankings"
             title="Reportes Top 5"
@@ -345,6 +375,7 @@ export function AdminHome() {
           />
           <AdminCard
             id="queries"
+            index={8}
             showCount={false}
             kicker="Sólo lectura"
             title="Consultas del sistema"

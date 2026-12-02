@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render as renderUI, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { adminDomain } from '../../test/adminDomain'
 import { DomainBoard } from './DomainBoard'
+
+function render(ui: Parameters<typeof renderUI>[0]) { return renderUI(ui, { wrapper: MemoryRouter }) }
 
 function panel(name: string): HTMLElement {
   return screen.getByRole('region', { name })
@@ -102,7 +105,7 @@ describe('DomainBoard', () => {
     )
     expect(within(rows[0]).getByRole('link', { name: /^Logs de la compra/ })).toHaveAttribute(
       'href',
-      expect.stringContaining("http://localhost:5601/app/discover#/?_g=(time:(from:now-24h,to:now))&_a=(query:"),
+      expect.stringContaining("http://localhost:5601/app/discover#/?_g=(time:(from:'2026-11-26T14%3A48%3A40.000Z'"),
     )
     expect(within(rows[0]).getByRole('link', { name: /^Logs de la compra/ })).toHaveAttribute(
       'href',

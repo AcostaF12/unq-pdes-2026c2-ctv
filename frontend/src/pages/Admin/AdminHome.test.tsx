@@ -99,6 +99,7 @@ describe('AdminHome page', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Administración' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Gestionar paquetes' })).toHaveAttribute('href', '/admin/packages')
+    expect(screen.getByRole('link', { name: 'Nuevo paquete' })).toHaveAttribute('href', '/admin/packages?new=1')
     expect(screen.getByRole('link', { name: 'Gestionar vuelos' })).toHaveAttribute('href', '/admin/flights')
     expect(screen.getByRole('link', { name: 'Gestionar hoteles' })).toHaveAttribute('href', '/admin/hotels')
     expect(screen.getByRole('link', { name: 'Nuevo hotel' })).toHaveAttribute('href', '/admin/hotels/new')
@@ -106,6 +107,14 @@ describe('AdminHome page', () => {
     expect(screen.getByRole('link', { name: 'Gestionar agencias' })).toHaveAttribute('href', '/admin/agencies')
     expect(screen.getByRole('link', { name: 'Consultar ventas' })).toHaveAttribute('href', '/admin/sales')
     expect(screen.getByRole('link', { name: 'Ver operación' })).toHaveAttribute('href', '/admin/system')
+  })
+
+  it('prioritizes operational issues and links to the persistent journal', async () => {
+    renderHub()
+    expect(await screen.findByRole('region', { name: 'Necesita atención' })).toHaveTextContent('Vuelos requiere revisión')
+    expect(screen.getByRole('region', { name: 'Necesita atención' })).toHaveTextContent('Ofertas ocultas por agencias inactivas')
+    expect(screen.getByRole('link', { name: 'Consultar auditoría' })).toHaveAttribute('href', '/admin/audit')
+    expect(screen.getByRole('link', { name: /Investigar fallos registrados/ })).toHaveAttribute('href', '/admin/audit?outcome=ERROR')
   })
 
   it('shows quick counts once they load', async () => {

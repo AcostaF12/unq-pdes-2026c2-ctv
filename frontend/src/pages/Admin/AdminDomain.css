@@ -112,8 +112,50 @@
 
 .admin-domain__trace {
   display: inline-flex;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
   white-space: nowrap;
+}
+
+.admin-domain__trace-id {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  color: var(--color-ink);
+  background: var(--color-secondary);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 28%, var(--color-line));
+}
+
+.admin-domain__flow-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.admin-domain__flow-tag--purchase {
+  color: #f8f5ef;
+  background: var(--color-ink);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 45%, var(--color-ink));
+}
+
+.admin-domain__flow-tag--cancellation {
+  color: var(--color-brand-dark);
+  background: var(--color-secondary);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 30%, var(--color-line));
+}
+
+.admin-domain__table tbody tr {
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.admin-domain__table tbody tr:hover {
+  background: color-mix(in srgb, var(--color-secondary) 60%, transparent);
 }
 
 .admin-domain__trace a {

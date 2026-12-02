@@ -20,18 +20,21 @@ export function AdminAgencies() {
   const [form, setForm] = useState(emptyForm)
   const [confirming, setConfirming] = useState<Agency | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [createdAgency, setCreatedAgency] = useState<Agency | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [query, setQuery] = useState('')
   const agencies = useQuery({ queryKey: queryKeys.agencies, queryFn: listAgencies })
   const refresh = async () => {
     await client.invalidateQueries({ queryKey: queryKeys.agencies })
+    await client.invalidateQueries({ queryKey: queryKeys.adminUsers })
     await client.invalidateQueries({ queryKey: queryKeys.packages.all })
   }
   const save = useMutation({
     mutationFn: (payload: CreateAgencyPayload) => editing
       ? updateAgency(editing.id, { name: payload.name, active: editing.active !== false })
       : createAgency(payload),
-    onSuccess: async () => {
+    onSuccess: async (agency) => {
+      setCreatedAgency(editing ? null : agency)
       setNotice(editing ? 'Agencia actualizada.' : 'Agencia creada.')
       setEditing(null)
       setForm(emptyForm)
@@ -55,6 +58,7 @@ export function AdminAgencies() {
     toggle.reset()
     setConfirming(null)
     setNotice(null)
+    setCreatedAgency(null)
     setEditing(agency)
     setForm({ ...emptyForm, name: agency?.name ?? '' })
     setFormOpen(true)
@@ -85,6 +89,10 @@ export function AdminAgencies() {
         Crear una agencia crea también la cuenta del responsable. Con esa cuenta arma paquetes y elige vuelos que ya existen. Desactivarla oculta sus paquetes y bloquea el ingreso.
       </p>
       {notice ? <p className="admin-notice" role="status">{notice}</p> : null}
+      {createdAgency ? <nav className="sales-next" aria-label="Continuar con la agencia">
+        <p>La cuenta del responsable ya está lista. Seguí con el equipo o con la primera oferta.</p>
+        <div className="page__actions"><Link to={`/admin/packages?new=1&agency=${createdAgency.id}`}>Crear su primer paquete →</Link><Link to={`/admin/users?new=seller&agency=${createdAgency.id}`}>Agregar otro vendedor →</Link></div>
+      </nav> : null}
       {formOpen ? null : (
         <div className="page__actions">
           <Button type="button" onClick={() => openForm(null)}>Nueva agencia</Button>

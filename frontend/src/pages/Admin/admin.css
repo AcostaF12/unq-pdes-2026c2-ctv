@@ -95,16 +95,31 @@
 .admin-flow {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.admin-flow li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-flow li:not(:last-child)::after {
+  content: '→';
+  color: var(--color-brand);
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
 .admin-flow a,
 .admin-flow span {
   display: inline-flex;
-  padding: 6px 14px;
+  padding: 7px 15px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--color-line);
   background: var(--color-surface);
@@ -112,12 +127,25 @@
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.admin-flow a:hover {
+  transform: translateY(-1px);
+  background: var(--color-secondary);
+  border-color: color-mix(in srgb, var(--color-brand) 38%, var(--color-line));
 }
 
 .admin-flow span[aria-current='step'] {
-  color: #fff;
+  color: #f8f5ef;
   background: var(--color-ink);
-  border-color: var(--color-ink);
+  border-color: color-mix(in srgb, var(--color-brand) 55%, var(--color-ink));
+  box-shadow:
+    0 3px 10px rgb(18 20 23 / 0.16),
+    0 0 0 2px rgb(214 182 125 / 0.18);
 }
 
 .admin-hub {
@@ -354,6 +382,16 @@
   box-shadow: var(--shadow-sm);
   padding: var(--space-3) var(--space-4);
   border-radius: 18px;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+
+.admin-row:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--color-brand) 30%, var(--color-line));
+  box-shadow: var(--shadow-hard-sm);
 }
 
 .admin-row__main {
@@ -579,3 +617,18 @@
     gap: var(--space-4);
   }
 }
+
+.sales-next { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-surface-subtle); }
+.sales-next .admin-notice { margin: 0; }
+
+.admin-hub__refresh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--color-muted); }
+.admin-attention { padding: 24px; border: 1px solid var(--color-line); border-radius: 22px; background: var(--color-surface); }
+.admin-attention header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.admin-attention h2 { margin: 0; font-size: 21px; }
+.admin-attention ul { padding: 0; margin: 20px 0 0; list-style: none; display: grid; gap: 12px; }
+.admin-attention li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; border-radius: 14px; background: var(--color-bg); border-left: 3px solid var(--color-brand); }
+.admin-attention li[data-tone='bad'] { border-left-color: var(--color-error); }
+.admin-attention li > div { flex: 1 1 340px; }
+.admin-attention h3 { margin: 0; font-size: 15px; }
+.admin-attention li p, .admin-attention__scope { margin: 7px 0 0; color: var(--color-muted); font-size: 12px; line-height: 1.6; }
+.admin-attention__scope { margin-top: 18px; }

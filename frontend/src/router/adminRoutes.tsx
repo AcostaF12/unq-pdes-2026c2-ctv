@@ -3,6 +3,7 @@ import { RequireAdmin } from '../auth/RequireAdmin'
 import { AdminLayout } from '../pages/Admin/AdminLayout'
 import { lazyPage } from './lazyPage'
 
+const AdminAudit = lazyPage(() => import('../pages/Admin/AdminAudit'), 'AdminAudit')
 const AdminHome = lazyPage(() => import('../pages/Admin/AdminHome'), 'AdminHome')
 const AdminPackages = lazyPage(() => import('../pages/Admin/AdminPackages'), 'AdminPackages')
 const AdminFlights = lazyPage(() => import('../pages/Admin/AdminFlights'), 'AdminFlights')
@@ -42,6 +43,7 @@ export const adminRoute: RouteObject = {
     { path: 'purchases', element: <AdminPurchases /> },
     { path: 'reports', element: <AdminReports /> },
     { path: 'system', element: <AdminSystem /> },
+    { path: 'audit', element: <AdminAudit /> },
     { path: 'sales', element: <AdminSales /> },
     { path: 'sales/:id', element: <PurchaseDetail /> },
   ],

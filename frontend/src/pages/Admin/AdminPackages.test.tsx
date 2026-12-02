@@ -169,6 +169,19 @@ describe('AdminPackages page', () => {
     expect(screen.queryByTestId('package-form')).not.toBeInTheDocument()
   })
 
+  it('duplicates an offer through create without updating the source package', async () => {
+    const user = userEvent.setup()
+    mockedCreatePackage.mockResolvedValue({ ...parisPackage, id: 12 })
+    renderAdminPackages()
+    await user.click(await screen.findByRole('button', { name: `Duplicar ${parisPackage.name}` }))
+    expect(await screen.findByLabelText('Nombre')).toHaveValue(`${parisPackage.name} (copia)`)
+    await waitFor(() => expect(screen.getByRole('radio', { name: describeFlight(returnFromParis) })).toBeChecked())
+    await user.click(screen.getByRole('button', { name: 'Crear paquete' }))
+    await waitFor(() => expect(mockedCreatePackage).toHaveBeenCalledTimes(1))
+    expect(mockedUpdatePackage).not.toHaveBeenCalled()
+    expect(mockedCreatePackage.mock.calls[0][0]).toMatchObject({ name: `${parisPackage.name} (copia)`, hotelId: parisHotel.id, agencyId: 7 })
+  })
+
   it('shows the server message when the backend rejects the package', async () => {
     const user = userEvent.setup()
     mockedCreatePackage.mockRejectedValue(apiError('Ya existe un paquete con ese nombre en la agencia'))
@@ -279,5 +292,19 @@ describe('AdminPackages page', () => {
     await waitFor(() => {
       expect(mockedSearchPackages).toHaveBeenLastCalledWith({ page: 1, size: 10, sort: 'name,asc' })
     })
+  })
+
+  it('offers a retry state if agencies fail to load when opening new package form', async () => {
+    const user = userEvent.setup()
+    vi.mocked(listAgencies).mockRejectedValueOnce(apiError('Sin agencias'))
+    renderAdminPackages()
+
+    await user.click(await screen.findByRole('button', { name: 'Nuevo paquete' }))
+
+    expect(await screen.findByText('No pudimos cargar las agencias')).toBeInTheDocument()
+    vi.mocked(listAgencies).mockResolvedValueOnce([{ id: 7, name: 'Viajes del Sur' }])
+    await user.click(screen.getByRole('button', { name: 'Reintentar agencias' }))
+
+    expect(await screen.findByTestId('package-form')).toBeInTheDocument()
   })
 })

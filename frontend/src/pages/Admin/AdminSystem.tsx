@@ -13,6 +13,7 @@ import { ListSkeleton } from '../../components/ListSkeleton/ListSkeleton'
 import { DomainBoard } from './DomainBoard'
 import { observabilityConsoles } from './observability'
 import { OperationFlow } from './OperationFlow'
+import { ScenarioWorkbench } from './scenarios/ScenarioWorkbench'
 import { formatMetric, statusLabel, statusTone, systemName } from './systemLabels'
 import '../Packages/packages.css'
 import './admin.css'
@@ -307,10 +308,11 @@ function SnapshotBoard({ snapshot }: { snapshot: AdminSystemSnapshot }) {
 }
 
 export function AdminSystem() {
+  const [live, setLive] = useState(true)
   const query = useQuery({
     queryKey: ['admin', 'system'],
     queryFn: getAdminSystem,
-    refetchInterval: REFRESH_MS,
+    refetchInterval: live ? REFRESH_MS : false,
     staleTime: REFRESH_MS,
     refetchOnWindowFocus: false,
   })
@@ -320,22 +322,33 @@ export function AdminSystem() {
     <section className="page admin-ops" data-testid="admin-system">
       <div className="admin-ops__heading">
         <div>
-          <p className="catalog__eyebrow">Operación</p>
+          <p className="catalog__eyebrow">Centro de operaciones</p>
           <h1 className="page__title">Concurrencia y monitoreo</h1>
         </div>
-        <Button type="button" variant="ghost" onClick={() => void query.refetch()} loading={query.isPending}>
+        <div className="page__actions">
+        <Button type="button" variant="ghost" aria-pressed={live} onClick={() => setLive((current) => !current)}>{live ? 'Pausar actualización' : 'Reanudar actualización'}</Button>
+        <Button type="button" variant="ghost" onClick={() => void query.refetch()} disabled={query.isFetching}>
           Actualizar
         </Button>
+        </div>
       </div>
+      {query.data ? <p className="catalog__muted" role="status">Última lectura: {capturedAtLabel(query.data.capturedAt)} · {live ? 'Actualización cada 5 segundos' : 'Actualización pausada'}</p> : null}
 
-      <OperationFlow http={query.data?.http} concurrency={query.data?.concurrency} series={series} />
+      <OperationFlow
+        http={query.data?.http}
+        concurrency={query.data?.concurrency}
+        domain={query.data?.domain}
+        series={series}
+      />
+
+      <ScenarioWorkbench onRefreshSnapshot={() => void query.refetch()} />
 
       {query.isPending ? <ListSkeleton variant="rows" count={3} label="Cargando el estado del sistema" /> : null}
       {query.isError ? (
         <EmptyState
           tone="error"
           title="No se pudo leer el estado"
-          message={getApiErrorMessage(query.error) ?? 'Intentá de nuevo.'}
+          message={(getApiErrorMessage(query.error) ?? 'Intentá de nuevo.') + (query.data ? ' Se conserva la última lectura disponible.' : '')}
         />
       ) : null}
       {query.data ? <DomainBoard domain={query.data.domain} /> : null}
