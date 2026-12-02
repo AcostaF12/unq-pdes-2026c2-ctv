@@ -304,11 +304,15 @@ Las redes aíslan quién habla con quién:
 | `tracing-net` | backend, flights-service, Zipkin | Las trazas |
 | `logging-net` | Logstash, Elasticsearch, Kibana, kibana-setup | El índice de logs. Kibana es la pantalla de ELK |
 
-El arranque respeta las dependencias con healthchecks: las bases, después vuelos, después el backend. Los datos viven en volúmenes nombrados.
+El arranque respeta las dependencias con healthchecks: las bases, después vuelos, después el backend y el frontend. Las APIs usan readiness con su propia base; una caída de vuelos no quita al backend del servicio. Los datos viven en volúmenes nombrados.
+
+Los servicios persistentes usan `restart: unless-stopped` y logs locales rotados (3 archivos de 10 MB por contenedor). El job `kibana-setup` termina una vez y no se reinicia. Docker da 40 segundos a las APIs para apagar, frente a los 20 segundos configurados por fase en Spring. En la VM las imágenes de la aplicación tienen raíz de solo lectura y `/tmp` acotado. El deploy conserva el commit en `.env`, espera readiness y verifica la SPA además de la API.
+
+`npm run infra:check` valida la configuración resultante de Compose sin imprimir secretos ni iniciar contenedores. Los paneles y alertas comerciales están explicados en [observabilidad del dominio](docs/observabilidad.md).
 
 Otros archivos de Compose:
 
-- `docker-compose.prod.yml`: overlay para la VM. Usa las imágenes publicadas en GHCR en lugar de compilar, exige `JWT_SECRET` y no publica los puertos internos.
+- `docker-compose.prod.yml`: overlay para la VM. Usa las imágenes publicadas en GHCR en lugar de compilar, exige `JWT_SECRET` y `CTV_IMAGE_TAG` (commit publicado) y no publica los puertos internos.
 - `acceptance-tests/docker-compose.yml`: entorno de Cucumber, con bases en memoria (`tmpfs`).
 - `docker-compose.e2e.yml`: entorno de Cypress, con puertos propios (18080, 18081, 18090) para convivir con el de desarrollo.
 

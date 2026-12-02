@@ -143,3 +143,32 @@ Abajo hay enlaces a Grafana (3001), Kibana (5601), Zipkin (9411) y Prometheus (9
 El panel agrega gestión de usuarios y vendedores, roles, estado de cuenta e historial global de ventas. `/admin/users` permite crear y editar cuentas; `/admin/queries/users` conserva la consulta sin edición. Un vendedor necesita cuenta habilitada y agencia activa. El administrador no puede deshabilitarse ni quitarse su propio rol.
 
 El panel de paquetes permite archivar una oferta vendida y publicarla nuevamente con vuelos vigentes y lugares disponibles. Archivar conserva compras, favoritos y reseñas. Ver [seed y ciclo de vida](seed-y-ciclo-de-vida.md).
+
+
+## Auditoría persistente y seguimiento
+
+`/admin/audit` reúne las operaciones de escritura de paquetes, hoteles, vuelos, agencias, usuarios y perfiles, compras, favoritos y reseñas. El registro empieza al aplicar la migración V8: las operaciones anteriores y los cambios directos en la base no se reconstruyen. Las lecturas y los endpoints de autenticación quedan en los logs HTTP, fuera del diario de mutaciones.
+
+En favoritos, el id auditado es el del paquete marcado, igual que en la ruta de eliminación; se combina con el usuario para seguir su historial.
+
+Cada fila conserva usuario y rol de la solicitud, recurso e id cuando se conocen, acción, estado HTTP, resultado, duración, `requestId`, `traceId` si está disponible y una selección explícita de datos del resultado. Los estados distinguen operaciones completadas, rechazos de negocio/validación, accesos denegados y fallos técnicos. Son resultados de la solicitud HTTP; un error de respuesta no prueba por sí solo que el negocio no haya guardado cambios.
+
+Los registros se guardan en `audit_events` y sobreviven a reinicios y a la eliminación del recurso. No hay endpoints para editarlos o borrarlos. La escritura usa una transacción separada: una operación de negocio rechazada o revertida puede quedar auditada. Si la base de auditoría falla, se registra el problema en logs sin convertir una compra ya confirmada en un aparente fallo. La pantalla avisa cuántas escrituras fallaron desde el inicio del proceso para señalar posibles huecos. Ese contador es local a cada instancia y se reinicia con ella.
+
+### Investigar una operación
+
+1. En Inicio, **Necesita atención** señala servicios que requieren revisión, esperas, compensaciones fallidas del proceso y ofertas ocultas por agencias inactivas. Cada aviso lleva al diagnóstico correspondiente. Los contadores acumulados describen intentos observados; no representan por sí solos incidentes todavía pendientes.
+2. Abrir **Auditoría** y filtrar por recurso, usuario exacto, resultado, id de recurso, período o referencia de solicitud/traza. Los filtros quedan en la URL y se pueden compartir con otro administrador.
+3. Los indicadores y las distribuciones por recurso/usuario cubren toda la búsqueda, no solo la página visible. Elegir una barra agrega ese filtro. La paginación ordena por fecha y por id, de más reciente a más antigua.
+4. En **Ver seguimiento**, revisar los campos permitidos del resultado, copiar el id de solicitud o abrir el recurso, su historial, los logs o la traza. Los enlaces a Kibana usan una ventana de 15 minutos a cada lado del evento, también para operaciones antiguas. La disponibilidad de logs y spans depende de su retención y del muestreo de Zipkin.
+5. **Exportar esta página** descarga un CSV con las filas visibles y fechas UTC. Las fechas de la pantalla usan la zona horaria del navegador; el filtro Hasta incluye todo ese día. La exportación neutraliza celdas que podrían ejecutarse como fórmulas en una planilla.
+
+La auditoría inicia en modo manual y permite seguimiento cada 15 segundos. Operación permite pausar su lectura cada 5 segundos para investigar. Un fallo de actualización conserva la última lectura y muestra una advertencia con su antigüedad.
+
+### API y correlación
+
+`GET /admin/audit` requiere ADMIN y admite `page` (desde 0), `size` (1–100), `resource`, `actor`, `outcome`, `entityId`, `correlation`, `from` y `to`. `from` es inclusivo y `to` exclusivo, ambos instantes ISO 8601. La respuesta incluye página, resumen, Top 5 por recurso/usuario, momento de captura y fallos de escritura del proceso. Las consultas usan un mismo snapshot de lectura para mantener consistentes los totales y las filas de cada respuesta.
+
+El backend genera `X-Request-Id` por solicitud y lo incluye en los logs estructurados junto con `traceId` y `spanId`. No reutiliza un identificador enviado por el cliente. La referencia también aparece en los mensajes de error de la pantalla para poder localizar la solicitud en la auditoría. CORS expone ambos encabezados de correlación.
+
+El diario no almacena cuerpos de solicitudes, encabezados de autorización, contraseñas, tokens, URLs privadas de fotos ni comentarios de reseñas. El detalle es una captura permitida del resultado, no una comparación completa de todos los campos antes y después.
