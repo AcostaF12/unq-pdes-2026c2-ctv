@@ -9,6 +9,7 @@ import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
 import org.springframework.web.filter.OncePerRequestFilter
+import java.util.UUID
 
 /**
  * Logs one INFO line per HTTP request (method, path, status and duration).
@@ -33,6 +34,11 @@ class RequestLoggingFilter : OncePerRequestFilter() {
         response: HttpServletResponse,
         filterChain: FilterChain,
     ) {
+        val requestId = UUID.randomUUID().toString()
+        request.setAttribute(AuditRequestFilter.REQUEST_ID, requestId)
+        response.setHeader("X-Request-Id", requestId)
+        val previousRequestId = MDC.get("requestId")
+        MDC.put("requestId", requestId)
         val start = System.nanoTime()
         var status = HttpServletResponse.SC_INTERNAL_SERVER_ERROR
         MDC.get(TRACE_ID)?.let { response.setHeader(TRACE_HEADER, it) }
@@ -41,7 +47,11 @@ class RequestLoggingFilter : OncePerRequestFilter() {
             status = response.status
         } finally {
             val durationMs = (System.nanoTime() - start) / 1_000_000
-            requestLogger.info("{} {} -> {} ({} ms)", request.method, request.requestURI, status, durationMs)
+            try {
+                requestLogger.info("{} {} -> {} ({} ms) requestId={}", request.method, request.requestURI, status, durationMs, requestId)
+            } finally {
+                if (previousRequestId == null) MDC.remove("requestId") else MDC.put("requestId", previousRequestId)
+            }
         }
     }
 

@@ -2,10 +2,13 @@ package unq.pdes.backend.config.logging
 
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.slf4j.MDC
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
+import org.springframework.mock.web.MockHttpServletRequest
+import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.test.context.ActiveProfiles
 import java.net.URI
 import java.net.http.HttpClient
@@ -14,6 +17,7 @@ import java.net.http.HttpResponse
 import java.time.Duration
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -47,6 +51,28 @@ class RequestLoggingFilterTest {
             Thread.sleep(10)
         }
         assertContains(output.out, line)
+    }
+
+    @Test
+    fun `request ids are available to structured logs and cannot leak between request threads`() {
+        val previous = MDC.get("requestId")
+        MDC.put("requestId", "outer-context")
+        try {
+            val response = MockHttpServletResponse()
+            RequestLoggingFilter().doFilter(MockHttpServletRequest("GET", "/packages"), response) { _, _ ->
+                assertEquals(response.getHeader("X-Request-Id"), MDC.get("requestId"))
+                assertNotEquals("outer-context", MDC.get("requestId"))
+            }
+            assertEquals("outer-context", MDC.get("requestId"))
+            assertFailsWith<IllegalStateException> {
+                RequestLoggingFilter().doFilter(MockHttpServletRequest("GET", "/packages"), MockHttpServletResponse()) { _, _ ->
+                    throw IllegalStateException("failure")
+                }
+            }
+            assertEquals("outer-context", MDC.get("requestId"))
+        } finally {
+            if (previous == null) MDC.remove("requestId") else MDC.put("requestId", previous)
+        }
     }
 
     @Test

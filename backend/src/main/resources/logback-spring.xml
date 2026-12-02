@@ -13,6 +13,7 @@
                 <customFields>{"service":"${appName}"}</customFields>
                 <includeMdcKeyName>traceId</includeMdcKeyName>
                 <includeMdcKeyName>spanId</includeMdcKeyName>
+                <includeMdcKeyName>requestId</includeMdcKeyName>
             </encoder>
         </appender>
 
