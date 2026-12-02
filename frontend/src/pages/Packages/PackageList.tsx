@@ -7,6 +7,7 @@ import { searchPackages } from '../../api/packages'
 import { Button } from '../../components/Button/Button'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { HeroScene } from '../../components/HeroScene/HeroScene'
+import { CloseIcon } from '../../components/Icons/Icons'
 import { ListSkeleton } from '../../components/ListSkeleton/ListSkeleton'
 import { PackageCard } from '../../components/PackageCard/PackageCard'
 import { Pagination } from '../../components/Pagination/Pagination'
@@ -127,6 +128,7 @@ export function PackageList() {
         eyebrow="Vuelo + hotel"
         title="Paquetes"
         subtitle="Elegí tu próximo escape y comprá en un solo paso."
+        focusCity={search.appliedValues.destination}
       />
       <PackageSearchForm
         cities={cities}
@@ -134,8 +136,11 @@ export function PackageList() {
         values={search.formValues}
         appliedValues={search.appliedValues}
         error={search.error}
+        searching={packagesQuery.isFetching}
+        hasActiveFilters={hasFilters}
         onChange={search.updateField}
         onQuickDestination={(code) => search.applyPatch({ destination: code })}
+        onClearAll={search.clear}
         onSubmit={search.submit}
       />
       <div className="catalog__toolbar">
@@ -143,7 +148,9 @@ export function PackageList() {
           <p className="catalog__count" aria-live="polite">
             {packagesQuery.data ? (
               <>
-                <strong>{totalElements}</strong>{' '}
+                <strong key={totalElements} className="catalog__count-value">
+                  {totalElements}
+                </strong>{' '}
                 {totalElements === 1 ? 'paquete encontrado' : 'paquetes encontrados'}
               </>
             ) : (
@@ -165,7 +172,7 @@ export function PackageList() {
                     aria-label={`Quitar filtro: ${chip.label}`}
                     onClick={() => search.applyPatch(chip.clear)}
                   >
-                    ×
+                    <CloseIcon size={11} />
                   </button>
                 </span>
               ))}

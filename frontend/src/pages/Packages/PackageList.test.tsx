@@ -301,4 +301,29 @@ describe('PackageList', () => {
     resolveFavorites([])
     await waitFor(() => expect(screen.getByRole('button', { name: 'Agregar a favoritos' })).toBeEnabled())
   })
+
+  it('swaps origin and destination and applies quick budget presets', async () => {
+    const user = userEvent.setup()
+    mockedListCities.mockResolvedValue([
+      { code: 'BUE', name: 'Buenos Aires' },
+      { code: 'PAR', name: 'Paris' },
+    ])
+    renderPackageList()
+
+    await user.selectOptions(await screen.findByLabelText('Origen'), 'BUE')
+    await user.selectOptions(screen.getByLabelText('Destino'), 'PAR')
+    await user.click(screen.getByRole('button', { name: 'Intercambiar origen y destino' }))
+
+    expect(screen.getByLabelText('Origen')).toHaveValue('PAR')
+    expect(screen.getByLabelText('Destino')).toHaveValue('BUE')
+
+    await user.click(screen.getByRole('button', { name: 'Hasta USD 1.200' }))
+    await user.click(screen.getByRole('button', { name: 'Buscar' }))
+
+    expect(mockedSearchPackages).toHaveBeenLastCalledWith({
+      origin: 'PAR',
+      destination: 'BUE',
+      maxPrice: 1200,
+    })
+  })
 })

@@ -125,7 +125,7 @@ describe('Login page', () => {
       expect(mockedLogin).toHaveBeenCalledWith({ username: 'juan', password: 'secreto123' })
     })
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/trips')
+      expect(mockNavigate).toHaveBeenCalledWith('/trips', undefined)
     })
   })
 

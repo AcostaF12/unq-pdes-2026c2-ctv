@@ -153,7 +153,7 @@ describe('Register page', () => {
       })
     })
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/trips')
+      expect(mockNavigate).toHaveBeenCalledWith('/trips', undefined)
     })
   })
 

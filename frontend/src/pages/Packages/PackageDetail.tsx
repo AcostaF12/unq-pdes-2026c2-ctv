@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../api/errors'
-import { getPackage, type Flight, type Review } from '../../api/packages'
+import { getPackage, type Flight, type PagedResult, type Review, type TravelPackage, type TravelPackageDetail } from '../../api/packages'
 import { buyPackage, hasPurchasedPackage } from '../../api/purchases'
 import { createReview } from '../../api/reviews'
 import { useAuth } from '../../auth/AuthContext'
+import { LOGIN_PATH } from '../../router/paths'
 import { Button } from '../../components/Button/Button'
 import { CheckoutDialog } from '../../components/CheckoutDialog/CheckoutDialog'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { FavoriteButton } from '../../components/FavoriteButton/FavoriteButton'
+import { ArrowLeftIcon, PlaneIcon } from '../../components/Icons/Icons'
 import { Input } from '../../components/Input/Input'
 import { ListSkeleton } from '../../components/ListSkeleton/ListSkeleton'
 import { PhotoCarousel } from '../../components/PhotoCarousel/PhotoCarousel'
@@ -32,7 +34,10 @@ function FlightCard({ label, flight, index }: { label: string; flight: Flight; i
   const seats = seatsLabel(flight.availability)
   return (
     <div className="flight-card reveal" style={{ ['--i' as string]: index }}>
-      <p className="flight-card__label">{label}</p>
+      <p className="flight-card__label">
+        <PlaneIcon size={13} className="flight-card__icon" />
+        <span>{label}</span>
+      </p>
       <p className="flight-card__route">
         {flight.origin} → {flight.destination}
       </p>
@@ -83,6 +88,7 @@ function ReviewSummary({ reviews, average }: { reviews: Review[]; average: numbe
 
 export function PackageDetail() {
   const { id } = useParams()
+  const location = useLocation()
   const packageId = Number(id)
   const invalidId = !Number.isFinite(packageId)
   const { user, isBuyer } = useAuth()
@@ -96,10 +102,34 @@ export function PackageDetail() {
   const [stickyVisible, setStickyVisible] = useState(false)
   const actionsRef = useRef<HTMLDivElement>(null)
 
+  const previewFromState = (location.state as { previewPackage?: TravelPackage } | null)?.previewPackage
+  const placeholderDetail = (): TravelPackageDetail | undefined => {
+    if (invalidId) return undefined
+    let candidate = previewFromState?.id === packageId ? previewFromState : undefined
+    if (!candidate) {
+      for (const [, page] of queryClient.getQueriesData<PagedResult<TravelPackage>>({ queryKey: queryKeys.packages.all })) {
+        const hit = page?.content?.find((item) => item.id === packageId)
+        if (hit) {
+          candidate = hit
+          break
+        }
+      }
+    }
+    if (!candidate) return undefined
+    return {
+      ...candidate,
+      outboundFlight: null,
+      returnFlight: null,
+      reviews: [],
+      averageScore: candidate.averageScore ?? null,
+    }
+  }
+
   const detailQuery = useQuery({
     queryKey: queryKeys.packages.detail(packageId),
     queryFn: () => getPackage(packageId),
     enabled: !invalidId,
+    placeholderData: placeholderDetail,
   })
 
   const purchasesQuery = useQuery({
@@ -132,14 +162,18 @@ export function PackageDetail() {
     )
     observer.observe(target)
     return () => observer.disconnect()
-  }, [detail?.id, isBuyer])
+  }, [detail?.id, isBuyer, user])
 
   const buyMutation = useMutation({
-    mutationFn: () => buyPackage(packageId),
+    mutationFn: (expectedPrice: number) => buyPackage(packageId, expectedPrice),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.purchases.mine })
-      await queryClient.invalidateQueries({ queryKey: queryKeys.purchases.ownsPackage(packageId) })
-      await queryClient.invalidateQueries({ queryKey: queryKeys.packages.detail(packageId) })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchases.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.packages.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.flights.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.favorites }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'sales'] }),
+      ])
     },
     onError: async () => {
       // Seats may have just run out: refresh the flights so the dialog shows the real numbers.
@@ -163,6 +197,7 @@ export function PackageDetail() {
     setError(null)
     buyMutation.reset()
     setCheckoutOpen(true)
+    void detailQuery.refetch()
   }
 
   const closeCheckout = () => {
@@ -175,7 +210,7 @@ export function PackageDetail() {
     reviewMutation.mutate()
   }
 
-  const loading = detailQuery.isPending || (isBuyer && purchasesQuery.isPending)
+  const loading = !detail && (detailQuery.isPending || (isBuyer && purchasesQuery.isPending))
 
   if (!invalidId && loading) {
     return (
@@ -220,7 +255,8 @@ export function PackageDetail() {
   return (
     <section className="page">
       <Link className="catalog__back" to="/trips" viewTransition>
-        ← Volver
+        <ArrowLeftIcon size={15} />
+        <span>Volver</span>
       </Link>
       <article className="package-detail">
         <div className="package-detail__hero">
@@ -258,6 +294,22 @@ export function PackageDetail() {
             </div>
             <p className="package-detail__price">USD {detail.price}</p>
           </header>
+
+          <div className="package-detail__arc-banner" aria-hidden="true">
+            <span className="package-detail__iata">{detail.origin.code}</span>
+            <div className="package-detail__arc-track-wrap">
+              <svg className="package-detail__arc-svg" viewBox="0 0 320 44" fill="none">
+                <path className="package-detail__arc-track" d="M 10 34 Q 160 2 310 34" />
+                <path className="package-detail__arc-flow" d="M 10 34 Q 160 2 310 34" />
+                <circle className="package-detail__arc-dot" cx="10" cy="34" r="3.5" />
+                <circle className="package-detail__arc-dot" cx="310" cy="34" r="3.5" />
+              </svg>
+              <span className="package-detail__arc-plane">
+                <PlaneIcon size={15} />
+              </span>
+            </div>
+            <span className="package-detail__iata">{detail.destination.code}</span>
+          </div>
 
           <div className="package-detail__flights">
             {detail.outboundFlight ? (
@@ -305,6 +357,26 @@ export function PackageDetail() {
                   Ver mis compras →
                 </Link>
               ) : null}
+            </div>
+          ) : !user && detail.active !== false && detail.agency.active !== false ? (
+            <div className="catalog__actions catalog__actions--guest" ref={actionsRef}>
+              <Link
+                className="btn package-detail__guest-cta"
+                to={LOGIN_PATH}
+                state={{ from: location }}
+                viewTransition
+              >
+                Ingresar para comprar
+              </Link>
+              <Link
+                className="btn btn--ghost package-detail__guest-register"
+                to="/register"
+                state={{ from: location }}
+                viewTransition
+              >
+                Crear cuenta
+              </Link>
+              <span className="catalog__muted">Guardá favoritos y reservá en un paso.</span>
             </div>
           ) : null}
         </div>
@@ -386,29 +458,37 @@ export function PackageDetail() {
         seeAllTo={`/trips?destination=${encodeURIComponent(detail.destination.code)}`}
       />
 
-      {isBuyer && stickyVisible && !checkoutOpen ? (
+      {(isBuyer || (!user && detail.active !== false && detail.agency.active !== false)) &&
+      stickyVisible &&
+      !checkoutOpen ? (
         <aside className="package-sticky-bar" aria-label="Resumen rápido de compra">
           <div className="package-sticky-bar__info">
             <span className="package-sticky-bar__name">{detail.name}</span>
             <strong className="package-sticky-bar__price">USD {detail.price}</strong>
           </div>
-          <Button
-            type="button"
-            onClick={openCheckout}
-            disabled={purchased || detail.active === false || detail.agency.active === false}
-          >
-            {detail.active === false
-              ? 'Paquete archivado'
-              : detail.agency.active === false
-                ? 'Agencia inactiva'
-                : purchased
-                  ? 'Ya comprado'
-                  : 'Comprar'}
-          </Button>
+          {isBuyer ? (
+            <Button
+              type="button"
+              onClick={openCheckout}
+              disabled={purchased || detail.active === false || detail.agency.active === false}
+            >
+              {detail.active === false
+                ? 'Paquete archivado'
+                : detail.agency.active === false
+                  ? 'Agencia inactiva'
+                  : purchased
+                    ? 'Ya comprado'
+                    : 'Comprar'}
+            </Button>
+          ) : (
+            <Link className="btn" to={LOGIN_PATH} state={{ from: location }} viewTransition>
+              Ingresar para comprar
+            </Link>
+          )}
         </aside>
       ) : null}
 
-      {checkoutOpen && detail.active !== false && detail.agency.active !== false ? (
+      {checkoutOpen ? (
         <CheckoutDialog
           detail={detail}
           passengerName={passengerName}
@@ -419,7 +499,19 @@ export function PackageDetail() {
               ? (getApiErrorMessage(buyMutation.error) ?? 'No se pudo completar la compra.')
               : null
           }
-          onConfirm={() => buyMutation.mutate()}
+          checking={detailQuery.isFetching}
+          availabilityError={detail.active === false
+            ? 'Este paquete fue archivado y ya no admite nuevas compras.'
+            : detail.agency.active === false
+              ? 'La agencia está inactiva y ya no admite nuevas compras.'
+              : detailQuery.isError ? 'No pudimos verificar la disponibilidad. Actualizá antes de confirmar.'
+                : !detail.outboundFlight || !detail.returnFlight
+                  ? 'No pudimos consultar ambos vuelos. Actualizá la disponibilidad antes de confirmar.'
+                  : null}
+          onRetry={() => void detailQuery.refetch()}
+          onConfirm={() => {
+            if (!buyMutation.isPending && !detailQuery.isFetching && !detailQuery.isError && detail.active !== false && detail.agency.active !== false && detail.outboundFlight && detail.returnFlight) buyMutation.mutate(detail.price)
+          }}
           onClose={closeCheckout}
         />
       ) : null}

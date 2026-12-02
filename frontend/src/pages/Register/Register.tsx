@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AuthLayout } from '../../components/AuthLayout/AuthLayout'
 import { BrandMark } from '../../components/BrandMark/BrandMark'
 import { Button } from '../../components/Button/Button'
@@ -9,6 +9,7 @@ import { Input } from '../../components/Input/Input'
 import { PasswordToggle } from '../../components/PasswordToggle/PasswordToggle'
 import { register as registerUser } from '../../api/auth'
 import { useAuth } from '../../auth/AuthContext'
+import { resolveReturnPath } from '../../auth/returnPath'
 import { getApiErrorMessage } from '../../api/errors'
 import { HOME_PATH } from '../../router/paths'
 import { registerSchema, type RegisterFormValues } from './register.schema'
@@ -16,10 +17,12 @@ import './Register.css'
 
 export function Register() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { setSession } = useAuth()
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
+  const destination = resolveReturnPath(location.state)
 
   const {
     register,
@@ -39,7 +42,7 @@ export function Register() {
         lastName: values.lastName,
       })
       setSession(auth)
-      navigate(HOME_PATH)
+      navigate(destination, destination === HOME_PATH ? undefined : { replace: true })
     } catch (error) {
       setServerError(
         getApiErrorMessage(error) ?? 'No pudimos conectar con el servidor. Intentá de nuevo.',
@@ -106,7 +109,12 @@ export function Register() {
         </form>
 
         <p className="register-card__footer">
-          ¿Ya tenés cuenta? <Link to="/login">Iniciá sesión</Link>
+          ¿Ya tenés cuenta? <Link to="/login" state={location.state} viewTransition>Iniciá sesión</Link>
+        </p>
+        <p className="register-card__explore">
+          <Link to={HOME_PATH} viewTransition>
+            ← Explorar catálogo sin ingresar
+          </Link>
         </p>
       </div>
     </AuthLayout>

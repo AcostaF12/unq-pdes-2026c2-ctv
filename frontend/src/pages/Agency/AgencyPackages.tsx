@@ -31,6 +31,7 @@ interface PackageRowProps {
   onStatus: () => void
   onEdit: () => void
   onDelete: () => void
+  onDuplicate: () => void
 }
 
 function PackageRow({
@@ -43,6 +44,7 @@ function PackageRow({
   onStatus,
   onEdit,
   onDelete,
+  onDuplicate,
 }: PackageRowProps) {
   const archivedItem = item.active === false
 
@@ -83,6 +85,7 @@ function PackageRow({
         >
           Editar
         </Button>
+        <Button type="button" variant="ghost" disabled={savePending} aria-label={`Duplicar ${item.name}`} onClick={onDuplicate}>Duplicar</Button>
         <Button
           type="button"
           variant="ghost"
@@ -110,6 +113,7 @@ function AgencyPackageLists({
   onStatus,
   onEdit,
   onDelete,
+  onDuplicate,
 }: {
   packages: TravelPackage[]
   archiveOpen: boolean
@@ -121,6 +125,7 @@ function AgencyPackageLists({
   onStatus: (item: TravelPackage) => void
   onEdit: (item: TravelPackage) => void
   onDelete: (id: number) => void
+  onDuplicate: (item: TravelPackage) => void
 }) {
   const published = packages.filter((item) => item.active !== false)
   const archived = packages.filter((item) => item.active === false)
@@ -151,6 +156,7 @@ function AgencyPackageLists({
                 onStatus={() => onStatus(item)}
                 onEdit={() => onEdit(item)}
                 onDelete={() => onDelete(item.id)}
+                onDuplicate={() => onDuplicate(item)}
               />
             ))}
           </ul>
@@ -191,6 +197,7 @@ function AgencyPackageLists({
                   onStatus={() => onStatus(item)}
                   onEdit={() => onEdit(item)}
                   onDelete={() => onDelete(item.id)}
+                  onDuplicate={() => onDuplicate(item)}
                 />
               ))}
             </ul>
@@ -205,6 +212,7 @@ export function AgencyPackages() {
   const queryClient = useQueryClient()
   const [formKey, setFormKey] = useState(0)
   const [editingPackage, setEditingPackage] = useState<TravelPackage | null>(null)
+  const [presetPackage, setPresetPackage] = useState<TravelPackage | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [archiveOpen, setArchiveOpen] = useState(true)
   const formAnchor = useRef<HTMLDivElement>(null)
@@ -227,6 +235,7 @@ export function AgencyPackages() {
       setFormKey((key) => key + 1)
       setMessage(editingPackage ? 'Paquete actualizado.' : 'Paquete creado.')
       setEditingPackage(null)
+      setPresetPackage(null)
       await invalidatePackages()
     },
   })
@@ -251,7 +260,7 @@ export function AgencyPackages() {
   })
 
   useEffect(() => {
-    if (!editingPackage) {
+    if (formKey === 0) {
       return
     }
     if (typeof formAnchor.current?.scrollIntoView === 'function') {
@@ -259,16 +268,19 @@ export function AgencyPackages() {
     }
   }, [editingPackage, formKey])
 
+  const busy = saveMutation.isPending || statusMutation.isPending || deleteMutation.isPending
   const openForm = (travelPackage: TravelPackage | null) => {
+    if (busy) return
     saveMutation.reset()
     setMessage(null)
     setEditingPackage(travelPackage)
+    setPresetPackage(null)
     setFormKey((key) => key + 1)
   }
 
   const onSave = (payload: TravelPackagePayload) => {
     setMessage(null)
-    saveMutation.mutate(payload)
+    return saveMutation.mutateAsync(payload)
   }
 
   const loadError = packagesQuery.error
@@ -321,9 +333,10 @@ export function AgencyPackages() {
       <div ref={formAnchor}>
       <PackageForm
         key={formKey}
-        title={editingPackage ? 'Editar paquete' : 'Nuevo paquete'}
+        title={editingPackage ? 'Editar paquete' : presetPackage ? 'Duplicar paquete' : 'Nuevo paquete'}
         submitLabel={editingPackage ? 'Guardar cambios' : 'Crear paquete'}
         initialPackage={editingPackage ?? undefined}
+        presetPackage={presetPackage ?? undefined}
         submitting={saveMutation.isPending}
         serverError={
           saveMutation.isError
@@ -331,7 +344,7 @@ export function AgencyPackages() {
             : null
         }
         onSubmit={onSave}
-        onCancel={editingPackage ? () => openForm(null) : undefined}
+        onCancel={editingPackage || presetPackage ? () => openForm(null) : undefined}
       />
       </div>
 
@@ -360,12 +373,13 @@ export function AgencyPackages() {
           packages={packages}
           archiveOpen={archiveOpen}
           onArchiveToggle={setArchiveOpen}
-          statusPending={statusMutation.isPending}
-          savePending={saveMutation.isPending}
+          statusPending={busy}
+          savePending={busy}
           editingId={editingPackage?.id}
           deletingId={deleteMutation.isPending ? deleteMutation.variables : undefined}
           onStatus={(item) => statusMutation.mutate({ id: item.id, active: item.active === false })}
           onEdit={openForm}
+          onDuplicate={(item) => { openForm(null); setPresetPackage(item) }}
           onDelete={(id) => deleteMutation.mutate(id)}
         />
       )}

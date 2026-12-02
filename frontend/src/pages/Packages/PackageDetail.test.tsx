@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { PackageDetail } from './PackageDetail'
 import { AuthProvider } from '../../auth/AuthContext'
-import { persistSession } from '../../api/session'
+import { persistSession, clearSession } from '../../api/session'
 import { getCurrentUser } from '../../api/auth'
 import { addFavorite, getFavorites, type Favorite } from '../../api/favorites'
 import { getPackage, searchPackages, type TravelPackageDetail } from '../../api/packages'
@@ -60,8 +60,8 @@ const travelPackage: TravelPackageDetail = {
   destination: { code: 'PAR', name: 'Paris' },
   outboundFlightId: 1,
   returnFlightId: 2,
-  outboundFlight: null,
-  returnFlight: null,
+  outboundFlight: { id: 1, airline: 'Air Test', flightDate: '2026-12-30', departureTime: '08:00', origin: 'BUE', destination: 'PAR', capacity: 180, availability: 20 },
+  returnFlight: { id: 2, airline: 'Air Test', flightDate: '2027-01-07', departureTime: '08:00', origin: 'PAR', destination: 'BUE', capacity: 180, availability: 20 },
   reviews: [],
   averageScore: null,
 }
@@ -203,11 +203,68 @@ describe('PackageDetail page', () => {
       'href',
       '/purchases/7',
     )
-    expect(mockedBuyPackage).toHaveBeenCalledWith(10)
+    expect(mockedBuyPackage).toHaveBeenCalledWith(10, 1500)
 
     await user.click(screen.getByRole('button', { name: 'Seguir explorando' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Ya comprado' })).toBeDisabled()
+  })
+
+  it('waits for a fresh price before enabling purchase confirmation', async () => {
+    const user = userEvent.setup()
+    let finishCheck!: (detail: TravelPackageDetail) => void
+    mockedGetFavorites.mockResolvedValue([])
+    mockedGetPackage.mockResolvedValueOnce(travelPackage).mockImplementationOnce(() => new Promise((resolve) => { finishCheck = resolve }))
+    renderDetail()
+    await user.click(await screen.findByRole('button', { name: 'Comprar' }))
+    expect(screen.getByRole('button', { name: 'Confirmar compra' })).toBeDisabled()
+    expect(mockedBuyPackage).not.toHaveBeenCalled()
+    finishCheck({ ...travelPackage, price: 1650 })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar compra' })).toBeEnabled())
+    expect(screen.getByRole('dialog')).toHaveTextContent('USD 1650')
+    mockedBuyPackage.mockResolvedValue({ id: 7, buyer, travelPackage, purchasePrice: 1650, purchasedAt: '2026-12-02T12:00:00' })
+    await user.click(screen.getByRole('button', { name: 'Confirmar compra' }))
+    expect(mockedBuyPackage).toHaveBeenCalledWith(10, 1650)
+  })
+
+  it('keeps checkout visible and blocks confirmation if the offer is archived during the refresh', async () => {
+    const user = userEvent.setup()
+    mockedGetFavorites.mockResolvedValue([])
+    mockedGetPackage.mockResolvedValueOnce(travelPackage).mockResolvedValue({ ...travelPackage, active: false })
+    renderDetail()
+    await user.click(await screen.findByRole('button', { name: 'Comprar' }))
+    expect(await screen.findByText(/Este paquete fue archivado/)).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Confirmar compra' })).toBeDisabled()
+    expect(mockedBuyPackage).not.toHaveBeenCalled()
+  })
+
+  it('blocks confirmation when the fallback detail is missing flights and recovers on retry', async () => {
+    const user = userEvent.setup()
+    mockedGetFavorites.mockResolvedValue([])
+    mockedGetPackage.mockResolvedValueOnce(travelPackage)
+      .mockResolvedValueOnce({ ...travelPackage, outboundFlight: null, returnFlight: null })
+      .mockResolvedValue(travelPackage)
+    renderDetail()
+    await user.click(await screen.findByRole('button', { name: 'Comprar' }))
+    expect(await screen.findByText(/No pudimos consultar ambos vuelos/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Confirmar compra' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Actualizar disponibilidad' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar compra' })).toBeEnabled())
+    expect(mockedBuyPackage).not.toHaveBeenCalled()
+  })
+
+  it('blocks confirmation on a failed availability check and permits retrying', async () => {
+    const user = userEvent.setup()
+    mockedGetFavorites.mockResolvedValue([])
+    mockedGetPackage.mockResolvedValueOnce(travelPackage).mockRejectedValueOnce(new Error('offline')).mockResolvedValue(travelPackage)
+    renderDetail()
+    await user.click(await screen.findByRole('button', { name: 'Comprar' }))
+    expect(await screen.findByText(/No pudimos verificar la disponibilidad/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Confirmar compra' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Actualizar disponibilidad' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar compra' })).toBeEnabled())
+    expect(mockedBuyPackage).not.toHaveBeenCalled()
   })
 
   it('keeps the dialog open with the API error when the purchase fails and can be cancelled', async () => {
@@ -339,5 +396,44 @@ describe('PackageDetail page', () => {
     await user.keyboard('{Escape}')
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('allows guests to view package details and offers login and register actions', async () => {
+    clearSession()
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <AuthProvider>
+          <MemoryRouter initialEntries={['/trips/10']}>
+            <Routes>
+              <Route path="/trips/:id" element={<PackageDetail />} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'París Romántico' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ingresar para comprar' })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: 'Crear cuenta' })).toHaveAttribute('href', '/register')
+    expect(screen.queryByRole('button', { name: 'Comprar' })).not.toBeInTheDocument()
+  })
+
+  it('renders immediately from preview state without flashing a skeleton while fetching detail', () => {
+    mockedGetPackage.mockReturnValue(new Promise(() => undefined))
+    mockedGetFavorites.mockResolvedValue([])
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <AuthProvider>
+          <MemoryRouter initialEntries={[{ pathname: '/trips/10', state: { previewPackage: travelPackage } }]}>
+            <Routes>
+              <Route path="/trips/:id" element={<PackageDetail />} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(screen.getByRole('heading', { name: 'París Romántico' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Cargando paquete')).not.toBeInTheDocument()
   })
 })

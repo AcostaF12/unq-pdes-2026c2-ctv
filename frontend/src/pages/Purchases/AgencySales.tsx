@@ -13,10 +13,13 @@ import { HistoryPagination } from '../../components/HistoryPagination/HistoryPag
 import { PurchaseEmptyScene, PurchaseTicket } from './PurchaseTicket'
 import './Purchases.css'
 
+const EMPTY_FILTERS = { buyerUsername: '', packageName: '', from: '', to: '' }
+
 export function AgencySales({ admin = false }: { admin?: boolean }) {
   const [page, setPage] = useState(0)
-  const [draft, setDraft] = useState({ buyerUsername: '', packageName: '', from: '', to: '' })
+  const [draft, setDraft] = useState(EMPTY_FILTERS)
   const [filters, setFilters] = useState(draft)
+  const [validation, setValidation] = useState<string | null>(null)
   const size = 20
   const salesQuery = useQuery({
     queryKey: admin ? ['admin', 'sales', { ...filters, page, size }] : queryKeys.purchases.agencyPage({ ...filters, page, size }),
@@ -27,6 +30,8 @@ export function AgencySales({ admin = false }: { admin?: boolean }) {
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (draft.from && draft.to && draft.from > draft.to) { setValidation('La fecha desde no puede ser posterior a la fecha hasta.'); return }
+    setValidation(null)
     setPage(0)
     setFilters({
       buyerUsername: draft.buyerUsername.trim(),
@@ -80,10 +85,16 @@ export function AgencySales({ admin = false }: { admin?: boolean }) {
             />
           </div>
         </div>
+        {validation ? <p role="alert" className="catalog__error">{validation}</p> : null}
         <div className="history-filters__actions">
           <Button type="submit">Filtrar ventas</Button>
+          <Button type="button" variant="ghost" disabled={!Object.values(draft).some(Boolean) && !Object.values(filters).some(Boolean)} onClick={() => {
+            setDraft(EMPTY_FILTERS); setFilters(EMPTY_FILTERS); setPage(0); setValidation(null)
+          }}>Limpiar filtros</Button>
+          <Button type="button" variant="ghost" disabled={salesQuery.isFetching} onClick={() => void salesQuery.refetch()}>Actualizar ventas</Button>
         </div>
       </form>
+      {salesQuery.data ? <p className="catalog__muted" role="status">{salesQuery.data.totalElements} {salesQuery.data.totalElements === 1 ? 'venta encontrada' : 'ventas encontradas'}{Object.values(filters).some(Boolean) ? ' con estos filtros' : ''}</p> : null}
       {salesQuery.isPending ? (
         <ListSkeleton variant="rows" label="Cargando ventas" />
       ) : salesQuery.error ? (
