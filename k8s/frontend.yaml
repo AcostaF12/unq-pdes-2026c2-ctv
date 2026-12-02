@@ -39,6 +39,7 @@ spec:
       labels:
         app.kubernetes.io/name: frontend
     spec:
+      automountServiceAccountToken: false
       securityContext:
         # El usuario nginx de nginx-unprivileged (uid 101); por eso escucha en 8080 y no en 80,
         # ya que los puertos menores a 1024 requieren root.
@@ -58,11 +59,11 @@ spec:
           # nginx arranca en milisegundos, así que no hace falta startupProbe.
           # liveness: si nginx no responde, se reinicia el contenedor.
           livenessProbe:
-            httpGet: { path: /, port: http }
+            httpGet: { path: /healthz, port: http }
             periodSeconds: 10
           # readiness: el pod recibe tráfico del Service solo cuando sirve la página.
           readinessProbe:
-            httpGet: { path: /, port: http }
+            httpGet: { path: /healthz, port: http }
             periodSeconds: 5
           # Archivos estáticos: alcanza con muy poca CPU y memoria.
           resources:

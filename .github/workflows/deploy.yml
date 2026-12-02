@@ -205,27 +205,25 @@ jobs:
             (
               umask 077
               {
-                grep -v -e '^JWT_SECRET=' -e '^CORS_ALLOWED_ORIGIN_PATTERNS=' .env || true
+                grep -v -e '^JWT_SECRET=' -e '^CORS_ALLOWED_ORIGIN_PATTERNS=' -e '^CTV_IMAGE_TAG=' .env || true
                 printf "JWT_SECRET='%s'\n" "$JWT_SECRET"
                 printf 'CORS_ALLOWED_ORIGIN_PATTERNS=http://%s:8090\n' "$VM_HOST"
+                printf 'CTV_IMAGE_TAG=%s\n' '${{ github.sha }}'
               } > .env.new
             )
             chmod 600 .env.new
             mv .env.new .env
 
             release_compose() {
-              docker compose -f docker-compose.yml -f docker-compose.prod.yml -f - "$@" <<'COMPOSE'
-            services:
-              backend:
-                image: ghcr.io/acostaf12/ctv-backend:${{ github.sha }}
-              flights-service:
-                image: ghcr.io/acostaf12/ctv-flights-service:${{ github.sha }}
-              frontend:
-                image: ghcr.io/acostaf12/ctv-frontend:${{ github.sha }}
-            COMPOSE
+              docker compose -f docker-compose.yml -f docker-compose.prod.yml "$@"
             }
             release_compose --profile monitoring pull
-            release_compose --profile monitoring up -d --no-build --remove-orphans
+            # --wait checks readiness of both APIs and the actual frontend index.
+            if ! release_compose --profile monitoring up -d --no-build --remove-orphans --wait --wait-timeout 240; then
+              release_compose --profile monitoring ps
+              release_compose --profile monitoring logs --no-color --tail=80 backend flights-service frontend
+              exit 1
+            fi
             if [ "$monitoring_changed" = true ]; then
               # Prometheus, Grafana and Logstash only read their config at startup.
               release_compose --profile monitoring restart prometheus grafana logstash
@@ -237,7 +235,7 @@ jobs:
         run: |
           healthy=false
           for i in $(seq 1 20); do
-            if curl -sf "http://$VM_HOST:8080/actuator/health" | grep -q '"status":"UP"'; then
+            if curl --connect-timeout 3 --max-time 8 -sf "http://$VM_HOST:8080/actuator/health/readiness" | grep -q '"status":"UP"'; then
               echo "Backend healthy"
               healthy=true
               break
@@ -250,9 +248,13 @@ jobs:
             exit 1
           fi
 
+          # A healthy API alone does not mean the deployed SPA is reachable.
+          curl --connect-timeout 3 --max-time 10 -fsS "http://$VM_HOST:8090/healthz" > /dev/null
+          curl --connect-timeout 3 --max-time 10 -fsS "http://$VM_HOST:8090/" | grep -q '<div id="root"'
+
           # Browsers only let the VM frontend log in if the API accepts its origin.
           origin="http://$VM_HOST:8090"
-          if curl -s -o /dev/null -D - -X OPTIONS "http://$VM_HOST:8080/auth/login" \
+          if curl --connect-timeout 3 --max-time 10 -sf -o /dev/null -D - -X OPTIONS "http://$VM_HOST:8080/auth/login" \
               -H "Origin: $origin" \
               -H "Access-Control-Request-Method: POST" \
               -H "Access-Control-Request-Headers: content-type" \

@@ -121,9 +121,9 @@ build = publish['steps'].find { |step| step['uses'].to_s.start_with?('docker/bui
 check(build.dig('with', 'tags').include?('${{ github.sha }}'), 'Published images must identify the tested SHA')
 ssh = jobs.fetch('deploy')['steps'].find { |step| step['uses'].to_s.start_with?('appleboy/ssh-action@') }
 script = ssh.dig('with', 'script')
-%w[backend flights-service frontend].each do |service|
-  check(script.include?("ghcr.io/acostaf12/ctv-#{service}:${{ github.sha }}"), "#{service} must deploy tested SHA")
-end
+check(script.include?("printf 'CTV_IMAGE_TAG=%s\\n' '${{ github.sha }}'"), 'Deploy must persist the tested SHA for future restarts')
+check(script.include?('--wait --wait-timeout 240'), 'Deploy must wait for application readiness')
+check(script.include?('logs --no-color --tail=80'), 'Failed readiness must print bounded application diagnostics')
 check(script.include?('set -eu'), 'Remote deploy must stop if image pull fails')
 
 # The JWT secret travels as an SSH environment variable, never inside the script text.
@@ -160,7 +160,7 @@ Dir.mktmpdir do |dir|
     stubs = <<~SH
       curl() { echo "curl $*" >> "#{log}"; cat "#{tarball}"; }
       sudo() { echo "unexpected sudo" >> "#{log}"; return 99; }
-      docker() { echo "docker $*" >> "#{log}"; cat > /dev/null; return 17; }
+      docker() { echo "docker $*" >> "#{log}"; return 17; }
     SH
     local_script = script.sub('cd /opt/ctv', "cd '#{vm}'").gsub('${{ github.sha }}', sha)
     _, _, result = Open3.capture3(env, 'sh', stdin_data: stubs + local_script)
@@ -190,6 +190,7 @@ Dir.mktmpdir do |dir|
   env_file = File.read(File.join(vm, '.env'))
   check(env_file.include?("SEED_ENABLED=false\n") && env_file.scan(/^JWT_SECRET=/).size == 1 &&
         env_file.include?("JWT_SECRET='#{jwt}'"), 'Deploy must store JWT_SECRET in .env keeping other settings')
+  check(env_file.lines.grep(/^CTV_IMAGE_TAG=/).map(&:chomp) == ["CTV_IMAGE_TAG=#{sha}"], 'Deploy must keep its release tag in .env')
   check(env_file.scan(/^CORS_ALLOWED_ORIGIN_PATTERNS=.*$/) == ['CORS_ALLOWED_ORIGIN_PATTERNS=http://203.0.113.7:8090'],
         'Deploy must allow the VM frontend origin in .env')
   unless Gem.win_platform?
@@ -222,6 +223,10 @@ prod = File.read(File.join(ROOT, 'docker-compose.prod.yml'))
   check(prod.match?(/^  #{Regexp.escape(service)}:\n    ports: !reset \[\]$/), "Production must not publish #{service} ports")
 end
 check(prod.include?('JWT_SECRET: ${JWT_SECRET:?'), 'Production must require JWT_SECRET')
+%w[backend flights-service frontend].each do |service|
+  check(prod.include?("ghcr.io/acostaf12/ctv-#{service}:${CTV_IMAGE_TAG:?"), "Production must require an explicit #{service} release")
+end
+check(health.include?(':8090/healthz') && health.include?(':8090/'), 'Deploy must verify the public frontend too')
 
 # Gradle jobs cache ~/.gradle between runs and retry only transient repository errors (HTTP 429).
 %w[backend flights-service].each do |mod|

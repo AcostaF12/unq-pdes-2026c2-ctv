@@ -1,7 +1,7 @@
 {
   "uid": "ctv-domain",
   "title": "CTV - Negocio",
-  "description": "Qué se vende, por qué no se vende y cuánto esperan las compras que compiten por un asiento.",
+  "description": "Negocio persistido y actividad del proceso. Los totales de la base no se suman entre réplicas; los eventos del rango sí. No equivale a un embudo de visitantes.",
   "tags": [
     "ctv",
     "spring-boot",
@@ -27,7 +27,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "5s",
   "time": {
     "from": "now-30m",
@@ -67,7 +67,7 @@
       "id": 2,
       "type": "stat",
       "title": "Compras vigentes",
-      "description": "Compras que no se cancelaron.",
+      "description": "Compras que no se cancelaron. Lectura cacheada: revisar el panel de frescura para conocer su antigüedad.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -118,7 +118,7 @@
       "id": 3,
       "type": "stat",
       "title": "Ingresos",
-      "description": "Suma del precio de las compras vigentes.",
+      "description": "Suma del precio de las compras vigentes. Lectura cacheada: revisar el panel de frescura para conocer su antigüedad.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -170,7 +170,7 @@
       "id": 4,
       "type": "stat",
       "title": "Compras 24 h",
-      "description": "Compras vigentes hechas en las últimas 24 horas.",
+      "description": "Compras vigentes hechas en las últimas 24 horas. Lectura cacheada: revisar el panel de frescura para conocer su antigüedad.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -221,7 +221,7 @@
       "id": 5,
       "type": "stat",
       "title": "Ingresos 24 h",
-      "description": "Lo vendido en las últimas 24 horas.",
+      "description": "Importe de compras hechas en las últimas 24 horas que siguen vigentes. Una cancelación posterior lo reduce; no es facturación bruta histórica. Lectura cacheada: revisar el panel de frescura para conocer su antigüedad.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -273,14 +273,14 @@
       "id": 6,
       "type": "stat",
       "title": "Canceladas",
-      "description": "Parte de todas las compras que terminó cancelada.",
+      "description": "Parte de todas las compras que terminó cancelada. Lectura cacheada: revisar el panel de frescura para conocer su antigüedad.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "targets": [
         {
-          "expr": "max(ctv_business_purchases{status=\"cancelled\"}) / clamp_min(sum(max by (status) (ctv_business_purchases)), 1)",
+          "expr": "max(ctv_business_purchases{status=\"cancelled\"}) / (sum(max by (status) (ctv_business_purchases)) > 0)",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -342,7 +342,7 @@
       "id": 7,
       "type": "stat",
       "title": "Paquetes publicados",
-      "description": "Activos y de una agencia activa: los que ve un comprador.",
+      "description": "Activos y de una agencia activa: los que ve un comprador. Lectura cacheada: revisar el panel de frescura para conocer su antigüedad.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -393,7 +393,7 @@
       "id": 8,
       "type": "stat",
       "title": "Compradores",
-      "description": "Cuentas con rol comprador.",
+      "description": "Cuentas con rol comprador. Lectura cacheada: revisar el panel de frescura para conocer su antigüedad.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -444,7 +444,7 @@
       "id": 9,
       "type": "stat",
       "title": "Puntaje",
-      "description": "Promedio de todas las reseñas, de 0 a 10.",
+      "description": "Promedio de todas las reseñas, de 0 a 10. Lectura cacheada: revisar el panel de frescura para conocer su antigüedad.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -690,8 +690,8 @@
     {
       "id": 12,
       "type": "timeseries",
-      "title": "Conversión",
-      "description": "Parte de los intentos de compra que terminó en un ticket.",
+      "title": "Éxito de intentos de compra",
+      "description": "Intentos de compra completados / todos los intentos observados por el servicio. No mide visitantes ni búsquedas únicas. Sin intentos, el cociente queda sin dato.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1846,14 +1846,14 @@
       "id": 27,
       "type": "bargauge",
       "title": "Ventas por agencia",
-      "description": "Compras vigentes de las agencias que más venden.",
+      "description": "Compras vigentes de las agencias que más venden. Lectura cacheada: revisar el panel de frescura para conocer su antigüedad.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "targets": [
         {
-          "expr": "sort_desc(max by (agency) (ctv_business_agency_sales))",
+          "expr": "topk(8, max by (agency) (ctv_business_agency_sales))",
           "legendFormat": "{{agency}}",
           "refId": "A",
           "instant": true,
@@ -1911,14 +1911,14 @@
       "id": 28,
       "type": "bargauge",
       "title": "Ingresos por agencia",
-      "description": "Dinero vendido por las mismas agencias.",
+      "description": "Dinero vendido por las mismas agencias. Lectura cacheada: revisar el panel de frescura para conocer su antigüedad.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "targets": [
         {
-          "expr": "sort_desc(max by (agency) (ctv_business_agency_revenue))",
+          "expr": "topk(8, max by (agency) (ctv_business_agency_revenue))",
           "legendFormat": "{{agency}}",
           "refId": "A",
           "instant": true,
@@ -1976,14 +1976,14 @@
       "id": 29,
       "type": "bargauge",
       "title": "Ventas por destino",
-      "description": "Compras vigentes de los destinos más vendidos.",
+      "description": "Compras vigentes de los destinos más vendidos. Lectura cacheada: revisar el panel de frescura para conocer su antigüedad.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "targets": [
         {
-          "expr": "sort_desc(max by (destination) (ctv_business_destination_sales))",
+          "expr": "topk(8, max by (destination) (ctv_business_destination_sales))",
           "legendFormat": "{{destination}}",
           "refId": "A",
           "instant": true,
@@ -2041,14 +2041,14 @@
       "id": 30,
       "type": "bargauge",
       "title": "Ingresos por destino",
-      "description": "Dinero vendido de los mismos destinos.",
+      "description": "Dinero vendido de los mismos destinos. Lectura cacheada: revisar el panel de frescura para conocer su antigüedad.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "targets": [
         {
-          "expr": "sort_desc(max by (destination) (ctv_business_destination_revenue))",
+          "expr": "topk(8, max by (destination) (ctv_business_destination_revenue))",
           "legendFormat": "{{destination}}",
           "refId": "A",
           "instant": true,
@@ -2106,14 +2106,14 @@
       "id": 31,
       "type": "timeseries",
       "title": "Ocupación de los vuelos",
-      "description": "Asientos vendidos sobre la capacidad de los vuelos que todavía no salieron.",
+      "description": "Ocupación calculada dentro de cada instancia de vuelos y agregada sin sumar la misma base varias veces. Sin capacidad vigente queda sin dato.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "targets": [
         {
-          "expr": "1 - max(ctv_flight_seats{kind=\"available\"}) / (max(ctv_flight_seats{kind=\"capacity\"}) > 0)",
+          "expr": "max(1 - ctv_flight_seats{kind=\"available\"} / ignoring(kind) (ctv_flight_seats{kind=\"capacity\"} > 0))",
           "legendFormat": "ocupación",
           "refId": "A",
           "instant": false,
@@ -2277,7 +2277,7 @@
       "id": 33,
       "type": "timeseries",
       "title": "Paquetes por estado",
-      "description": "published: los ve un comprador. archived: los archivó la agencia. hidden: activos de una agencia inactiva.",
+      "description": "published: los ve un comprador. archived: los archivó la agencia. hidden: activos de una agencia inactiva. Lectura cacheada: revisar el panel de frescura para conocer su antigüedad.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2670,6 +2670,693 @@
         "w": 8,
         "x": 16,
         "y": 69
+      }
+    },
+    {
+      "id": 38,
+      "type": "row",
+      "title": "Calidad de datos y señales comerciales",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 77
+      },
+      "panels": []
+    },
+    {
+      "id": 39,
+      "type": "stat",
+      "title": "Antigüedad del negocio",
+      "description": "Segundos desde la última consulta exitosa a la base. Un scrape exitoso no garantiza datos comerciales nuevos. Se usa la instancia más antigua para detectar réplicas estancadas.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "time() - min(ctv_business_snapshot_timestamp)",
+          "legendFormat": "antigüedad",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Sin datos",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 45
+              },
+              {
+                "color": "red",
+                "value": 60
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 78
+      }
+    },
+    {
+      "id": 40,
+      "type": "stat",
+      "title": "Ticket medio vigente",
+      "description": "Importe total vigente / compras vigentes. Foto del negocio actual en USD; sin compras queda sin dato.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "max(ctv_business_revenue) / (max(ctv_business_purchases{status=\"active\"}) > 0)",
+          "legendFormat": "ticket",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "noValue": "Sin datos",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 78
+      }
+    },
+    {
+      "id": 41,
+      "type": "stat",
+      "title": "Búsquedas sin resultados",
+      "description": "Parte de las búsquedas observadas en el rango que no devolvió paquetes. No relaciona una búsqueda con una compra ni identifica personas.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(ctv_package_searches_total{result=\"empty\"}[$__range])) / (sum(increase(ctv_package_searches_total[$__range])) > 0)",
+          "legendFormat": "sin resultados",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "noValue": "Sin datos",
+          "color": {
+            "mode": "thresholds",
+            "fixedColor": "text"
+          },
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 0.15
+              },
+              {
+                "color": "red",
+                "value": 0.35
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 78
+      }
+    },
+    {
+      "id": 42,
+      "type": "stat",
+      "title": "Compensaciones fallidas en el rango",
+      "description": "Intentos fallidos de devolución tras una compra incompleta. No es un conteo de casos aún pendientes; investigar las trazas.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(increase(ctv_seat_compensations_total{result=\"failed\"}[$__range]))",
+          "legendFormat": "fallos",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "Sin datos",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 78
+      }
+    },
+    {
+      "id": 43,
+      "type": "timeseries",
+      "title": "Duración total: p95",
+      "description": "Desde el inicio del flujo hasta su resultado, incluyendo esperas y compensaciones. La suma de percentiles de pasos no equivale al percentil total.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, flow) (rate(ctv_flow_duration_seconds_bucket[$__rate_interval])))",
+          "legendFormat": "{{flow}}",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 82
+      }
+    },
+    {
+      "id": 44,
+      "type": "timeseries",
+      "title": "Compras completadas dentro de 3 segundos",
+      "description": "Proporción de compras completadas cuya duración total fue <= 3 s. Objetivo operativo, condicionado a éxito: revisar también los fallos. Sin compras completadas queda sin dato.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(ctv_flow_duration_seconds_bucket{flow=\"purchase\",result=\"completed\",le=\"3.0\"}[$__rate_interval])) / (sum(rate(ctv_flow_duration_seconds_count{flow=\"purchase\",result=\"completed\"}[$__rate_interval])) > 0)",
+          "legendFormat": "<= 3 s",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 82
+      }
+    },
+    {
+      "id": 45,
+      "type": "row",
+      "title": "Auditoría del dominio",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 90
+      },
+      "panels": []
+    },
+    {
+      "id": 46,
+      "type": "timeseries",
+      "title": "Operaciones registradas por recurso",
+      "description": "Mutaciones auditadas con confirmación de escritura. Sin ids ni nombres de usuario en las etiquetas. Incluye resultados completados, rechazados, denegados y errores HTTP.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (resource) (rate(ctv_audit_events_total[$__rate_interval])) * 60",
+          "legendFormat": "{{resource}}",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "opm",
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "gradientMode": "none",
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 91
+      }
+    },
+    {
+      "id": 47,
+      "type": "timeseries",
+      "title": "Resultado de las operaciones auditadas",
+      "description": "Resultado HTTP de las solicitudes registradas. SUCCESS no prueba conciliación con sistemas externos; los fallos de persistencia se muestran aparte.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (rate(ctv_audit_events_total[$__rate_interval])) * 60",
+          "legendFormat": "{{outcome}}",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "opm",
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "gradientMode": "none",
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 91
+      }
+    },
+    {
+      "id": 48,
+      "type": "timeseries",
+      "title": "Fallos al guardar auditoría",
+      "description": "Fallos de almacenamiento por minuto. La operación de negocio puede haberse completado; esta señal indica huecos posibles en el diario.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(ctv_audit_persistence_failures_total[$__rate_interval])) * 60",
+          "legendFormat": "escrituras fallidas",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "opm",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 99
+      }
+    },
+    {
+      "id": 49,
+      "type": "timeseries",
+      "title": "Fallos al actualizar totales",
+      "description": "Consultas del snapshot comercial que fallaron, por minuto. El dashboard conserva la lectura anterior: revisar su antigüedad.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(ctv_business_snapshot_refresh_total{outcome=\"failure\"}[$__rate_interval])) * 60",
+          "legendFormat": "actualizaciones fallidas",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "opm",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 99
+      }
+    },
+    {
+      "id": 50,
+      "type": "timeseries",
+      "title": "Alertas activas del negocio",
+      "description": "Reglas de Prometheus con dominio ctv. Se evalúan cada 15 s; consultar el significado y umbrales en docs/observabilidad.md. No se configuró envío a correo o chat.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(ALERTS{domain=\"ctv\",alertstate=\"firing\"}) or (max(up{job=\"backend\"}) * 0)",
+          "legendFormat": "alertas activas",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "gradientMode": "opacity",
+            "spanNulls": false,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 99
       }
     }
   ]

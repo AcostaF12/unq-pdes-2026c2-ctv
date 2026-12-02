@@ -3,6 +3,7 @@
   "private": true,
   "description": "Atajos para levantar Compra tu Viaje y correr todas las pruebas.",
   "scripts": {
+    "infra:check": "node scripts/check-infra.mjs",
     "test": "node scripts/run-tests.mjs",
     "test:unit": "node scripts/run-tests.mjs unit",
     "test:acceptance": "node scripts/run-tests.mjs acceptance",

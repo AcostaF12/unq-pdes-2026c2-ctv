@@ -1,0 +1,51 @@
+groups:
+  - name: ctv-domain
+    interval: 15s
+    rules:
+      - alert: CtvAuditPersistenceFailure
+        expr: sum(increase(ctv_audit_persistence_failures_total[5m])) > 0
+        labels: { severity: critical, domain: ctv }
+        annotations:
+          summary: "Hay operaciones que no pudieron guardarse en auditoría"
+          description: "Revisar logs por requestId. La operación comercial pudo completarse aunque el diario tenga un hueco."
+      - alert: CtvSeatCompensationFailure
+        expr: sum(increase(ctv_seat_compensations_total{result="failed"}[5m])) > 0
+        labels: { severity: critical, domain: ctv }
+        annotations:
+          summary: "Falló un intento de devolver asientos"
+          description: "Investigar la traza de la compra y confirmar el estado del asiento; el contador no indica pendientes sin resolver."
+      - alert: CtvPurchaseTechnicalFailures
+        expr: (sum(increase(ctv_purchases_total{outcome=~"error|flights_unavailable"}[5m])) / sum(increase(ctv_purchases_total[5m])) > 0.10) and (sum(increase(ctv_purchases_total[5m])) >= 10)
+        for: 2m
+        labels: { severity: critical, domain: ctv }
+        annotations:
+          summary: "Más del 10% de intentos de compra tiene fallos técnicos"
+          description: "Al menos 10 intentos en 5 minutos. Revisar vuelos, circuit breaker y trazas; los rechazos de negocio se excluyen del numerador."
+      - alert: CtvCatalogEmptySearches
+        expr: (sum(increase(ctv_package_searches_total{result="empty"}[5m])) / sum(increase(ctv_package_searches_total[5m])) > 0.50) and (sum(increase(ctv_package_searches_total[5m])) >= 20)
+        for: 5m
+        labels: { severity: warning, domain: ctv }
+        annotations:
+          summary: "Más de la mitad de las búsquedas no encuentra ofertas"
+          description: "Al menos 20 búsquedas en 5 minutos. Revisar filtros, ofertas publicadas y agencias activas."
+      - alert: CtvBusinessSnapshotStale
+        expr: time() - min(ctv_business_snapshot_timestamp) > 60
+        for: 1m
+        labels: { severity: warning, domain: ctv }
+        annotations:
+          summary: "Los totales comerciales llevan más de un minuto sin actualizarse"
+          description: "Se conserva la última lectura exitosa; no interpretarla como un dato actual. Revisar la base y los fallos de actualización."
+      - alert: CtvBusinessSnapshotUnavailable
+        expr: min(ctv_business_snapshot_available) == 0
+        for: 1m
+        labels: { severity: warning, domain: ctv }
+        annotations:
+          summary: "Una instancia aún no obtuvo totales comerciales"
+          description: "Los indicadores sin dato no equivalen a cero ventas. Revisar conexión y migraciones de la base."
+      - alert: CtvDomainMetricsUnavailable
+        expr: up{job=~"backend|flights-service"} == 0
+        for: 1m
+        labels: { severity: critical, domain: ctv }
+        annotations:
+          summary: "Prometheus no puede leer las métricas de un servicio"
+          description: "Revisar el target, su readiness y /actuator/prometheus antes de interpretar los gráficos comerciales."

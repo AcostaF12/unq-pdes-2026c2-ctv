@@ -1,3 +1,11 @@
+# The deployment stores the tested commit in CTV_IMAGE_TAG in /opt/ctv/.env.
+x-app-security: &app-security
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,size=64m,mode=1777
+
 services:
   # Internal services stay reachable through the Compose networks, but the VM
   # does not publish their ports. `!reset` needs Docker Compose >= 2.24.
@@ -36,8 +44,9 @@ services:
       - --storage.tsdb.retention.size=64MB
 
   flights-service:
+    <<: *app-security
     build: !reset null
-    image: ghcr.io/acostaf12/ctv-flights-service:latest
+    image: ghcr.io/acostaf12/ctv-flights-service:${CTV_IMAGE_TAG:?CTV_IMAGE_TAG must identify the tested release commit}
     mem_limit: 512m
     environment:
       SPRING_PROFILES_ACTIVE: prod
@@ -48,8 +57,9 @@ services:
       JAVA_TOOL_OPTIONS: -Duser.timezone=America/Argentina/Buenos_Aires -Xms128m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:+ExitOnOutOfMemoryError
 
   backend:
+    <<: *app-security
     build: !reset null
-    image: ghcr.io/acostaf12/ctv-backend:latest
+    image: ghcr.io/acostaf12/ctv-backend:${CTV_IMAGE_TAG:?CTV_IMAGE_TAG must identify the tested release commit}
     mem_limit: 512m
     environment:
       SPRING_PROFILES_ACTIVE: prod
@@ -61,8 +71,9 @@ services:
       JAVA_TOOL_OPTIONS: -Duser.timezone=America/Argentina/Buenos_Aires -Xms128m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:+ExitOnOutOfMemoryError
 
   frontend:
+    <<: *app-security
     build: !reset null
-    image: ghcr.io/acostaf12/ctv-frontend:latest
+    image: ghcr.io/acostaf12/ctv-frontend:${CTV_IMAGE_TAG:?CTV_IMAGE_TAG must identify the tested release commit}
     mem_limit: 64m
 
   grafana:
