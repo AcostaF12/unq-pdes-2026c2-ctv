@@ -1,5 +1,6 @@
 package unq.pdes.backend.service
 
+import io.micrometer.core.instrument.Counter
 import io.micrometer.core.instrument.Gauge
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.MultiGauge
@@ -40,6 +41,8 @@ class DomainStatsService(
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
     private val transactions = TransactionTemplate(transactionManager).apply { isReadOnly = true }
+    private val refreshOk = Counter.builder("ctv.business.snapshot.refresh").tag("outcome", "success").register(meterRegistry)
+    private val refreshFailed = Counter.builder("ctv.business.snapshot.refresh").tag("outcome", "failure").register(meterRegistry)
     private val refreshing = AtomicBoolean(false)
     private val refresher: ExecutorService =
         Executors.newSingleThreadExecutor { runnable ->
@@ -83,6 +86,9 @@ class DomainStatsService(
         cached = Cached(totals ?: cached?.totals, System.nanoTime())
         if (totals != null) {
             publish(totals)
+            refreshOk.increment()
+        } else {
+            refreshFailed.increment()
         }
         return cached?.totals
     }
@@ -155,6 +161,16 @@ class DomainStatsService(
     ): List<MultiGauge.Row<Number>> = map { MultiGauge.Row.of(Tags.of(tag, it.name), value(it)) }
 
     private fun registerGauges(registry: MeterRegistry) {
+        Gauge.builder("ctv.business.snapshot.available", this) { if (it.current() == null) 0.0 else 1.0 }.register(registry)
+        Gauge
+            .builder("ctv.business.snapshot.timestamp", this) {
+                it
+                    .current()
+                    ?.capturedAt
+                    ?.toEpochMilli()
+                    ?.div(1000.0) ?: Double.NaN
+            }.description("Unix timestamp of the last successful business snapshot; failures never advance it")
+            .register(registry)
         val purchases = "ctv.business.purchases"
         val packages = "ctv.business.packages"
         val users = "ctv.business.users"

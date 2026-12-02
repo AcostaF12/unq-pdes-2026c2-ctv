@@ -58,7 +58,9 @@ class FlowAttempt internal constructor(
 
     fun failed(error: Throwable) = finish(failingStep?.outcomeOf(error) ?: FlowOutcome.ERROR)
 
-    internal fun elapsedMillis(): Long = (System.nanoTime() - startedAt) / NANOS_PER_MILLI
+    internal fun elapsedNanos(): Long = System.nanoTime() - startedAt
+
+    internal fun elapsedMillis(): Long = elapsedNanos() / NANOS_PER_MILLI
 
     internal fun stepMillis(): Map<String, Long> = steps.toMap()
 

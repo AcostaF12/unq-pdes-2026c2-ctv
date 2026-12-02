@@ -45,7 +45,10 @@ class DomainMetrics(
             .builder(PURCHASES_IN_FLIGHT, purchasesInFlight) { it.get().toDouble() }
             .description("Purchases being processed right now")
             .register(registry)
-        Flow.entries.forEach { flow -> flow.outcomes.forEach { outcomeCounter(flow, it) } }
+        Flow.entries.forEach { flow ->
+            flow.outcomes.forEach { outcomeCounter(flow, it) }
+            listOf("completed", "rejected", "failed").forEach { flowTimer(flow, it) }
+        }
         // Every series exists from the first scrape: a counter that shows up with its first
         // event already counted reads as no increase at all.
         listOf(true, false).forEach {
@@ -122,6 +125,13 @@ class DomainMetrics(
             moneyCounter(flow).increment(amount.toDouble())
         }
         val totalMillis = attempt.elapsedMillis()
+        val result =
+            when (outcome) {
+                FlowOutcome.COMPLETED -> "completed"
+                FlowOutcome.ERROR, FlowOutcome.FLIGHTS_UNAVAILABLE -> "failed"
+                else -> "rejected"
+            }
+        flowTimer(flow, result).record(Duration.ofNanos(attempt.elapsedNanos()))
         trail.add(
             OperationRecord(
                 at = Instant.now(),
@@ -151,6 +161,20 @@ class DomainMetrics(
             logger.info(line, *fields)
         }
     }
+
+    private fun flowTimer(
+        flow: Flow,
+        result: String,
+    ): Timer =
+        Timer
+            .builder("ctv.flow.duration")
+            .description("Whole domain flow duration, including compensation and waits")
+            .tags("flow", flow.label, "result", result)
+            .serviceLevelObjectives(
+                *longArrayOf(100, 250, 500, 1_000, 2_000, 3_000, 5_000, 10_000, 30_000)
+                    .map(Duration::ofMillis)
+                    .toTypedArray(),
+            ).register(registry)
 
     private fun reviewScores(): DistributionSummary =
         DistributionSummary

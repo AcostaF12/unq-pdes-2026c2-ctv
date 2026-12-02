@@ -70,6 +70,54 @@ class PurchaseServiceTest {
     }
 
     @Test
+    fun `a changed quoted price is rejected before selling any seat`() {
+        val buyer = factory.buyerNamed("buyer")
+        val offer = factory.packageNamed("Precio actualizado")
+        assertThrows(IllegalArgumentException::class.java) {
+            purchaseService.purchase(buyer.username, offer.id!!, java.math.BigDecimal("1400.00"))
+        }
+        Mockito.verify(flightsClient, Mockito.never()).sell(Mockito.anyLong(), Mockito.anyString())
+        assertEquals(0, purchaseRepository.count())
+    }
+
+    @Test
+    fun `price changes during seat reservation release both seats and do not charge the new price`() {
+        val buyer = factory.buyerNamed("buyer")
+        val offer = factory.packageNamed("Oferta")
+        Mockito.`when`(flightsClient.sell(2L, "Bruno Buyer")).thenAnswer {
+            offer.price = java.math.BigDecimal("2000.00")
+            travelPackageRepository.saveAndFlush(offer)
+            ExternalFlightSaleDto(11L, 2L, "Bruno Buyer")
+        }
+        val error =
+            assertThrows(IllegalArgumentException::class.java) {
+                purchaseService.purchase(buyer.username, offer.id!!, java.math.BigDecimal("1500.00"))
+            }
+        assertEquals("El precio del paquete cambió. Revisá el precio actualizado antes de confirmar.", error.message)
+        Mockito.verify(flightsClient).cancelSale(10L)
+        Mockito.verify(flightsClient).cancelSale(11L)
+        assertEquals(0, purchaseRepository.count())
+    }
+
+    @Test
+    fun `hotel changes during seat reservation release both seats and do not issue a different trip`() {
+        val buyer = factory.buyerNamed("buyer")
+        val offer = factory.packageNamed("Oferta")
+        val replacement = factory.packageNamed("Otra oferta", hotelName = "Hotel distinto").hotel
+        Mockito.`when`(flightsClient.sell(2L, "Bruno Buyer")).thenAnswer {
+            offer.hotel = replacement
+            travelPackageRepository.saveAndFlush(offer)
+            ExternalFlightSaleDto(11L, 2L, "Bruno Buyer")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            purchaseService.purchase(buyer.username, offer.id!!)
+        }
+        Mockito.verify(flightsClient).cancelSale(10L)
+        Mockito.verify(flightsClient).cancelSale(11L)
+        assertEquals(0, purchaseRepository.count())
+    }
+
+    @Test
     fun `01 - purchase should freeze price and agency and sell both flights`() {
         val buyer = factory.buyerNamed("buyer")
         val travelPackage = factory.packageNamed("París Romántico")

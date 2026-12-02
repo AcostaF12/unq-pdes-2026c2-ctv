@@ -45,6 +45,16 @@ class TravelPackageTest {
             .price(BigDecimal("1500.00"))
 
     @Test
+    fun `offer values fit the storage limits without rounding or truncating`() {
+        assertThrows(IllegalArgumentException::class.java) { validBuilder().name("x".repeat(161)) }
+        assertThrows(IllegalArgumentException::class.java) { validBuilder().price(BigDecimal("10000000000")) }
+        assertThrows(IllegalArgumentException::class.java) { validBuilder().price(BigDecimal("123.456")) }
+        assertEquals(BigDecimal("9999999999.99"), validBuilder().price(BigDecimal("9999999999.99")).build().price)
+        assertEquals(BigDecimal("19.990"), validBuilder().price(BigDecimal("19.990")).build().price)
+        assertEquals("Oferta", validBuilder().name("  Oferta  ").build().name)
+    }
+
+    @Test
     fun `01 - builder should create a valid package`() {
         val travelPackage = validBuilder().id(1L).build()
 

@@ -172,11 +172,23 @@ class DomainStatsServiceTest {
             .`when`(failing.purchaseTotals())
             .thenReturn(listOf(PurchaseStatusTotal(PurchaseStatus.ACTIVE, 3, BigDecimal("300.00"))))
             .thenThrow(IllegalStateException("database is down"))
-        val service = DomainStatsService(failing, transactionManager, SimpleMeterRegistry(), Duration.ofHours(1))
+        val registry = SimpleMeterRegistry()
+        val service = DomainStatsService(failing, transactionManager, registry, Duration.ofHours(1))
         try {
             assertEquals(3, service.current()!!.activePurchases)
 
+            val beforeFailure = registry.get("ctv.business.snapshot.timestamp").gauge().value()
             val afterFailure = service.refresh()
+            assertEquals(beforeFailure, registry.get("ctv.business.snapshot.timestamp").gauge().value())
+            assertEquals(1.0, registry.get("ctv.business.snapshot.available").gauge().value())
+            assertEquals(
+                1.0,
+                registry
+                    .get("ctv.business.snapshot.refresh")
+                    .tag("outcome", "failure")
+                    .counter()
+                    .count(),
+            )
 
             assertEquals(3, afterFailure!!.activePurchases)
             assertEquals(3, service.current()!!.activePurchases)
@@ -195,6 +207,14 @@ class DomainStatsServiceTest {
         try {
             assertNull(service.current())
             assertNull(service.current())
+            assertEquals(0.0, registry.get("ctv.business.snapshot.available").gauge().value())
+            assertTrue(
+                registry
+                    .get("ctv.business.snapshot.timestamp")
+                    .gauge()
+                    .value()
+                    .isNaN(),
+            )
             assertTrue(
                 registry
                     .get("ctv.business.revenue")

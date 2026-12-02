@@ -60,6 +60,11 @@ class PrometheusMetricsTest {
         assertContains(body, "ctv_seat_compensations_total{result=\"failed\"}")
         assertContains(body, "executor_active_threads{name=\"flight-calls\"}")
         assertContains(body, "executor_queued_tasks{name=\"flight-calls\"}")
+        assertContains(body, "ctv_flow_duration_seconds_bucket{flow=\"purchase\",result=\"completed\",le=\"3.0\"}")
+        assertContains(body, "ctv_audit_events_total{outcome=\"ERROR\",resource=\"packages\"}")
+        assertContains(body, "ctv_audit_persistence_failures_total")
+        assertContains(body, "ctv_business_snapshot_timestamp")
+        assertContains(body, "ctv_business_snapshot_available")
         // Totals read from the database.
         assertContains(body, "ctv_business_purchases{status=\"active\"}")
         assertContains(body, "ctv_business_revenue ")

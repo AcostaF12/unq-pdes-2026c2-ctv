@@ -74,7 +74,7 @@ class PackageLifecycleTest {
         ExternalFlightDto(
             id,
             "Demo",
-            LocalDate.now().plusDays(30),
+            LocalDate.now().plusDays(if (id == 1L) 30 else 37),
             LocalTime.NOON,
             if (id == 1L) "BUE" else "PAR",
             if (id == 1L) "PAR" else "BUE",

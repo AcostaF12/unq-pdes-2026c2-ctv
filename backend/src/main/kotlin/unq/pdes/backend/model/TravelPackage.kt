@@ -109,7 +109,9 @@ class TravelPackage private constructor(
         fun name(name: String) =
             apply {
                 require(name.isNotBlank()) { "The package must have a name." }
-                this.name = name
+                val normalized = name.trim()
+                require(normalized.length <= 160) { "El nombre del paquete no puede superar los 160 caracteres." }
+                this.name = normalized
             }
 
         fun outboundFlightId(outboundFlightId: Long) =
@@ -125,6 +127,8 @@ class TravelPackage private constructor(
         fun price(price: BigDecimal) =
             apply {
                 require(price.signum() > 0) { "The package price must be greater than zero." }
+                require(price <= BigDecimal("9999999999.99")) { "El precio no puede superar USD 9999999999.99." }
+                require(price.stripTrailingZeros().scale() <= 2) { "El precio debe tener como máximo dos decimales." }
                 this.price = price
             }
 

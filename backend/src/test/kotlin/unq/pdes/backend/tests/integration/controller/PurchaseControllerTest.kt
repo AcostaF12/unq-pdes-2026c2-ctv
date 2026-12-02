@@ -70,6 +70,30 @@ class PurchaseControllerTest {
 
     @Test
     @WithMockUser(username = "buyer", roles = ["BUYER"])
+    fun `quoted price is validated through the HTTP purchase endpoint`() {
+        factory.buyerNamed("buyer")
+        val offer = factory.packageNamed("Precio confirmado")
+        mvc
+            .perform(
+                post("/purchases")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"packageId":${offer.id},"expectedPrice":1400.00}"""),
+            ).andExpect(status().isBadRequest)
+            .andExpect(
+                jsonPath("$.errorData.description").value("El precio del paquete cambió. Revisá el precio actualizado antes de confirmar."),
+            )
+        Mockito.verify(flightsClient, Mockito.never()).sell(Mockito.anyLong(), Mockito.anyString())
+        mvc
+            .perform(
+                post("/purchases")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"packageId":${offer.id},"expectedPrice":1500.00}"""),
+            ).andExpect(status().isCreated)
+            .andExpect(jsonPath("$.purchasePrice").value(1500.00))
+    }
+
+    @Test
+    @WithMockUser(username = "buyer", roles = ["BUYER"])
     fun `01 - POST purchases should create a purchase`() {
         factory.buyerNamed("buyer")
         val travelPackage = factory.packageNamed("París Romántico")

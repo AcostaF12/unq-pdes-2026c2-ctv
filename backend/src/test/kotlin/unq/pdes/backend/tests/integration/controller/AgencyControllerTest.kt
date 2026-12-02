@@ -73,9 +73,12 @@ class AgencyControllerTest {
 
     @Test
     @WithAnonymousUser
-    fun `03 - GET agencies without authentication should be rejected`() {
+    fun `03 - GET agencies without authentication should return the agencies`() {
+        factory.agencyNamed("Despegar")
+
         mvc
             .perform(get("/agencies"))
-            .andExpect(status().isForbidden)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.length()").value(1))
     }
 }

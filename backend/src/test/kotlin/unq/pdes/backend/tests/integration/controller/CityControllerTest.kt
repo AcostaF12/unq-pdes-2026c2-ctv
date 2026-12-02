@@ -57,9 +57,12 @@ class CityControllerTest {
     }
 
     @Test
-    fun `02 - GET cities without authentication should be rejected`() {
+    fun `02 - GET cities without authentication should return the cities`() {
+        factory.cityWith("BUE", "Buenos Aires")
+
         mvc
             .perform(get("/cities"))
-            .andExpect(status().isForbidden)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.length()").value(1))
     }
 }

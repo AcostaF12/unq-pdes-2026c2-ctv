@@ -194,11 +194,12 @@ class PurchaseService(
     fun purchase(
         username: String,
         packageId: Long,
+        expectedPrice: BigDecimal? = null,
     ): Purchase {
         val attempt = metrics.begin(Flow.PURCHASE)
         attempt.about(packageId)
         try {
-            val purchase = purchase(attempt, username, packageId)
+            val purchase = purchase(attempt, username, packageId, expectedPrice)
             attempt.about(packageId, purchaseId = purchase.id, amount = purchase.purchasePrice)
             attempt.completed()
             return purchase
@@ -212,6 +213,7 @@ class PurchaseService(
         attempt: FlowAttempt,
         username: String,
         packageId: Long,
+        expectedPrice: BigDecimal?,
     ): Purchase {
         val (buyer, preview) =
             attempt.step(FlowStep.PURCHASE_READ) {
@@ -223,8 +225,14 @@ class PurchaseService(
                 attempt.about(packageId, packageName = preview.name)
                 require(preview.agency.active) { "This agency is inactive. The package is not available for purchase." }
                 require(preview.active) { "Este paquete está archivado y no admite nuevas compras." }
+                require(expectedPrice == null || expectedPrice.compareTo(preview.price) == 0) {
+                    "El precio del paquete cambió. Revisá el precio actualizado antes de confirmar."
+                }
                 buyer to preview
             }
+        val offerPrice = preview.price
+        val offerHotelId = preview.hotel.id
+        val offerAgencyId = preview.agency.id
         val outboundFlightId = preview.outboundFlightId
         val returnFlightId = preview.returnFlightId
         val passengerName = "${buyer.firstName} ${buyer.lastName}"
@@ -240,6 +248,12 @@ class PurchaseService(
                     require(travelPackage.active) { "Este paquete está archivado y no admite nuevas compras." }
                     require(travelPackage.outboundFlightId == outboundFlightId && travelPackage.returnFlightId == returnFlightId) {
                         "El paquete cambió de vuelos durante la compra."
+                    }
+                    require(travelPackage.price.compareTo(offerPrice) == 0) {
+                        "El precio del paquete cambió. Revisá el precio actualizado antes de confirmar."
+                    }
+                    require(travelPackage.hotel.id == offerHotelId && travelPackage.agency.id == offerAgencyId) {
+                        "La oferta cambió durante la compra. Revisá el hotel y la agencia antes de confirmar."
                     }
                     val currentBuyer = if (entityManager.contains(buyer)) buyer else userService.findByUsername(username)
                     purchaseRepository.save(

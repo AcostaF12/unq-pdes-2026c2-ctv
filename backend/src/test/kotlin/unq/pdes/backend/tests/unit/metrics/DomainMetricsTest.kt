@@ -29,6 +29,28 @@ class DomainMetricsTest {
     private val metrics = DomainMetrics(registry, trail)
 
     @Test
+    fun `whole flow latency counts completion rejection and technical failure exactly once`() {
+        val completed = metrics.begin(Flow.PURCHASE)
+        completed.completed()
+        completed.completed()
+        failAt(FlowStep.PURCHASE_SEATS, IllegalArgumentException("no seats"))
+        failAt(FlowStep.PURCHASE_SEATS, FlightsServiceUnavailableException("offline"))
+        for (result in listOf("completed", "rejected", "failed")) {
+            val timer = registry.get("ctv.flow.duration").tags("flow", "purchase", "result", result).timer()
+            assertEquals(1L, timer.count())
+            assertTrue(timer.totalTime(java.util.concurrent.TimeUnit.NANOSECONDS) > 0)
+        }
+        assertEquals(
+            0L,
+            registry
+                .get("ctv.flow.duration")
+                .tags("flow", "cancellation", "result", "completed")
+                .timer()
+                .count(),
+        )
+    }
+
+    @Test
     fun `01 - every outcome and step exists before the first purchase`() {
         assertEquals(0.0, purchases("completed"))
         assertEquals(0.0, purchases("no_seats"))

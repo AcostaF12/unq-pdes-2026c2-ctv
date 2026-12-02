@@ -161,7 +161,7 @@ class PurchaseController(
         @AuthenticationPrincipal principal: UserDetails,
         @Valid @RequestBody request: PurchaseRequestDto,
     ): ResponseEntity<PurchaseDto> {
-        val purchase = purchaseService.purchase(principal.username, request.packageId)
+        val purchase = purchaseService.purchase(principal.username, request.packageId, request.expectedPrice)
         return ResponseEntity.status(HttpStatus.CREATED).body(PurchaseDto.fromModel(purchase))
     }
 
