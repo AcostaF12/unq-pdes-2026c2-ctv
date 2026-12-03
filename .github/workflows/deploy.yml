@@ -1,6 +1,10 @@
 name: Deploy Demo (Azure VM)
 
+# A push to main runs every check and publishes the images of the tested commit. It only updates the
+# VM when it is already running: starting it stays manual (workflow_dispatch) to protect the Azure credit.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       action:
@@ -25,13 +29,13 @@ concurrency:
 
 jobs:
   workflow-validation:
-    if: inputs.action == 'deploy'
+    if: inputs.action != 'stop'
     uses: ./.github/workflows/workflow-validation.yml
 
   # Reusable workflows declare a publish job, so callers must allow its permissions.
   # checks-only skips that job; their build jobs use read-only tokens.
   backend:
-    if: inputs.action == 'deploy'
+    if: inputs.action != 'stop'
     uses: ./.github/workflows/backend.yml
     permissions:
       contents: read
@@ -42,7 +46,7 @@ jobs:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   flights-service:
-    if: inputs.action == 'deploy'
+    if: inputs.action != 'stop'
     uses: ./.github/workflows/flights-service.yml
     permissions:
       contents: read
@@ -53,7 +57,7 @@ jobs:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   frontend:
-    if: inputs.action == 'deploy'
+    if: inputs.action != 'stop'
     uses: ./.github/workflows/frontend.yml
     permissions:
       contents: read
@@ -62,11 +66,11 @@ jobs:
       checks-only: true
 
   tests:
-    if: inputs.action == 'deploy'
+    if: inputs.action != 'stop'
     uses: ./.github/workflows/e2e.yml
 
   preflight:
-    if: inputs.action == 'deploy'
+    if: inputs.action != 'stop'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -135,7 +139,7 @@ jobs:
 
   deploy:
     needs: [tests, publish]
-    if: inputs.action == 'deploy'
+    if: inputs.action != 'stop'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -144,10 +148,25 @@ jobs:
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
 
+      - name: Check whether to update the VM
+        id: vm
+        run: |
+          state=$(az vm get-instance-view --resource-group "$RESOURCE_GROUP" --name "$VM_NAME" \
+            --query "instanceView.statuses[?starts_with(code, 'PowerState/')].code | [0]" -o tsv)
+          echo "VM power state: $state"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$state" != PowerState/running ]; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::The VM is not running ($state). The images of ${GITHUB_SHA} are published; run Deploy Demo manually to start the VM with them."
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Start VM
+        if: steps.vm.outputs.deploy == 'true'
         run: az vm start --resource-group "$RESOURCE_GROUP" --name "$VM_NAME"
 
       - name: Wait for SSH
+        if: steps.vm.outputs.deploy == 'true'
         run: |
           for i in $(seq 1 30); do
             if nc -z -w5 "${{ secrets.VM_HOST }}" 22; then
@@ -164,6 +183,7 @@ jobs:
       # (never inside the script text) and are stored in /opt/ctv/.env with mode 600.
       # The frontend (:8090) calls the API (:8080) cross-origin, so the backend must allow its origin.
       - name: Deploy via SSH
+        if: steps.vm.outputs.deploy == 'true'
         uses: appleboy/ssh-action@v1
         env:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
@@ -230,6 +250,7 @@ jobs:
             fi
 
       - name: Health check
+        if: steps.vm.outputs.deploy == 'true'
         env:
           VM_HOST: ${{ secrets.VM_HOST }}
         run: |
