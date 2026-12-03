@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import unq.pdes.backend.external.flights.ExternalFlightDto
 import unq.pdes.backend.external.flights.FlightsClient
 import unq.pdes.backend.model.Agency
 import unq.pdes.backend.model.City
@@ -24,6 +25,7 @@ import unq.pdes.backend.search.TravelPackageSearchPageable
 import unq.pdes.backend.search.TravelPackageSearchSpecification
 import java.math.BigDecimal
 import java.time.Duration
+import java.time.LocalDateTime
 
 @Service
 class TravelPackageService(
@@ -86,10 +88,10 @@ class TravelPackageService(
         val existing = findForUpdate(id)
         requireCanModify(manager, existing)
         if (active) {
+            require(existing.agency.active) { "No se puede publicar una oferta de una agencia inactiva." }
             val outbound = flightsClient.findById(existing.outboundFlightId)
             val inbound = flightsClient.findById(existing.returnFlightId)
-            require(!outbound.flightDate.isBefore(java.time.LocalDate.now())) { "No se puede publicar un paquete con vuelos vencidos." }
-            require(outbound.availability > 0 && inbound.availability > 0) { "Los vuelos deben tener lugares disponibles." }
+            validateItinerary(existing.hotel, outbound, inbound, requireAvailable = true)
         }
         existing.active = active
         return travelPackageRepository.save(existing)
@@ -106,20 +108,19 @@ class TravelPackageService(
         agencyId: Long? = null,
     ): TravelPackage {
         val agency = resolveAgency(requireManager(username), agencyId)
-        requireUniqueName(agency.id!!, name, null)
+        require(agency.active) { "No se puede crear una oferta para una agencia inactiva." }
+        val draft = TravelPackage.Builder().name(name).price(price)
+        requireUniqueName(agency.id!!, draft.name!!, null)
         val hotel = hotelService.findById(hotelId)
         val (origin, destination) = resolveCities(hotel, outboundFlightId, returnFlightId)
         val travelPackage =
-            TravelPackage
-                .Builder()
+            draft
                 .agency(agency)
                 .hotel(hotel)
                 .origin(origin)
                 .destination(destination)
-                .name(name)
                 .outboundFlightId(outboundFlightId)
                 .returnFlightId(returnFlightId)
-                .price(price)
                 .build()
         return travelPackageRepository.save(travelPackage)
     }
@@ -142,22 +143,28 @@ class TravelPackageService(
         require(agency.id == existing.agency.id || !purchaseRepository.existsByTravelPackageId(id)) {
             "Cannot move a package that already has purchases to another agency."
         }
-        requireUniqueName(agency.id!!, name, id)
+        require(agency.id == existing.agency.id || agency.active) { "No se puede asignar una oferta a una agencia inactiva." }
+        val draft = TravelPackage.Builder().name(name).price(price)
+        requireUniqueName(agency.id!!, draft.name!!, id)
         val hotel = hotelService.findById(hotelId)
-        val (origin, destination) = resolveCities(hotel, outboundFlightId, returnFlightId)
+        val sameFlights = existing.outboundFlightId == outboundFlightId && existing.returnFlightId == returnFlightId
+        val (origin, destination) =
+            if (sameFlights) {
+                require(hotel.city.code == existing.destination.code) { "The hotel must be located in the destination city." }
+                existing.origin to existing.destination
+            } else {
+                resolveCities(hotel, outboundFlightId, returnFlightId, requireAvailable = existing.active)
+            }
         val travelPackage =
-            TravelPackage
-                .Builder()
+            draft
                 .id(id)
                 .active(existing.active)
                 .agency(agency)
                 .hotel(hotel)
                 .origin(origin)
                 .destination(destination)
-                .name(name)
                 .outboundFlightId(outboundFlightId)
                 .returnFlightId(returnFlightId)
-                .price(price)
                 .build()
         return travelPackageRepository.save(travelPackage)
     }
@@ -185,9 +192,20 @@ class TravelPackageService(
         hotel: Hotel,
         outboundFlightId: Long,
         returnFlightId: Long,
+        requireAvailable: Boolean = true,
     ): Pair<City, City> {
         val outbound = flightsClient.findById(outboundFlightId)
         val returnFlight = flightsClient.findById(returnFlightId)
+        validateItinerary(hotel, outbound, returnFlight, requireAvailable)
+        return cityService.findByCode(outbound.origin) to cityService.findByCode(outbound.destination)
+    }
+
+    private fun validateItinerary(
+        hotel: Hotel,
+        outbound: ExternalFlightDto,
+        returnFlight: ExternalFlightDto,
+        requireAvailable: Boolean,
+    ) {
         require(returnFlight.origin == outbound.destination) {
             "The return flight origin must match the outbound destination."
         }
@@ -197,8 +215,14 @@ class TravelPackageService(
         require(hotel.city.code == outbound.destination) {
             "The hotel must be located in the destination city."
         }
-        return cityService.findByCode(outbound.origin) to
-            cityService.findByCode(outbound.destination)
+        val departure = outbound.flightDate.atTime(outbound.departureTime)
+        require(returnFlight.flightDate.atTime(returnFlight.departureTime).isAfter(departure)) {
+            "La vuelta debe salir después de la ida."
+        }
+        if (requireAvailable) {
+            require(departure.isAfter(LocalDateTime.now())) { "No se puede publicar un paquete con vuelos vencidos." }
+            require(outbound.availability > 0 && returnFlight.availability > 0) { "Los vuelos deben tener lugares disponibles." }
+        }
     }
 
     private fun requireUniqueName(

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { AuthLayout } from '../../components/AuthLayout/AuthLayout'
 import { BrandMark } from '../../components/BrandMark/BrandMark'
@@ -10,15 +10,18 @@ import { Input } from '../../components/Input/Input'
 import { PasswordToggle } from '../../components/PasswordToggle/PasswordToggle'
 import { login } from '../../api/auth'
 import { useAuth } from '../../auth/AuthContext'
+import { resolveReturnPath } from '../../auth/returnPath'
 import { HOME_PATH } from '../../router/paths'
 import { loginSchema, type LoginFormValues } from './login.schema'
 import './Login.css'
 
 export function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { setSession } = useAuth()
   const [showPassword, setShowPassword] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
+  const destination = resolveReturnPath(location.state)
 
   const {
     register,
@@ -33,7 +36,7 @@ export function Login() {
     try {
       const auth = await login(values)
       setSession(auth)
-      navigate(HOME_PATH)
+      navigate(destination, destination === HOME_PATH ? undefined : { replace: true })
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 401) {
         setServerError('Usuario o contraseña incorrectos.')
@@ -83,7 +86,12 @@ export function Login() {
         </form>
 
         <p className="login-card__footer">
-          ¿No tenés cuenta? <Link to="/register">Registrate</Link>
+          ¿No tenés cuenta? <Link to="/register" state={location.state} viewTransition>Registrate</Link>
+        </p>
+        <p className="login-card__explore">
+          <Link to={HOME_PATH} viewTransition>
+            ← Explorar catálogo sin ingresar
+          </Link>
         </p>
       </div>
     </AuthLayout>

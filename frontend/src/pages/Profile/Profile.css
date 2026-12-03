@@ -1,5 +1,5 @@
 .account-page {
-  width: min(520px, 100%);
+  width: min(540px, 100%);
   margin-inline: auto;
 }
 
@@ -8,7 +8,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) 0 0;
+  padding: var(--space-2) 0 var(--space-1);
   text-align: center;
   background: transparent;
   border: 0;
@@ -17,7 +17,7 @@
 
 .account-hero .page__title {
   font-size: 32px;
-  font-weight: 400;
+  font-weight: 700;
   letter-spacing: -0.03em;
   text-transform: none;
 }
@@ -33,9 +33,9 @@
 .account-hero__eyebrow {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--color-muted);
+  color: var(--color-brand);
 }
 
 .account-hero__meta,
@@ -47,7 +47,7 @@
 .account-hero__bar {
   width: 120px;
   height: 2px;
-  margin-top: var(--space-3);
+  margin-top: var(--space-2);
   overflow: hidden;
   background: var(--color-line);
   border: 0;
@@ -57,29 +57,29 @@
 .account-hero__bar span {
   display: block;
   height: 100%;
-  background: var(--color-ink);
+  background: var(--color-brand);
 }
 
 .account-search .field__label {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .account-search .field__input {
-  padding: 14px 18px;
+  padding: 13px 18px;
   background: var(--color-surface);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-sm);
 }
 
 .account-search .field__input:focus {
-  box-shadow: 0 0 0 4px rgb(31 94 255 / 0.12);
+  box-shadow: 0 0 0 3px rgb(152 112 53 / 0.16);
 }
 
 .account-empty {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--color-muted);
   text-align: center;
 }
@@ -91,21 +91,21 @@
   padding: var(--space-5);
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  border-radius: 20px;
-  box-shadow: none;
+  border-radius: 22px;
+  box-shadow: var(--shadow-sm);
   scroll-margin-top: 96px;
 }
 
 .account-card h2 {
   font-size: 20px;
-  font-weight: 400;
+  font-weight: 700;
   letter-spacing: -0.02em;
   text-transform: none;
 }
 
 .account-card__hint {
   margin: 0;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--color-muted);
 }
 
@@ -128,19 +128,20 @@
 .account-card__error,
 .account-card__status {
   margin: 0;
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
 .account-card__error {
-  padding: var(--space-2);
+  padding: 10px 12px;
   color: var(--color-error);
   background: var(--color-error-bg);
-  border: var(--border-width) solid var(--color-error);
-  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--color-error) 28%, transparent);
+  border-radius: 10px;
 }
 
 .account-card__status {
-  color: var(--color-ink);
+  color: var(--color-success);
+  font-weight: 600;
 }
 
 .account-check {
@@ -148,16 +149,20 @@
   align-items: center;
   gap: var(--space-2);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 14.5px;
 }
 
 .account-check input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--color-primary);
+  width: 17px;
+  height: 17px;
+  accent-color: var(--color-ink);
 }
 
 @media (max-width: 640px) {
+  .account-card {
+    padding: var(--space-4);
+  }
+
   .account-card__row {
     flex-direction: column;
   }

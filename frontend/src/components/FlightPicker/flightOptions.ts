@@ -1,7 +1,11 @@
 import type { Flight } from '../../api/packages'
 
+function departureKey(flight: Flight): string {
+  return `${flight.flightDate}T${`${flight.departureTime}:00`.slice(0, 8)}`
+}
+
 function byDeparture(a: Flight, b: Flight): number {
-  return `${a.flightDate} ${a.departureTime}`.localeCompare(`${b.flightDate} ${b.departureTime}`)
+  return departureKey(a).localeCompare(departureKey(b))
 }
 
 export function outboundOptions(flights: Flight[], destinationCode: string | null): Flight[] {
@@ -16,7 +20,8 @@ export function returnOptions(flights: Flight[], outbound: Flight | undefined): 
     return []
   }
   return flights
-    .filter((flight) => flight.origin === outbound.destination && flight.destination === outbound.origin)
+    .filter((flight) => flight.origin === outbound.destination && flight.destination === outbound.origin
+      && departureKey(flight) > departureKey(outbound))
     .sort(byDeparture)
 }
 

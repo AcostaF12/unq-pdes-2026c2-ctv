@@ -4,12 +4,13 @@
   gap: var(--space-2);
   width: 100%;
   background: var(--color-error-bg);
-  border: var(--border-width) solid var(--color-error);
+  border: 1px solid color-mix(in srgb, var(--color-error) 28%, transparent);
   padding: var(--space-3);
-  border-radius: var(--radius);
+  border-radius: 14px;
 }
 
 .cancel-purchase__error {
   color: var(--color-error);
   font-weight: 700;
+  font-size: 13.5px;
 }

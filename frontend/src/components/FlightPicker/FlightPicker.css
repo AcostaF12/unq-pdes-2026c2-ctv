@@ -6,13 +6,13 @@
 
 .flight-picker__error {
   grid-column: 1 / -1;
-  font-family: var(--font-mono);
-  font-size: 13px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
   color: var(--color-error);
   background: var(--color-error-bg);
-  border: var(--border-width) solid var(--color-error);
-  padding: var(--space-2);
-  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--color-error) 28%, transparent);
+  padding: 10px 14px;
+  border-radius: 12px;
 }
 
 .flight-picker__filters {
@@ -21,10 +21,93 @@
   gap: var(--space-3);
 }
 
+.flight-picker__hint,
+.flight-picker__placeholder,
+.flight-picker__group-title,
+.flight-picker__day-label {
+  margin: 0;
+}
+
 .flight-picker__hint {
   grid-column: 1 / -1;
-  margin: 0;
   font-size: 14px;
+  color: var(--color-muted);
+}
+
+.flight-picker__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.flight-picker__group-title,
+.flight-picker__day-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.flight-picker__placeholder {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.flight-picker__day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.choice-card {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  padding: 14px 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.choice-card:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--color-brand) 38%, var(--color-line));
+}
+
+.choice-card:has(input:checked),
+.choice-card--selected {
+  border-color: var(--color-ink);
+  background: var(--color-secondary);
+  box-shadow: inset 3px 0 0 var(--color-brand);
+}
+
+.choice-card input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice-card__title {
+  font-weight: 700;
+}
+
+.choice-card__meta {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.choice-card:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .flight-picker .field {
@@ -40,3 +123,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.choice-card:has(input:disabled) { opacity: .55; cursor: not-allowed; background: var(--color-bg); }
+.choice-card input:disabled { cursor: not-allowed; }
+.choice-card:has(input:disabled):hover { transform: none; }

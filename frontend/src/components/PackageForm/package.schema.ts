@@ -3,7 +3,7 @@ import type { TravelPackagePayload } from '../../api/packages'
 
 export function buildPackageSchema(requireAgency: boolean) {
   return z.object({
-    name: z.string().trim().min(1, 'Ingresá el nombre'),
+    name: z.string().trim().min(1, 'Ingresá el nombre').max(160, 'El nombre no puede superar los 160 caracteres.'),
     agencyId: requireAgency ? z.string().min(1, 'Elegí una agencia') : z.string(),
     hotelId: z.string().min(1, 'Elegí un hotel'),
     outboundFlightId: z.string().min(1, 'Elegí el vuelo de ida'),
@@ -12,7 +12,9 @@ export function buildPackageSchema(requireAgency: boolean) {
       .string()
       .trim()
       .min(1, 'Ingresá el precio')
-      .refine((value) => Number(value) > 0, 'El precio debe ser mayor a 0'),
+      .refine((value) => Number.isFinite(Number(value)) && Number(value) > 0, 'El precio debe ser mayor a 0')
+      .refine((value) => !value || Number(value) <= 9999999999.99, 'El precio no puede superar USD 9999999999.99.')
+      .refine((value) => !value || /^\d+(?:\.\d{1,2})?$/.test(value), 'Usá un precio con hasta dos decimales.'),
   })
 }
 

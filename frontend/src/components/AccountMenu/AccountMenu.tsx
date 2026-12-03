@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PROFILE_PATH } from '../../router/paths'
 import { Button } from '../Button/Button'
+import { ChevronDownIcon, KeyIcon, LogOutIcon, SlidersIcon, UserIcon } from '../Icons/Icons'
 import { UserAvatar } from '../UserAvatar/UserAvatar'
 import './AccountMenu.css'
 
@@ -59,7 +60,7 @@ export function AccountMenu({ firstName, lastName, username, onLogout }: Account
           <span className="account-menu__name">{fullName}</span>
           <span className="account-menu__hint">@{username}</span>
         </span>
-        <span className="account-menu__caret" aria-hidden="true" />
+        <ChevronDownIcon size={14} className="account-menu__caret" />
       </button>
       {open ? (
         <div className="account-menu__panel" id={menuId} role="menu" aria-label="Cuenta">
@@ -76,7 +77,8 @@ export function AccountMenu({ firstName, lastName, username, onLogout }: Account
             to={PROFILE_PATH}
             onClick={() => setOpen(false)}
           >
-            Mi cuenta
+            <UserIcon size={15} />
+            <span>Mi cuenta</span>
           </Link>
           <Link
             className="account-menu__item"
@@ -84,7 +86,8 @@ export function AccountMenu({ firstName, lastName, username, onLogout }: Account
             to={`${PROFILE_PATH}#preferencias`}
             onClick={() => setOpen(false)}
           >
-            Preferencias
+            <SlidersIcon size={15} />
+            <span>Preferencias</span>
           </Link>
           <Link
             className="account-menu__item"
@@ -92,7 +95,8 @@ export function AccountMenu({ firstName, lastName, username, onLogout }: Account
             to={`${PROFILE_PATH}#password`}
             onClick={() => setOpen(false)}
           >
-            Contraseña
+            <KeyIcon size={15} />
+            <span>Contraseña</span>
           </Link>
           <Button
             type="button"
@@ -101,7 +105,8 @@ export function AccountMenu({ firstName, lastName, username, onLogout }: Account
             role="menuitem"
             onClick={onLogout}
           >
-            Salir
+            <LogOutIcon size={15} />
+            <span>Salir</span>
           </Button>
         </div>
       ) : null}

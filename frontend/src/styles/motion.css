@@ -1,9 +1,10 @@
 :root {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --dur-fast: 140ms;
-  --dur-base: 240ms;
-  --dur-slow: 480ms;
+  --ease-silk: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --dur-fast: 160ms;
+  --dur-base: 280ms;
+  --dur-slow: 520ms;
 }
 
 @keyframes fade-in {
@@ -18,22 +19,42 @@
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
-    transform: none;
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes pop-in {
   0% {
     opacity: 0;
-    transform: scale(0.88) translateY(10px);
+    transform: scale(0.95) translate3d(0, 6px, 0);
   }
   100% {
     opacity: 1;
-    transform: none;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dialog-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bar-scale-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 
@@ -42,10 +63,10 @@
     transform: scale(1);
   }
   35% {
-    transform: scale(1.45) rotate(-8deg);
+    transform: scale(1.35);
   }
   70% {
-    transform: scale(0.92) rotate(4deg);
+    transform: scale(0.94);
   }
   100% {
     transform: scale(1);
@@ -55,20 +76,97 @@
 @keyframes card-out {
   to {
     opacity: 0;
-    transform: scale(0.9) translateY(8px);
+    transform: scale(0.95) translate3d(0, 6px, 0);
   }
 }
 
-/* Staggered entrance for lists: set --i on each item. */
-.reveal {
-  /* `backwards` (not `both`) so the final keyframe does not pin transform and block hover effects. */
-  animation: fade-up var(--dur-slow) var(--ease-out) backwards;
-  animation-delay: calc(min(var(--i, 0), 12) * 55ms);
+@keyframes ken-burns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-0.6%, -0.4%, 0);
+  }
 }
 
-/* Route change: the page body slides in once per pathname. */
+/* Staggered entrance for lists and cards: set --i on each item. */
+.reveal {
+  animation: fade-up var(--dur-slow) var(--ease-silk) backwards;
+  animation-delay: calc(min(var(--i, 0), 10) * 45ms);
+}
+
+.reveal-scale {
+  animation: pop-in 360ms var(--ease-spring) backwards;
+  animation-delay: calc(min(var(--i, 0), 10) * 45ms);
+}
+
+/* Route change: silky compositor entrance per pathname. */
 .page-transition {
-  animation: fade-up 360ms var(--ease-out) backwards;
+  animation: page-settle 320ms var(--ease-silk) backwards;
+}
+
+@keyframes page-settle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Native View Transitions API: keep shell anchored while content & shared photos morph smoothly. */
+::view-transition-group(app-header),
+::view-transition-group(app-footer) {
+  animation: none;
+}
+
+::view-transition-old(app-header),
+::view-transition-old(app-footer) {
+  display: none;
+}
+
+::view-transition-new(app-header),
+::view-transition-new(app-footer) {
+  animation: none;
+}
+
+::view-transition-old(page-content) {
+  animation: page-content-out 180ms var(--ease-out) both;
+}
+
+::view-transition-new(page-content) {
+  animation: page-content-in 260ms var(--ease-silk) both;
+}
+
+@keyframes page-content-out {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes page-content-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-silk);
+}
+
+::view-transition-group(*) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease-silk);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -80,5 +178,13 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-old(page-content),
+  ::view-transition-new(page-content),
+  ::view-transition-group(*) {
+    animation-duration: 0.001ms !important;
   }
 }

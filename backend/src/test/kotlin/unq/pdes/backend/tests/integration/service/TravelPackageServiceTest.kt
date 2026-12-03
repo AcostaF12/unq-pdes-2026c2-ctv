@@ -639,6 +639,94 @@ class TravelPackageServiceTest {
         assertThrows(AccessDeniedException::class.java) { travelPackageService.deleteById("buyer", travelPackage.id!!) }
     }
 
+    @Test
+    fun `creating rejects sold out flights and an already departed flight without persisting an offer`() {
+        factory.cityWith("BUE", "Buenos Aires")
+        val hotel = factory.hotelIn(factory.cityWith("PAR", "Paris"))
+        factory.agencyUserNamed("agency")
+        val departed =
+            java.time.LocalDateTime
+                .now()
+                .minusMinutes(1)
+        val invalidFlights =
+            listOf(
+                flight(1L, "BUE", "PAR").copy(availability = 0),
+                flight(1L, "BUE", "PAR").copy(flightDate = departed.toLocalDate(), departureTime = departed.toLocalTime()),
+            )
+        for (outbound in invalidFlights) {
+            Mockito.`when`(flightsClient.findById(1L)).thenReturn(outbound)
+            assertThrows(IllegalArgumentException::class.java) {
+                travelPackageService.create("agency", "Oferta inválida", hotel.id!!, 1L, 2L, BigDecimal("1500.00"))
+            }
+        }
+        assertEquals(0, travelPackageService.findMine("agency").size)
+    }
+
+    @Test
+    fun `creating rejects a return departing before or at the outbound departure`() {
+        factory.cityWith("BUE", "Buenos Aires")
+        val hotel = factory.hotelIn(factory.cityWith("PAR", "Paris"))
+        factory.agencyUserNamed("agency")
+        val outbound = flight(1L, "BUE", "PAR")
+        for (date in listOf(outbound.flightDate.minusDays(1), outbound.flightDate)) {
+            Mockito.`when`(flightsClient.findById(2L)).thenReturn(flight(2L, "PAR", "BUE").copy(flightDate = date))
+            val error =
+                assertThrows(IllegalArgumentException::class.java) {
+                    travelPackageService.create("agency", "Oferta inválida", hotel.id!!, 1L, 2L, BigDecimal("1500.00"))
+                }
+            assertEquals("La vuelta debe salir después de la ida.", error.message)
+        }
+        assertEquals(0, travelPackageService.findMine("agency").size)
+    }
+
+    @Test
+    fun `editing offer metadata does not depend on the flight service`() {
+        factory.agencyUserNamed("agency")
+        val existing = factory.packageNamed("Oferta original")
+        Mockito.`when`(flightsClient.findById(Mockito.anyLong())).thenThrow(RuntimeException("offline"))
+        val saved =
+            travelPackageService.update(
+                "agency",
+                existing.id!!,
+                "Oferta actualizada",
+                existing.hotel.id!!,
+                1L,
+                2L,
+                BigDecimal("1750.25"),
+            )
+        assertEquals("Oferta actualizada", saved.name)
+        assertEquals(BigDecimal("1750.25"), saved.price)
+        Mockito.verify(flightsClient, Mockito.never()).findById(Mockito.anyLong())
+    }
+
+    @Test
+    fun `a rejected new itinerary preserves the existing offer`() {
+        factory.agencyUserNamed("agency")
+        val existing = factory.packageNamed("Oferta original")
+        Mockito.`when`(flightsClient.findById(3L)).thenReturn(flight(3L, "BUE", "PAR").copy(availability = 0))
+        Mockito.`when`(flightsClient.findById(4L)).thenReturn(flight(4L, "PAR", "BUE").copy(flightDate = LocalDate.now().plusDays(44)))
+        assertThrows(IllegalArgumentException::class.java) {
+            travelPackageService.update("agency", existing.id!!, "No debe guardarse", existing.hotel.id!!, 3L, 4L, BigDecimal("2000.00"))
+        }
+        val unchanged = travelPackageService.findById(existing.id!!)
+        assertEquals("Oferta original", unchanged.name)
+        assertEquals(1L, unchanged.outboundFlightId)
+        assertEquals(BigDecimal("1500.00"), unchanged.price)
+    }
+
+    @Test
+    fun `normalized offer names cannot bypass uniqueness with spaces`() {
+        factory.cityWith("BUE", "Buenos Aires")
+        val hotel = factory.hotelIn(factory.cityWith("PAR", "Paris"))
+        factory.agencyUserNamed("agency")
+        val saved = travelPackageService.create("agency", "  París Romántico  ", hotel.id!!, 1L, 2L, BigDecimal("1500.00"))
+        assertEquals("París Romántico", saved.name)
+        assertThrows(IllegalArgumentException::class.java) {
+            travelPackageService.create("agency", "París Romántico", hotel.id!!, 1L, 2L, BigDecimal("1500.00"))
+        }
+        assertEquals(1, travelPackageService.findMine("agency").size)
+    }
+
     private fun stubRoundTrip(
         outboundId: Long,
         returnId: Long,
@@ -659,7 +747,7 @@ class TravelPackageServiceTest {
         ExternalFlightDto(
             id = id,
             airline = "Aerolineas Argentinas",
-            flightDate = LocalDate.of(2026, 12, 1),
+            flightDate = LocalDate.now().plusDays(if (id == 1L) 30 else 37),
             departureTime = LocalTime.of(8, 0),
             origin = origin,
             destination = destination,

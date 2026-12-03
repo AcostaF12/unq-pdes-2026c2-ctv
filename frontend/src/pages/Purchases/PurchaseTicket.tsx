@@ -47,7 +47,9 @@ export function PurchaseTicket({ purchase, audience = 'buyer', index = 0 }: Purc
         <p className="purchase-ticket__meta">{counterparty}</p>
         {audience === 'admin' ? <p className="purchase-ticket__meta">{travelPackage.agency.name}</p> : null}
         <h2 className="purchase-ticket__name">
-          <Link to={tripPath}>{travelPackage.name}</Link>
+          <Link to={tripPath} viewTransition>
+            {travelPackage.name}
+          </Link>
         </h2>
         <p className="purchase-ticket__trip">
           {travelPackage.origin.name} → {travelPackage.destination.name}
@@ -67,10 +69,10 @@ export function PurchaseTicket({ purchase, audience = 'buyer', index = 0 }: Purc
           <span className="purchase-ticket__amount">USD {purchase.purchasePrice}</span>
         </p>
         <div className="purchase-ticket__actions">
-          <Link className="purchase-ticket__link purchase-ticket__link--primary" to={detailPath}>
+          <Link className="purchase-ticket__link purchase-ticket__link--primary" to={detailPath} viewTransition>
             Ver detalle
           </Link>
-          <Link className="purchase-ticket__link purchase-ticket__link--ghost" to={tripPath}>
+          <Link className="purchase-ticket__link purchase-ticket__link--ghost" to={tripPath} viewTransition>
             Ver viaje
           </Link>
         </div>

@@ -103,6 +103,17 @@ describe('AgencySales page', () => {
     })
   })
 
+  it('clears the draft and applied sales filters together', async () => {
+    const user = userEvent.setup()
+    mockedGetAgencyPurchases.mockResolvedValue({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, first: true, last: true })
+    renderAgencySales()
+    await user.type(screen.getByLabelText('Usuario comprador'), 'bruno')
+    await user.click(screen.getByRole('button', { name: 'Filtrar ventas' }))
+    await user.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    expect(screen.getByLabelText('Usuario comprador')).toHaveValue('')
+    expect(mockedGetAgencyPurchases).toHaveBeenLastCalledWith({ page: 0, size: 20, buyerUsername: '', packageName: '', from: '', to: '' })
+  })
+
   it('shows an error and retries the request', async () => {
     const user = userEvent.setup()
     mockedGetAgencyPurchases.mockRejectedValueOnce(new Error('boom'))

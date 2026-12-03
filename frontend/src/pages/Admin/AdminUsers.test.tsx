@@ -89,6 +89,15 @@ describe('administración de usuarios', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Usuario guardado')
   })
 
+  it('opens a seller directly with the only active agency already assigned', async () => {
+    const user = userEvent.setup()
+    renderUsers()
+    await user.click(await screen.findByRole('button', { name: 'Nuevo vendedor' }))
+    expect(screen.getByLabelText('Rol')).toHaveValue('AGENCY')
+    expect(screen.getByLabelText('Agencia')).toHaveValue('7')
+    expect(screen.getByRole('button', { name: 'Crear vendedor' })).toBeInTheDocument()
+  })
+
   it('disables a user through the update API', async () => {
     const user = userEvent.setup()
     renderUsers()

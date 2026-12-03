@@ -3,6 +3,7 @@ package unq.pdes.backend.service
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import unq.pdes.backend.metrics.DomainMetrics
 import unq.pdes.backend.model.PurchaseStatus
 import unq.pdes.backend.model.Review
 import unq.pdes.backend.model.ReviewSummary
@@ -16,6 +17,7 @@ class ReviewService(
     private val purchaseRepository: PurchaseRepository,
     private val travelPackageService: TravelPackageService,
     private val userService: UserService,
+    private val metrics: DomainMetrics,
 ) {
     @Transactional(readOnly = true)
     fun findByPackageId(packageId: Long): List<Review> {
@@ -58,14 +60,17 @@ class ReviewService(
         require(!reviewRepository.existsByBuyerIdAndTravelPackageId(buyer.id!!, packageId)) {
             "You already reviewed this package."
         }
-        return reviewRepository.save(
-            Review
-                .Builder()
-                .buyer(buyer)
-                .travelPackage(travelPackage)
-                .score(score)
-                .comment(comment)
-                .build(),
-        )
+        val review =
+            reviewRepository.save(
+                Review
+                    .Builder()
+                    .buyer(buyer)
+                    .travelPackage(travelPackage)
+                    .score(score)
+                    .comment(comment)
+                    .build(),
+            )
+        metrics.review(review.score)
+        return review
     }
 }

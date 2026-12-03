@@ -87,6 +87,29 @@ class PostgresFlightSearchTest {
         assertEquals(emptyList<Flight>(), flightService.search("BUE", "PAR", LocalDate.of(2026, 12, 30)))
     }
 
+    @Test
+    fun `the seat inventory is added up by postgres and is empty when no flight is left`() {
+        val inventory = flightRepository.inventoryFrom(LocalDate.of(2026, 12, 2))
+
+        assertEquals(2, inventory.flights)
+        assertEquals(0, inventory.soldOut)
+        assertEquals(10, inventory.capacity)
+        assertEquals(10, inventory.available)
+
+        val all = flightRepository.inventoryFrom(LocalDate.of(2026, 12, 1))
+
+        assertEquals(6, all.flights)
+        assertEquals(1, all.soldOut)
+        assertEquals(30, all.capacity)
+        assertEquals(25, all.available)
+
+        val none = flightRepository.inventoryFrom(LocalDate.of(2027, 1, 1))
+
+        assertEquals(0, none.flights)
+        assertEquals(null, none.soldOut)
+        assertEquals(null, none.capacity)
+    }
+
     private fun saveFlight(
         airline: String,
         origin: String,

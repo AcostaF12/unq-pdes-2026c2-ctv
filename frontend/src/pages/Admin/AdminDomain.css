@@ -1,0 +1,175 @@
+/* Business, flow and trace panels of the operation screen. Panels, stats and bars come from AdminSystem.css. */
+
+.admin-domain {
+  display: grid;
+  /* minmax(0, …): the operations table scrolls inside its panel instead of widening the page. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.admin-domain > .admin-ops__panel {
+  min-width: 0;
+}
+
+.admin-domain__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.admin-domain__ranking,
+.admin-domain__flow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.admin-domain__ranking h3,
+.admin-domain__flow h3 {
+  margin: 0;
+}
+
+.admin-domain__flow h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* One width for the value column, so the bars of a list start and end on the same line. */
+.admin-domain .admin-ops__bars strong {
+  min-width: 9ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.admin-domain__ranking .admin-ops__bars strong {
+  min-width: 16ch;
+}
+
+/* The second line of a stat: what the number is made of. */
+.admin-domain .admin-ops__stats small {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+/* How an attempt ended is a state, so the bar takes the state color and the label says which. */
+.admin-domain__outcomes li[data-tone='ok'] .admin-ops__bars-track span {
+  background: var(--color-success);
+}
+
+.admin-domain__outcomes li[data-tone='wait'] .admin-ops__bars-track span {
+  background: var(--color-brand);
+}
+
+.admin-domain__outcomes li[data-tone='bad'] .admin-ops__bars-track span {
+  background: var(--color-error);
+}
+
+.admin-domain__link {
+  width: fit-content;
+  color: var(--color-brand-dark);
+  font-size: 14px;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.admin-domain__link:hover {
+  color: var(--color-ink);
+}
+
+.admin-domain__link:focus-visible,
+.admin-domain__trace a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.admin-domain__table td {
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-domain__table td:nth-child(1),
+.admin-domain__table td:nth-child(5) {
+  white-space: nowrap;
+}
+
+.admin-domain__table td:nth-child(6) {
+  min-width: 220px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.admin-domain__trace {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.admin-domain__trace-id {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  color: var(--color-ink);
+  background: var(--color-secondary);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 28%, var(--color-line));
+}
+
+.admin-domain__flow-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.admin-domain__flow-tag--purchase {
+  color: #f8f5ef;
+  background: var(--color-ink);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 45%, var(--color-ink));
+}
+
+.admin-domain__flow-tag--cancellation {
+  color: var(--color-brand-dark);
+  background: var(--color-secondary);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 30%, var(--color-line));
+}
+
+.admin-domain__table tbody tr {
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.admin-domain__table tbody tr:hover {
+  background: color-mix(in srgb, var(--color-secondary) 60%, transparent);
+}
+
+.admin-domain__trace a {
+  color: var(--color-brand-dark);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.admin-domain__trace a:hover {
+  color: var(--color-ink);
+}
+
+@media (min-width: 900px) {
+  .admin-domain__pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

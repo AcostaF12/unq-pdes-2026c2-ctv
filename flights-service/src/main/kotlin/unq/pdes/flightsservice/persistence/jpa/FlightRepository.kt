@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import unq.pdes.flightsservice.model.Flight
+import unq.pdes.flightsservice.model.FlightInventory
 import java.time.LocalDate
 
 interface FlightRepository : JpaRepository<Flight, Long> {
@@ -32,4 +33,19 @@ interface FlightRepository : JpaRepository<Flight, Long> {
         @Param("destination") destination: String?,
         @Param("date") date: LocalDate?,
     ): List<Flight>
+
+    /** One row for the whole table: the seat gauges never load a flight. */
+    @Query(
+        """
+        SELECT COUNT(f) AS flights,
+               SUM(CASE WHEN f.availability = 0 THEN 1 ELSE 0 END) AS soldOut,
+               SUM(f.capacity) AS capacity,
+               SUM(f.availability) AS available
+        FROM Flight f
+        WHERE f.flightDate >= :from
+        """,
+    )
+    fun inventoryFrom(
+        @Param("from") from: LocalDate,
+    ): FlightInventory
 }

@@ -146,7 +146,9 @@ class PurchaseController(
         summary = "Comprar paquete",
         description =
             "Única ruta pública que vende asientos.\n\n" +
-                "Vende la ida y después la vuelta. Si la vuelta falla, cancela la ida y no guarda la compra. " +
+                "Vende los dos vuelos en orden determinístico por ID, sin bloquear la fila del paquete durante esas llamadas. " +
+                "Si la vuelta falla, o el paquete se archiva o cambia de vuelos antes de guardar, " +
+                "cancela los asientos y no guarda la compra. " +
                 "El ticket conserva el precio de ese momento.\n\n" +
                 "**Quién:** comprador\n" +
                 "**201** compra creada\n" +
@@ -159,7 +161,7 @@ class PurchaseController(
         @AuthenticationPrincipal principal: UserDetails,
         @Valid @RequestBody request: PurchaseRequestDto,
     ): ResponseEntity<PurchaseDto> {
-        val purchase = purchaseService.purchase(principal.username, request.packageId)
+        val purchase = purchaseService.purchase(principal.username, request.packageId, request.expectedPrice)
         return ResponseEntity.status(HttpStatus.CREATED).body(PurchaseDto.fromModel(purchase))
     }
 

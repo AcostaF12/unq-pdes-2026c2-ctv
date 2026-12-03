@@ -1,9 +1,15 @@
 package unq.pdes.flightsservice.service
 
+import jakarta.persistence.EntityManager
 import jakarta.persistence.EntityNotFoundException
+import jakarta.persistence.LockModeType
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import unq.pdes.flightsservice.metrics.FlightMetrics
+import unq.pdes.flightsservice.metrics.LockedOperation
+import unq.pdes.flightsservice.metrics.SeatRelease
+import unq.pdes.flightsservice.metrics.SeatSale
 import unq.pdes.flightsservice.model.Flight
 import unq.pdes.flightsservice.model.FlightSale
 import unq.pdes.flightsservice.persistence.jpa.FlightRepository
@@ -15,6 +21,8 @@ import java.time.LocalTime
 class FlightService(
     private val flightRepository: FlightRepository,
     private val flightSaleRepository: FlightSaleRepository,
+    private val entityManager: EntityManager,
+    private val metrics: FlightMetrics,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -69,10 +77,13 @@ class FlightService(
         flightId: Long,
         passengerName: String,
     ): FlightSale {
-        val flight =
-            flightRepository.findForUpdate(flightId)
-                ?: throw EntityNotFoundException("There is no Flight with id: $flightId.")
+        val flight = metrics.lockWait(LockedOperation.SELL) { flightRepository.findForUpdate(flightId) }
+        if (flight == null) {
+            metrics.sale(SeatSale.NOT_FOUND)
+            throw EntityNotFoundException("There is no Flight with id: $flightId.")
+        }
         if (flight.availability <= 0) {
+            metrics.sale(SeatSale.SOLD_OUT)
             logger.warn("Sale rejected for flight {}: no availability left", flightId)
             throw IllegalArgumentException("The flight has no availability.")
         }
@@ -86,19 +97,38 @@ class FlightService(
                     .passengerName(passengerName)
                     .build(),
             )
+        metrics.sale(SeatSale.SOLD)
         logger.info("Sale {} registered for flight {}; remaining availability {}", sale.id, flightId, flight.availability)
         return sale
     }
 
     @Transactional
     fun cancelSale(saleId: Long) {
-        val sale =
-            flightSaleRepository.findForUpdate(saleId)
-                ?: throw EntityNotFoundException("There is no FlightSale with id: $saleId.")
-        val flight = flightRepository.findForUpdate(sale.flight.id!!)!!
+        val sale = metrics.lockWait(LockedOperation.RELEASE) { lockedSale(saleId) }
+        val flight = sale.flight
         flight.availability = flight.availability + 1
         flightRepository.save(flight)
         flightSaleRepository.delete(sale)
+        metrics.release(SeatRelease.RELEASED)
         logger.info("Sale {} cancelled for flight {}; remaining availability {}", saleId, flight.id, flight.availability)
+    }
+
+    /** The sale and its flight, both locked. A sale already released counts as not found. */
+    private fun lockedSale(saleId: Long): FlightSale {
+        val sale = flightSaleRepository.findForUpdate(saleId)
+        if (sale == null) {
+            metrics.release(SeatRelease.NOT_FOUND)
+            throw EntityNotFoundException("There is no FlightSale with id: $saleId.")
+        }
+        val flight = sale.flight
+        val flightId = flight.id ?: throw EntityNotFoundException("There is no Flight for sale: $saleId.")
+        // The sale already loaded the flight. Refresh is the locked re-read: a second
+        // SELECT FOR UPDATE would only hold the row while repeating the same query.
+        try {
+            entityManager.refresh(flight, LockModeType.PESSIMISTIC_WRITE)
+        } catch (_: EntityNotFoundException) {
+            throw EntityNotFoundException("There is no Flight with id: $flightId.")
+        }
+        return sale
     }
 }

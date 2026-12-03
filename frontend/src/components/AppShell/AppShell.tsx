@@ -1,14 +1,19 @@
-import { useEffect, useRef } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Suspense, useEffect, useRef } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
-import { ADMIN_PATH } from '../../router/paths'
+import { ADMIN_PATH, LOGIN_PATH } from '../../router/paths'
 import { AccountMenu } from '../AccountMenu/AccountMenu'
 import { BrandMark } from '../BrandMark/BrandMark'
+import { PageFallback } from '../PageFallback/PageFallback'
 import './AppShell.css'
+
+const supportsViewTransitions =
+  typeof document !== 'undefined' && typeof document.startViewTransition === 'function'
 
 export function AppShell() {
   const { user, isAdmin, isBuyer, isAgency, logout } = useAuth()
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const { pathname } = location
 
   const mainRef = useRef<HTMLElement>(null)
   const firstRender = useRef(true)
@@ -29,19 +34,41 @@ export function AppShell() {
         Saltar al contenido
       </a>
       <header className="app-shell__header">
-        <NavLink className="app-shell__brand" to="/trips" aria-label="Compra Tu Viaje">
+        <NavLink className="app-shell__brand" to="/trips" aria-label="Compra Tu Viaje" viewTransition>
           <BrandMark />
         </NavLink>
         <nav className="app-shell__nav" aria-label="Principal">
-          <NavLink to="/trips">Paquetes</NavLink>
-          <NavLink to="/hotels" end>
+          <NavLink to="/trips" viewTransition>
+            Paquetes
+          </NavLink>
+          <NavLink to="/hotels" end viewTransition>
             Hoteles
           </NavLink>
-          {isBuyer ? <NavLink to="/favorites">Favoritos</NavLink> : null}
-          {isBuyer ? <NavLink to="/purchases">Mis compras</NavLink> : null}
-          {isAgency ? <NavLink to="/agency" end>Agencia</NavLink> : null}
-          {isAgency ? <NavLink to="/agency/sales">Ventas</NavLink> : null}
-          {isAdmin ? <NavLink to={ADMIN_PATH}>Administración</NavLink> : null}
+          {isBuyer ? (
+            <NavLink to="/favorites" viewTransition>
+              Favoritos
+            </NavLink>
+          ) : null}
+          {isBuyer ? (
+            <NavLink to="/purchases" viewTransition>
+              Mis compras
+            </NavLink>
+          ) : null}
+          {isAgency ? (
+            <NavLink to="/agency" end viewTransition>
+              Agencia
+            </NavLink>
+          ) : null}
+          {isAgency ? (
+            <NavLink to="/agency/sales" viewTransition>
+              Ventas
+            </NavLink>
+          ) : null}
+          {isAdmin ? (
+            <NavLink to={ADMIN_PATH} viewTransition>
+              Administración
+            </NavLink>
+          ) : null}
         </nav>
         <div className="app-shell__session">
           {user ? (
@@ -51,12 +78,23 @@ export function AppShell() {
               username={user.username}
               onLogout={logout}
             />
-          ) : null}
+          ) : (
+            <div className="app-shell__guest">
+              <Link className="app-shell__guest-link" to={LOGIN_PATH} state={{ from: location }} viewTransition>
+                Ingresar
+              </Link>
+              <Link className="app-shell__guest-cta" to="/register" state={{ from: location }} viewTransition>
+                Crear cuenta
+              </Link>
+            </div>
+          )}
         </div>
       </header>
       <main id="main-content" ref={mainRef} tabIndex={-1} className="app-shell__main">
-        <div key={pathname} className="page-transition">
-          <Outlet />
+        <div className={supportsViewTransitions ? 'app-shell__stage' : 'app-shell__stage page-transition'}>
+          <Suspense fallback={<PageFallback />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
       <footer className="app-shell__footer">

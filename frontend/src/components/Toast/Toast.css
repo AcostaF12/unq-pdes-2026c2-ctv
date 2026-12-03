@@ -14,16 +14,19 @@
 .toast {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: 10px 12px;
-  background: var(--color-surface);
-  border: var(--border-width) solid var(--color-line);
-  box-shadow: var(--shadow-hard-sm);
-  font-family: var(--font-mono);
-  font-size: 13px;
+  gap: 10px;
+  padding: 13px 16px;
+  background: rgb(18 20 23 / 0.94);
+  backdrop-filter: blur(14px);
+  color: #f8f5ef;
+  border: 1px solid rgb(214 182 125 / 0.28);
+  box-shadow: var(--shadow-hard);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 600;
   pointer-events: auto;
-  animation: toast-in 380ms var(--ease-spring) both;
-  border-radius: var(--radius-sm);
+  animation: toast-in 360ms var(--ease-silk) both;
+  border-radius: 16px;
 }
 
 .toast__icon {
@@ -33,22 +36,22 @@
   height: 22px;
   font-family: var(--font-display);
   font-size: 12px;
-  color: var(--color-ink);
-  background: var(--color-secondary);
-  border: 2px solid var(--color-line);
-  border-radius: var(--radius-sm);
+  color: #fff;
+  background: var(--color-success);
+  border: 0;
+  border-radius: 50%;
   font-weight: 700;
 }
 
 .toast--error {
-  border-color: var(--color-error);
+  border-color: color-mix(in srgb, var(--color-error) 35%, transparent);
   background: var(--color-error-bg);
+  color: var(--color-ink);
 }
 
 .toast--error .toast__icon {
-  color: var(--color-surface);
+  color: #fff;
   background: var(--color-error);
-  border-color: var(--color-error);
 }
 
 .toast__message {
@@ -59,16 +62,22 @@
   border: 0;
   background: transparent;
   color: inherit;
+  opacity: 0.7;
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
   padding: 0 4px;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.toast__close:hover {
+  opacity: 1;
 }
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateX(32px) scale(0.96);
+    transform: translateY(14px) scale(0.96);
   }
   to {
     opacity: 1;
@@ -84,24 +93,4 @@
     max-width: none;
     align-items: stretch;
   }
-}
-
-/* ---- Modern theme refinements ---- */
-.toast {
-  border-radius: 14px;
-  border: 0;
-  box-shadow: var(--shadow-hard);
-  font-family: var(--font-body);
-  font-weight: 700;
-}
-
-.toast__icon {
-  border: 0;
-  border-radius: 50%;
-  color: #fff;
-  background: var(--color-success);
-}
-
-.toast--error .toast__icon {
-  background: var(--color-error);
 }

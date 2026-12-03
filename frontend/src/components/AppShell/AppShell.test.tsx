@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from './AppShell'
 import { AuthProvider } from '../../auth/AuthContext'
-import { persistSession } from '../../api/session'
+import { persistSession, clearSession } from '../../api/session'
 import { getCurrentUser } from '../../api/auth'
 
 vi.mock('../../api/auth', () => ({
@@ -110,5 +110,28 @@ describe('AppShell', () => {
 
     expect(await screen.findByRole('link', { name: 'Ventas' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Agencia' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('shows public navigation and guest login/register links when logged out', async () => {
+    clearSession()
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/trips']}>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="/trips" element={<div>Catalogo</div>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    )
+
+    expect(await screen.findByRole('link', { name: 'Paquetes' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Hoteles' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ingresar' })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: 'Crear cuenta' })).toHaveAttribute('href', '/register')
+    expect(screen.queryByRole('link', { name: 'Favoritos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Mis compras' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
   })
 })

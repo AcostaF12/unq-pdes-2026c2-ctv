@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { deleteHotel, getHotel } from '../../api/hotels'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { deleteHotel, getHotel, type Hotel } from '../../api/hotels'
 import { getApiErrorMessage, isNotFoundError } from '../../api/errors'
 import { useAuth } from '../../auth/AuthContext'
 import { Button } from '../../components/Button/Button'
@@ -15,17 +15,24 @@ import './HotelDetail.css'
 
 export function HotelDetail() {
   const { id } = useParams()
+  const location = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { isAdmin } = useAuth()
   const hotelId = Number(id)
   const invalidId = !Number.isFinite(hotelId)
   const [actionError, setActionError] = useState<string | null>(null)
+  const previewHotel = (location.state as { previewHotel?: Hotel } | null)?.previewHotel
 
   const hotelQuery = useQuery({
     queryKey: queryKeys.hotels.detail(hotelId),
     queryFn: () => getHotel(hotelId),
     enabled: !invalidId,
+    placeholderData: () => {
+      if (invalidId) return undefined
+      if (previewHotel?.id === hotelId) return previewHotel
+      return queryClient.getQueryData<Hotel[]>(queryKeys.hotels.all)?.find((item) => item.id === hotelId)
+    },
   })
 
   const deleteMutation = useMutation({
@@ -99,7 +106,7 @@ export function HotelDetail() {
 
   return (
     <article className="page hotel-detail">
-      <Link className="hotel-detail__back reveal" to="/hotels" style={{ ['--i' as string]: 0 }}>
+      <Link className="hotel-detail__back reveal" to="/hotels" viewTransition style={{ ['--i' as string]: 0 }}>
         ← Hoteles
       </Link>
       <header className="hotel-detail__hero reveal" style={{ ['--i' as string]: 1 }}>
@@ -108,10 +115,11 @@ export function HotelDetail() {
           alt=""
           cityCode={hotel.city.code}
           size="large"
+          viewTransitionName={`hotel-photo-${hotel.id}`}
         />
         {isAdmin ? (
           <div className="hotel-detail__actions">
-            <Link className="hotel-detail__edit" to={`/hotels/${hotel.id}/edit`}>
+            <Link className="hotel-detail__edit" to={`/admin/hotels/${hotel.id}/edit`}>
               Editar
             </Link>
             <Button

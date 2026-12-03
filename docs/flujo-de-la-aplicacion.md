@@ -10,7 +10,7 @@ Desde la raíz del repo, con Docker Desktop abierto:
 npm start
 ```
 
-Eso ejecuta `docker compose up --build -d --wait`. Compila frontend, backend y vuelos, levanta las dos bases y no vuelve hasta que los chequeos de salud pasan. La primera vez tarda varios minutos. El monitoreo (Grafana, Prometheus, Zipkin, ELK) se activa con `npm run start:monitoring`.
+Eso ejecuta `docker compose up --build -d --wait`. Compila frontend, backend y vuelos, levanta las dos bases y no vuelve hasta que los chequeos de salud pasan. La primera vez tarda varios minutos. El monitoreo está en tres perfiles: `npm run start:metrics` (Grafana), `npm run start:logs` (ELK), `npm run start:traces` (Zipkin). `npm run start:observe` junta métricas y logs. `npm run start:monitoring` prende los tres, que es lo que usa la VM.
 
 | Para qué | Comando | Qué queda |
 | --- | --- | --- |
@@ -61,6 +61,8 @@ Las redes de Docker separan quién puede hablar con quién: la pantalla solo est
 5. El controller recibe el pedido, el service decide y el repository habla con `backend_dev`.
 6. Solo algunas operaciones salen de esa base y llaman a vuelos. El cliente es `FlightsClient`.
 
+Las peticiones del navegador tienen un límite de 30 segundos. Un timeout o pérdida de conexión no confirma si una escritura llegó al servidor: la pantalla indica revisar el listado antes de repetirla. Las mutaciones no se reintentan automáticamente.
+
 La página 0 es la primera. La pantalla pinta `content` y arma los botones con `totalPages`. La página siguiente es otro pedido, no un recorte en el navegador.
 
 ## Qué hace cada rol
@@ -82,12 +84,21 @@ Un comprador que abre `/admin` ve “Sin permiso” en la pantalla. Si llama igu
 2. En `/trips/:id`, `GET /packages/{id}` trae hotel, reseñas y, si vuelos responde, la ida y la vuelta.
 3. Marcar favorito es `POST /favorites` con `{ "packageId": … }`.
 4. Comprar es `POST /purchases` con el mismo campo. El detalle de esa compra está más abajo.
+   Al abrir la confirmación, la pantalla vuelve a consultar el paquete para actualizar precio y disponibilidad. La confirmación permanece bloqueada mientras esa consulta está pendiente, falla o devuelve alguno de los vuelos vacío; se puede reintentar sin abandonar el resumen. La compra envía también `expectedPrice`, el precio que se confirmó, para que el servidor rechace cambios antes de vender asientos. Después de comprar se actualizan las consultas de compras, paquetes, vuelos y favoritos.
 5. `/purchases` lee `GET /purchases/me`. El precio es el que se pagó, guardado en la compra. Si mañana cambia el paquete, el ticket no cambia.
 6. Cancelar es `DELETE /purchases/{id}`, desde el detalle de la compra (`/purchases/:id`). Lo puede hacer el comprador o un administrador, solo antes de que salga el vuelo de ida. Es una baja lógica: la compra pasa a `CANCELLED`, sigue en el historial y los asientos de ida y vuelta vuelven a vuelos.
 
 ### Agencia
 
 En `/agency`, crear un paquete es `POST /packages` con nombre, hotel, vuelo de ida, vuelo de vuelta y precio. La agencia no manda su id: el backend usa la agencia de la sesión. `/agency/sales` es `GET /purchases/agency`.
+
+Crear y volver a publicar una oferta validan en el servidor la ruta inversa, el hotel de destino, un regreso posterior a la ida, la salida de ida todavía futura (incluida su hora) y lugares en ambos vuelos. No se crean ofertas para agencias inactivas. Los nombres se guardan sin espacios al principio o al final y tienen hasta 160 caracteres; los precios admiten hasta dos decimales y USD 9999999999.99, sin redondeos silenciosos en la base.
+
+Si se conservan los vuelos, editar nombre, precio o un hotel dentro del mismo destino no depende del servicio de vuelos. Si se cambia el itinerario de una oferta publicada, se valida antes de guardar. Un rechazo conserva la oferta anterior. El formulario evita envíos simultáneos y mantiene los datos ante errores de guardado o recarga. Los recursos que el servidor confirmó como creados se incorporan a la selección aunque falle la actualización del listado.
+
+El formulario muestra el progreso de la oferta, una búsqueda de hoteles por nombre o ciudad y una vista previa con itinerario, precio y el mínimo de lugares entre ambos vuelos. Cambiar de hotel dentro de la misma ciudad conserva la selección de vuelos. Los vuelos sin lugares aparecen deshabilitados y los regresos se filtran por ruta inversa y salida posterior a la ida.
+
+La acción **Duplicar** abre una oferta nueva con los datos del paquete original y un nombre terminado en `(copia)`. Se revisa y se crea por separado: no modifica la oferta de origen. Esto está disponible para agencias y administradores.
 
 ### Administrador
 
@@ -100,6 +111,14 @@ En `/agency`, crear un paquete es `POST /packages` con nombre, hotel, vuelo de i
 | `/admin/reports` | Un solo `GET /admin/reports` con cuatro rankings de hasta cinco filas |
 | Archivar | `PUT /packages/{id}/status` con `{ "active": false }`. Sale del catálogo y rechaza compras. El historial sigue |
 
+Desde el paquete se pueden crear hoteles, agencias y vuelos en formularios modales, conservando los datos de la oferta. Cada recurso creado se selecciona al terminar. Al preparar la vuelta se completan la ruta inversa, la aerolínea y la capacidad; la fecha se elige de nuevo y debe ser posterior a la ida. Las agencias siguen eligiendo vuelos existentes según sus permisos.
+
+En Vuelos, **Preparar regreso** reutiliza la ruta invertida y los datos de un vuelo existente. **Usar toda la capacidad** completa los lugares disponibles. Crear el vuelo no publica un paquete: el siguiente paso permite abrir su armado.
+
+En Usuarios, **Nuevo vendedor** abre directamente el rol de agencia y selecciona la única agencia activa si corresponde. Si falta, se puede crear la agencia sin salir del alta. Crear una agencia con su responsable ofrece atajos para agregar vendedores o crear el primer paquete con la agencia ya asignada.
+
+El historial de ventas permite limpiar los filtros, actualizar el listado y ver cuántas ventas coinciden. Los filtros se siguen resolviendo en el servidor, con paginación.
+
 El detalle de pantallas de admin está en [admin.md](admin.md).
 
 ## La compra, paso a paso
@@ -107,11 +126,9 @@ El detalle de pantallas de admin está en [admin.md](admin.md).
 Ocurre en `PurchaseService.purchase`. La pantalla solo hace `POST /purchases`.
 
 1. Confirma que quien llama es comprador.
-2. Bloquea la fila del paquete en `backend_dev`, para no cruzarse con un archivo en el mismo momento.
-3. Rechaza la compra si la agencia está inactiva o el paquete está archivado.
-4. Pide a vuelos que venda el asiento de ida. Vuelos bloquea la fila del vuelo en `flights_dev`. Si otra persona se quedó con el último lugar, esta espera, relee y ve cero.
-5. Pide el asiento de vuelta. Si esa venta falla, cancela la ida y devuelve el error. La compra local no se guarda.
-6. Guarda la compra en `backend_dev` con el precio, la agencia y una copia del paquete en ese momento. Si ese guardado falla, cancela la ida y la vuelta.
+2. Lee el paquete sin lock. Rechaza la compra si la agencia está inactiva o el paquete está archivado.
+3. Vende la ida y la vuelta en orden de ID de vuelo, para que compradores concurrentes sigan el mismo orden. Cada venta bloquea su fila en `flights_dev`. Si otra persona se quedó con el último lugar, esta espera, relee y ve cero. Si una de las dos falla, cancela la otra y la compra local no se guarda.
+4. Recién ahí toma un lock corto de la fila del paquete en `backend_dev`, revalida agencia, archivo, vuelos, hotel y precio. Si el precio no coincide con el confirmado o la oferta cambió mientras se vendían los asientos, rechaza la compra y compensa ambas reservas. Si todo coincide, guarda el ticket con ese precio. Si ese guardado falla, cancela las dos ventas. El lock no se sostiene mientras el backend habla con vuelos.
 
 No hay una transacción única entre las dos bases. Si la cancelación también falla, el error se traga y puede quedar un asiento vendido sin compra. No hay una cola de reintentos. El último asiento sí queda cerrado con el bloqueo de la fila del vuelo.
 
@@ -132,7 +149,7 @@ Flyway versiona cada esquema por su lado. Los datos de demo se cargan una sola v
 | App | http://localhost:8090 | El recorrido de comprador, agencia y admin |
 | Swagger | http://localhost:8080/swagger-ui/index.html | Las rutas de la API del negocio. No lista la API interna de vuelos |
 | Salud | http://localhost:8080/actuator/health | Si el corte de protección hacia vuelos está abierto |
-| Grafana | http://localhost:3001 (`admin` / `admin`) | Servicios vivos, memoria y pedidos por segundo |
+| Grafana | http://localhost:3001 (`admin` / `admin`) | Overview (servicios vivos), Load (p95, pool, circuit breaker), Negocio (ventas, resultados de la compra, tiempo por paso, concurrencia) y Logs (las mismas líneas que Kibana) |
 | Zipkin | http://localhost:9411 | El recorrido de una compra: entra al backend y sigue a vuelos |
 | Kibana | http://localhost:5601 | Logs de los dos programas en el data view `ctv-logs-*`, que crea el job `kibana-setup`. Se puede buscar por el `traceId` de Zipkin |
 

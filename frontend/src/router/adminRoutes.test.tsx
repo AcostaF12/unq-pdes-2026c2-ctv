@@ -8,16 +8,20 @@ import { listHotels } from '../api/hotels'
 import { searchPackages, searchAdminPackages } from '../api/packages'
 import { listAgencies } from '../api/agencies'
 import { listManagedUsers } from '../api/adminUsers'
+import { getAdminAudit } from '../api/audit'
+import { getAdminSystem } from '../api/admin'
 import { getAdminSales } from '../api/purchases'
 import { getCurrentUser } from '../api/auth'
 import { persistSession } from '../api/session'
 import { AuthProvider } from '../auth/AuthContext'
+import { adminDomain } from '../test/adminDomain'
 import { createTestQueryClient } from '../test/queryClient'
 import { adminRoute } from './adminRoutes'
 
+vi.mock('../api/audit', () => ({ getAdminAudit: vi.fn() }))
 vi.mock('../api/auth', () => ({ getCurrentUser: vi.fn() }))
 vi.mock('../api/flights', () => ({ listFlights: vi.fn(), createFlight: vi.fn() }))
-vi.mock('../api/hotels', () => ({ listHotels: vi.fn() }))
+vi.mock('../api/hotels', () => ({ listHotels: vi.fn(), deleteHotel: vi.fn(), getHotel: vi.fn(), createHotel: vi.fn(), updateHotel: vi.fn() }))
 vi.mock('../api/agencies', () => ({ listAgencies: vi.fn() }))
 vi.mock('../api/cities', () => ({ listCities: vi.fn() }))
 vi.mock('../api/adminUsers', () => ({
@@ -26,6 +30,14 @@ vi.mock('../api/adminUsers', () => ({
   updateManagedUser: vi.fn(),
 }))
 vi.mock('../api/purchases', () => ({ getAdminSales: vi.fn() }))
+vi.mock('../api/admin', () => ({
+  getAdminUsers: vi.fn(),
+  getAdminFavorites: vi.fn(),
+  getAdminReviews: vi.fn(),
+  getAdminPurchases: vi.fn(),
+  getAdminReports: vi.fn(),
+  getAdminSystem: vi.fn(),
+}))
 vi.mock('../api/packages', () => ({
   searchPackages: vi.fn(),
   searchAdminPackages: vi.fn(),
@@ -55,6 +67,7 @@ function renderAt(path: string, role: string) {
 describe('admin routes', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(getAdminAudit).mockResolvedValue({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, capturedAt: '2026-12-02T12:00:00Z', failedWritesSinceStart: 0, insights: { resources: [], actors: [] }, summary: { total: 0, succeeded: 0, denied: 0, rejected: 0, errors: 0, averageMillis: null } })
     vi.mocked(searchPackages).mockResolvedValue({
       content: [],
       page: 0,
@@ -79,6 +92,22 @@ describe('admin routes', () => {
       totalElements: 0,
       totalPages: 0,
     })
+    vi.mocked(getAdminSystem).mockResolvedValue({
+      capturedAt: '2026-11-26T12:00:00Z',
+      systems: [{ name: 'backend', status: 'UP' }],
+      http: { requestCount: 0, clientErrors: 0, serverErrors: 0, meanMillis: null, endpoints: [] },
+      concurrency: {
+        poolActive: null,
+        poolIdle: null,
+        poolPending: null,
+        poolMax: null,
+        threadsBusy: null,
+        threadsCurrent: null,
+        threadsMax: null,
+      },
+      circuitBreaker: { name: 'flightsService', state: 'UNKNOWN', failureRate: null },
+      domain: adminDomain,
+    })
     vi.mocked(getAdminSales).mockResolvedValue({
       content: [],
       page: 0,
@@ -90,7 +119,17 @@ describe('admin routes', () => {
     })
   })
 
-  it.each(['/admin', '/admin/packages', '/admin/flights', '/admin/users', '/admin/agencies', '/admin/sales'])(
+  it.each([
+    '/admin',
+    '/admin/packages',
+    '/admin/flights',
+    '/admin/users',
+    '/admin/agencies',
+    '/admin/sales',
+    '/admin/system',
+    '/admin/audit',
+    '/admin/hotels',
+  ])(
     'lets an admin open %s',
     async (path) => {
       renderAt(path, 'ADMIN')
@@ -102,6 +141,8 @@ describe('admin routes', () => {
 
   it.each([
     ['/admin', 'BUYER'],
+    ['/admin/audit', 'BUYER'],
+    ['/admin/audit', 'AGENCY'],
     ['/admin/packages', 'AGENCY'],
     ['/admin/flights', 'BUYER'],
     ['/admin/users', 'BUYER'],
@@ -120,5 +161,6 @@ describe('admin routes', () => {
     expect(listFlights).not.toHaveBeenCalled()
     expect(listManagedUsers).not.toHaveBeenCalled()
     expect(getAdminSales).not.toHaveBeenCalled()
+    expect(getAdminAudit).not.toHaveBeenCalled()
   })
 })

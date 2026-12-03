@@ -33,6 +33,8 @@ spec:
       labels:
         app.kubernetes.io/name: flights-service
     spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
       # Seguridad a nivel pod: no root, con el filtro de syscalls por defecto.
       securityContext:
         # El usuario app creado en la imagen (uid 10001).

@@ -1,0 +1,72 @@
+rule_files:
+  - ../rules/ctv-domain.yml
+evaluation_interval: 15s
+tests:
+  - name: Technical failures with sufficient traffic trigger after the waiting period
+    interval: 1m
+    input_series:
+      - series: ctv_purchases_total{outcome="error"}
+        values: 0+4x10
+      - series: ctv_purchases_total{outcome="completed"}
+        values: 0+16x10
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: CtvPurchaseTechnicalFailures
+        exp_alerts:
+          - exp_labels: { severity: critical, domain: ctv }
+            exp_annotations:
+              summary: "Más del 10% de intentos de compra tiene fallos técnicos"
+              description: "Al menos 10 intentos en 5 minutos. Revisar vuelos, circuit breaker y trazas; los rechazos de negocio se excluyen del numerador."
+  - name: Business rejections do not count as technical purchase failures
+    interval: 1m
+    input_series:
+      - series: ctv_purchases_total{outcome="no_seats"}
+        values: 0+20x10
+      - series: ctv_purchases_total{outcome="error"}
+        values: 0+0x10
+      - series: ctv_purchases_total{outcome="completed"}
+        values: 0+1x10
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: CtvPurchaseTechnicalFailures
+        exp_alerts: []
+  - name: An isolated technical failure does not trigger the ratio alert
+    interval: 1m
+    input_series:
+      - series: ctv_purchases_total{outcome="error"}
+        values: 0 1 1 1 1 1 1 1
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: CtvPurchaseTechnicalFailures
+        exp_alerts: []
+  - name: Fresh business totals do not appear stale
+    interval: 1m
+    input_series:
+      - series: ctv_business_snapshot_timestamp
+        values: 0+60x10
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: CtvBusinessSnapshotStale
+        exp_alerts: []
+  - name: A snapshot that stops updating becomes stale
+    interval: 1m
+    input_series:
+      - series: ctv_business_snapshot_timestamp
+        values: 0+0x10
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: CtvBusinessSnapshotStale
+        exp_alerts:
+          - exp_labels: { severity: warning, domain: ctv }
+            exp_annotations:
+              summary: "Los totales comerciales llevan más de un minuto sin actualizarse"
+              description: "Se conserva la última lectura exitosa; no interpretarla como un dato actual. Revisar la base y los fallos de actualización."
+  - name: A counter reset does not look like audit data loss
+    interval: 1m
+    input_series:
+      - series: ctv_audit_persistence_failures_total
+        values: 5 5 5 0 0 0 0
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: CtvAuditPersistenceFailure
+        exp_alerts: []

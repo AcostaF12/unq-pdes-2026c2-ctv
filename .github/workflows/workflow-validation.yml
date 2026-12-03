@@ -34,3 +34,15 @@ jobs:
 
       - name: Validate CI contracts
         run: ruby scripts/check-ci.rb
+
+      - name: Validate Compose infrastructure contracts
+        run: node scripts/check-infra.mjs
+
+      - name: Validate Prometheus config and domain alert behavior
+        run: |
+          docker run --rm --network none --entrypoint /bin/promtool \
+            -v "$PWD/monitoring:/etc/prometheus:ro" prom/prometheus:v3.16.0 \
+            check config /etc/prometheus/prometheus.yml
+          docker run --rm --network none --entrypoint /bin/promtool \
+            -v "$PWD/monitoring:/etc/prometheus:ro" -w /etc/prometheus/tests \
+            prom/prometheus:v3.16.0 test rules ctv-domain.test.yml

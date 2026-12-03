@@ -15,18 +15,29 @@ interface CheckoutDialogProps {
   status: CheckoutStatus
   purchase?: Purchase
   error?: string | null
+  checking?: boolean
+  availabilityError?: string | null
+  onRetry?: () => void
   onConfirm: () => void
   onClose: () => void
 }
 
 const STEPS = ['Reservando asiento de ida', 'Reservando asiento de vuelta', 'Confirmando tu compra']
 
-const CONFETTI = Array.from({ length: 18 }, (_, index) => ({
-  left: `${(index * 53) % 100}%`,
-  delay: `${(index % 6) * 90}ms`,
+const CONFETTI = Array.from({ length: 12 }, (_, index) => ({
+  left: `${(index * 61 + 8) % 94}%`,
+  delay: `${(index % 5) * 100}ms`,
   hue: index % 3,
-  drift: `${((index * 37) % 60) - 30}px`,
+  drift: `${((index * 31) % 48) - 24}px`,
 }))
+
+function PlaneGlyph({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+      <path d="M21 12.2c0-.6-.5-1.1-1.2-1.2l-5.6-.8-3.8-6.4c-.2-.3-.5-.5-.9-.5H8.2c-.4 0-.7.4-.5.8l2 5.7-4.8-.7-1.4-2c-.2-.2-.4-.4-.7-.4H2c-.4 0-.6.4-.5.7L2.8 12l-1.3 4.2c-.1.4.2.7.5.7h.8c.3 0 .6-.1.7-.4l1.4-2 4.8-.7-2 5.7c-.2.4.1.8.5.8h1.3c.4 0 .7-.2.9-.5l3.8-6.4 5.6-.8c.7-.1 1.2-.6 1.2-1.2z" />
+    </svg>
+  )
+}
 
 const FOCUSABLE = 'a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])'
 
@@ -36,6 +47,9 @@ export function CheckoutDialog({
   status,
   purchase,
   error,
+  checking = false,
+  availabilityError,
+  onRetry,
   onConfirm,
   onClose,
 }: CheckoutDialogProps) {
@@ -119,7 +133,7 @@ export function CheckoutDialog({
         onKeyDown={onKeyDown}
       >
         {status === 'review' ? (
-          <>
+          <div key="review" className="checkout__stage">
             <p className="checkout__eyebrow">Último paso</p>
             <h2 id="checkout-title" className="checkout__title">
               Confirmá tu compra
@@ -177,30 +191,34 @@ export function CheckoutDialog({
                 {error}
               </p>
             ) : null}
+            {checking ? <p role="status" className="catalog__muted">Verificando precio y disponibilidad…</p> : null}
+            {availabilityError ? <p role="alert" className="catalog__error">{availabilityError}{' '}<Button type="button" variant="ghost" onClick={onRetry} disabled={checking}>Actualizar disponibilidad</Button></p> : null}
             {soldOut ? (
               <p className="catalog__error" role="alert">
                 Uno de los vuelos ya no tiene asientos disponibles.
               </p>
             ) : null}
             <div className="checkout__actions">
-              <Button type="button" onClick={onConfirm} disabled={soldOut} data-autofocus>
+              <Button type="button" onClick={onConfirm} disabled={soldOut || checking || Boolean(availabilityError)} data-autofocus>
                 Confirmar compra
               </Button>
               <Button type="button" variant="ghost" onClick={onClose}>
                 Cancelar
               </Button>
             </div>
-          </>
+          </div>
         ) : null}
 
         {status === 'processing' ? (
-          <div className="checkout__processing" role="status" aria-live="polite">
+          <div key="processing" className="checkout__stage checkout__processing" role="status" aria-live="polite">
             <h2 id="checkout-title" className="checkout__title">
               Procesando tu compra
             </h2>
             <div className="checkout__runway" aria-hidden="true">
               <span className="checkout__runway-line" />
-              <span className="checkout__runway-plane">✈</span>
+              <span className="checkout__runway-plane">
+                <PlaneGlyph />
+              </span>
             </div>
             <ol className="checkout__steps">
               {STEPS.map((step, index) => (
@@ -215,7 +233,7 @@ export function CheckoutDialog({
         ) : null}
 
         {status === 'success' && purchase ? (
-          <div className="checkout__success">
+          <div key="success" className="checkout__stage checkout__success">
             <div className="checkout__confetti" aria-hidden="true">
               {CONFETTI.map((piece, index) => (
                 <span
@@ -238,7 +256,9 @@ export function CheckoutDialog({
                 <p className="boarding-pass__code">{confirmationCode(purchase.id)}</p>
                 <div className="boarding-pass__route" aria-hidden="true">
                   <span>{detail.origin.code}</span>
-                  <span className="boarding-pass__plane">✈</span>
+                  <span className="boarding-pass__plane">
+                    <PlaneGlyph />
+                  </span>
                   <span>{detail.destination.code}</span>
                 </div>
                 <p className="boarding-pass__name">{detail.name}</p>

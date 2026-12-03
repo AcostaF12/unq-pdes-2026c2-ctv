@@ -1,0 +1,119 @@
+.flight-index {
+  gap: var(--space-3);
+  max-width: 880px;
+}
+
+.flight-index__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.flight-index__eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-brand);
+}
+
+.flight-index .page__title {
+  letter-spacing: -0.03em;
+}
+
+.flight-index__lead,
+.flight-index__count {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14.5px;
+}
+
+.flight-index__count {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.flight-index__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 22px;
+  box-shadow: var(--shadow-sm);
+}
+
+.flight-index__row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 8px 14px;
+  align-items: center;
+  padding: 14px 18px;
+  border-top: 1px solid var(--color-line);
+}
+
+.flight-index__row:first-child {
+  border-top: 0;
+}
+
+.flight-index__mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(155deg, #1a1d24, #0d0f13);
+  color: #e2c48c;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.flight-index__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 2px;
+  min-width: 0;
+}
+
+.flight-index__main h3 {
+  font-size: 16px;
+}
+
+.flight-index__main p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.flight-index__when,
+.flight-index__seats {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.flight-index__when {
+  flex-basis: 100%;
+  font-weight: 500;
+}
+
+.flight-index__seats {
+  grid-column: 2;
+}
+
+@media (min-width: 720px) {
+  .flight-index__row {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+
+  .flight-index__seats {
+    grid-column: auto;
+    text-align: right;
+  }
+}
+
+.flight-index__row > .btn { grid-column: 2 / -1; justify-self: start; }

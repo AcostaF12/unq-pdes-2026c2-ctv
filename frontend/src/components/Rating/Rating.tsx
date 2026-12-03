@@ -1,4 +1,5 @@
 import { formatScore } from '../../lib/format'
+import { StarIcon } from '../Icons/Icons'
 import './Rating.css'
 
 interface RatingProps {
@@ -9,10 +10,21 @@ interface RatingProps {
   className?: string
 }
 
-const STARS = '★★★★★'
+const STAR_SLOTS = [0, 1, 2, 3, 4]
+
+function StarRow({ size }: { size: number }) {
+  return (
+    <span className="rating__star-row">
+      {STAR_SLOTS.map((slot) => (
+        <StarIcon key={slot} size={size} filled />
+      ))}
+    </span>
+  )
+}
 
 export function Rating({ score, count, size = 'sm', className }: RatingProps) {
   const classes = ['rating', `rating--${size}`, className].filter(Boolean).join(' ')
+  const starSize = size === 'md' ? 16 : 13
 
   if (score == null) {
     return <p className={`${classes} rating--empty`}>Sin reseñas todavía</p>
@@ -25,9 +37,11 @@ export function Rating({ score, count, size = 'sm', className }: RatingProps) {
   return (
     <p className={classes} role="img" aria-label={`Puntaje ${formatScore(score)} de 10${countLabel}`}>
       <span className="rating__stars" aria-hidden="true">
-        <span className="rating__stars-base">{STARS}</span>
+        <span className="rating__stars-base">
+          <StarRow size={starSize} />
+        </span>
         <span className="rating__stars-fill" style={{ width: `${percent}%` }}>
-          {STARS}
+          <StarRow size={starSize} />
         </span>
       </span>
       <span className="rating__value" aria-hidden="true">

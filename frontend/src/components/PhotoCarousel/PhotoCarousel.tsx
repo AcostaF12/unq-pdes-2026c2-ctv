@@ -1,15 +1,17 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent, type TouchEvent } from 'react'
 import { photosForCity, responsiveSrcSet } from '../../data/cityPhotos'
 import './PhotoCarousel.css'
 
 interface PhotoCarouselProps {
   cityCode: string
   alt: string
+  viewTransitionName?: string
 }
 
 interface CarouselState {
   cityCode: string
   requestedIndex: number
+  previousSrc: string | null
   failed: ReadonlySet<number>
 }
 
@@ -42,7 +44,7 @@ function Chevron({ direction }: { direction: SlideDirection }) {
         d={chevronPath(direction)}
         fill="none"
         stroke="currentColor"
-        strokeWidth="2.2"
+        strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -72,13 +74,16 @@ function initialState(cityCode: string): CarouselState {
   return {
     cityCode,
     requestedIndex: 0,
+    previousSrc: null,
     failed: new Set(),
   }
 }
 
-export function PhotoCarousel({ cityCode, alt }: PhotoCarouselProps) {
+export function PhotoCarousel({ cityCode, alt, viewTransitionName }: PhotoCarouselProps) {
   const [state, setState] = useState<CarouselState>(() => initialState(cityCode))
   const [direction, setDirection] = useState<SlideDirection>('next')
+  const touchStartX = useRef<number | null>(null)
+
   if (state.cityCode !== cityCode) {
     setState(initialState(cityCode))
     setDirection('next')
@@ -88,6 +93,7 @@ export function PhotoCarousel({ cityCode, alt }: PhotoCarouselProps) {
   const index = usableIndex(photos, state.failed, state.requestedIndex)
   const currentSrc = photos[index]
   const showFallback = photos.length === 0 || state.failed.size >= photos.length || !currentSrc
+  const transitionStyle = viewTransitionName ? { viewTransitionName } : undefined
 
   const goTo = (nextIndex: number, slide: SlideDirection) => {
     if (photos.length === 0) {
@@ -96,6 +102,7 @@ export function PhotoCarousel({ cityCode, alt }: PhotoCarouselProps) {
     setDirection(slide)
     setState((current) => ({
       ...current,
+      previousSrc: currentSrc ?? null,
       requestedIndex: (nextIndex + photos.length) % photos.length,
     }))
   }
@@ -119,28 +126,67 @@ export function PhotoCarousel({ cityCode, alt }: PhotoCarouselProps) {
     }
   }
 
+  const onTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    touchStartX.current = event.changedTouches[0]?.clientX ?? null
+  }
+
+  const onTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    if (touchStartX.current == null || photos.length <= 1) {
+      return
+    }
+    const endX = event.changedTouches[0]?.clientX
+    if (endX == null) {
+      return
+    }
+    const delta = endX - touchStartX.current
+    touchStartX.current = null
+    if (Math.abs(delta) < 40) {
+      return
+    }
+    if (delta > 0) {
+      goPrev()
+    } else {
+      goNext()
+    }
+  }
+
   if (showFallback) {
     return (
-      <div className="photo-carousel photo-carousel--fallback" aria-hidden="true">
+      <div className="photo-carousel photo-carousel--fallback" aria-hidden="true" style={transitionStyle}>
         <span>{cityCode}</span>
       </div>
     )
   }
 
   const showControls = photos.length > 1
+  const outgoingSrc = state.previousSrc && state.previousSrc !== currentSrc ? state.previousSrc : null
 
   return (
     <div
       className="photo-carousel"
+      style={transitionStyle}
       role="region"
       aria-roledescription="carrusel"
       aria-label={alt}
       tabIndex={0}
       onKeyDown={onKeyDown}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
     >
+      {outgoingSrc ? (
+        <img
+          key={`prev-${outgoingSrc}`}
+          className="photo-carousel__img photo-carousel__img--leaving"
+          src={outgoingSrc}
+          srcSet={responsiveSrcSet(outgoingSrc)}
+          sizes="(min-width: 1100px) 1100px, 100vw"
+          alt=""
+          aria-hidden="true"
+        />
+      ) : null}
       <img
         key={currentSrc}
-        className={`photo-carousel__img photo-carousel__img--${direction}`}
+        className={`photo-carousel__img photo-carousel__img--active photo-carousel__img--${direction}`}
         src={currentSrc}
         srcSet={responsiveSrcSet(currentSrc)}
         sizes="(min-width: 1100px) 1100px, 100vw"
@@ -152,6 +198,7 @@ export function PhotoCarousel({ cityCode, alt }: PhotoCarouselProps) {
             nextFailed.add(index)
             return {
               ...current,
+              previousSrc: null,
               failed: nextFailed,
             }
           })

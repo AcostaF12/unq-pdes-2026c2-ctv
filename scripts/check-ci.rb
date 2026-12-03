@@ -81,7 +81,7 @@ load = YAML.load_file(File.join(ROOT, '.github/workflows/load-tests.yml'))
 load_events = load['on'] || load[true]
 check(load_events.keys == ['workflow_dispatch'], 'Load tests must only run manually')
 check(load['permissions'] == { 'contents' => 'read' }, 'Load tests must use a read-only token')
-scenarios = %w[catalog-load login-load last-seat-stress catalog-spike]
+scenarios = %w[catalog-load login-load last-seat-stress purchase-throughput cancel-rebuy double-cancel catalog-spike]
 check(load_events.dig('workflow_dispatch', 'inputs', 'scenario', 'options') == ['all'] + scenarios, 'Load tests must offer every scenario')
 check(load_events.dig('workflow_dispatch', 'inputs', 'target', 'options') == %w[runner vm], 'Load tests must target the runner or the VM')
 load_steps = load.fetch('jobs').fetch('k6').fetch('steps')
@@ -95,41 +95,52 @@ scenarios.each do |scenario|
   check(step['if'].include?("!cancelled() && steps.ready.outcome == 'success'"), "#{scenario} must run after earlier failures")
 end
 
+deploy_events = deploy['on'] || deploy[true]
+check(deploy_events.dig('push', 'branches') == ['main'], 'A push to main must run the release pipeline')
+check(deploy_events.dig('workflow_dispatch', 'inputs', 'action', 'options') == %w[deploy stop], 'Deploy must keep the manual deploy and stop actions')
 jobs = deploy.fetch('jobs')
 check(jobs.fetch('tests')['uses'] == './.github/workflows/e2e.yml', 'Deploy must reuse test workflow')
-check(jobs.fetch('tests')['if'] == "inputs.action == 'deploy'", 'Stop must skip tests')
+check(jobs.fetch('tests')['if'] == "inputs.action != 'stop'", 'Stop must skip tests')
 check(jobs.fetch('stop')['needs'].nil?, 'Stop must remain independent')
 %w[backend flights-service frontend].each do |mod|
   job = jobs.fetch(mod)
   check(job['uses'] == "./.github/workflows/#{mod}.yml", "Deploy must reuse #{mod} checks")
-  check(job['if'] == "inputs.action == 'deploy'", "Stop must skip #{mod}")
+  check(job['if'] == "inputs.action != 'stop'", "Stop must skip #{mod}")
   check(job.dig('with', 'checks-only') == true, "#{mod} must not publish during validation")
   check(!job['continue-on-error'], "#{mod} must propagate failures")
   workflow = YAML.load_file(File.join(ROOT, ".github/workflows/#{mod}.yml"))
   check(workflow.dig('jobs', 'build', 'permissions') == { 'contents' => 'read' }, "#{mod} checks must use a read-only token")
 end
 check(jobs.fetch('workflow-validation')['uses'] == './.github/workflows/workflow-validation.yml', 'Deploy must reuse workflow validation')
-check(jobs.fetch('workflow-validation')['if'] == "inputs.action == 'deploy'", 'Stop must skip workflow validation')
+check(jobs.fetch('workflow-validation')['if'] == "inputs.action != 'stop'", 'Stop must skip workflow validation')
 check(Array(jobs.fetch('publish')['needs']).sort == %w[backend flights-service frontend preflight tests workflow-validation], 'Publishing must require all passing checks')
-check(jobs.fetch('preflight')['if'] == "inputs.action == 'deploy'", 'Stop must skip the deploy preflight')
+check(jobs.fetch('preflight')['if'] == "inputs.action != 'stop'", 'Stop must skip the deploy preflight')
 check(jobs.fetch('publish')['if'].nil?, 'Publishing must not bypass failed checks')
 check(Array(jobs.fetch('deploy')['needs']).sort == %w[publish tests], 'Deploy must require tests and publishing')
-check(jobs.fetch('deploy')['if'] == "inputs.action == 'deploy'", 'Deploy must not bypass failure gating')
+check(jobs.fetch('deploy')['if'] == "inputs.action != 'stop'", 'Deploy must not bypass failure gating')
 publish = jobs.fetch('publish')
 check(publish.dig('strategy', 'matrix', 'service').sort == %w[backend flights-service frontend], 'Publish all three images')
 build = publish['steps'].find { |step| step['uses'].to_s.start_with?('docker/build-push-action@') }
 check(build.dig('with', 'tags').include?('${{ github.sha }}'), 'Published images must identify the tested SHA')
 ssh = jobs.fetch('deploy')['steps'].find { |step| step['uses'].to_s.start_with?('appleboy/ssh-action@') }
 script = ssh.dig('with', 'script')
-%w[backend flights-service frontend].each do |service|
-  check(script.include?("ghcr.io/acostaf12/ctv-#{service}:${{ github.sha }}"), "#{service} must deploy tested SHA")
-end
+check(script.include?("printf 'CTV_IMAGE_TAG=%s\\n' '${{ github.sha }}'"), 'Deploy must persist the tested SHA for future restarts')
+check(script.include?('--wait --wait-timeout 240'), 'Deploy must wait for application readiness')
+check(script.include?('logs --no-color --tail=80'), 'Failed readiness must print bounded application diagnostics')
 check(script.include?('set -eu'), 'Remote deploy must stop if image pull fails')
 
 # The JWT secret travels as an SSH environment variable, never inside the script text.
 check(!script.include?('secrets.'), 'Remote deploy script must not embed secrets')
 check(ssh.dig('env', 'JWT_SECRET') == '${{ secrets.JWT_SECRET }}' && ssh.dig('with', 'envs').to_s.split(',').include?('JWT_SECRET'), 'Deploy must pass JWT_SECRET to the VM')
 check(ssh.dig('env', 'VM_HOST') == '${{ secrets.VM_HOST }}' && ssh.dig('with', 'envs').to_s.split(',').include?('VM_HOST'), 'Deploy must pass VM_HOST to the VM for CORS')
+# A push must never start the VM: every step that touches it waits for the power-state check.
+deploy_steps = jobs.fetch('deploy')['steps']
+vm_check = deploy_steps.find { |step| step['id'] == 'vm' }.to_h['run'].to_s
+check(vm_check.include?('PowerState/running') && vm_check.include?('GITHUB_EVENT_NAME'), 'A push must only update a running VM')
+['Start VM', 'Wait for SSH', 'Deploy via SSH', 'Health check'].each do |name|
+  step = deploy_steps.find { |s| s['name'] == name }
+  check(step && step['if'] == "steps.vm.outputs.deploy == 'true'", "#{name} must wait for the VM power-state check")
+end
 health = jobs.fetch('deploy')['steps'].find { |step| step['name'] == 'Health check' }.to_h['run'].to_s
 check(health.include?('Origin: $origin') && health.include?('access-control-allow-origin: $origin') && health.include?('exit 1'), 'Deploy must fail when the API rejects the VM frontend origin')
 preflight = jobs.fetch('preflight').fetch('steps').map { |step| step['run'].to_s }.join("\n")
@@ -160,7 +171,7 @@ Dir.mktmpdir do |dir|
     stubs = <<~SH
       curl() { echo "curl $*" >> "#{log}"; cat "#{tarball}"; }
       sudo() { echo "unexpected sudo" >> "#{log}"; return 99; }
-      docker() { echo "docker $*" >> "#{log}"; cat > /dev/null; return 17; }
+      docker() { echo "docker $*" >> "#{log}"; return 17; }
     SH
     local_script = script.sub('cd /opt/ctv', "cd '#{vm}'").gsub('${{ github.sha }}', sha)
     _, _, result = Open3.capture3(env, 'sh', stdin_data: stubs + local_script)
@@ -190,6 +201,7 @@ Dir.mktmpdir do |dir|
   env_file = File.read(File.join(vm, '.env'))
   check(env_file.include?("SEED_ENABLED=false\n") && env_file.scan(/^JWT_SECRET=/).size == 1 &&
         env_file.include?("JWT_SECRET='#{jwt}'"), 'Deploy must store JWT_SECRET in .env keeping other settings')
+  check(env_file.lines.grep(/^CTV_IMAGE_TAG=/).map(&:chomp) == ["CTV_IMAGE_TAG=#{sha}"], 'Deploy must keep its release tag in .env')
   check(env_file.scan(/^CORS_ALLOWED_ORIGIN_PATTERNS=.*$/) == ['CORS_ALLOWED_ORIGIN_PATTERNS=http://203.0.113.7:8090'],
         'Deploy must allow the VM frontend origin in .env')
   unless Gem.win_platform?
@@ -222,6 +234,10 @@ prod = File.read(File.join(ROOT, 'docker-compose.prod.yml'))
   check(prod.match?(/^  #{Regexp.escape(service)}:\n    ports: !reset \[\]$/), "Production must not publish #{service} ports")
 end
 check(prod.include?('JWT_SECRET: ${JWT_SECRET:?'), 'Production must require JWT_SECRET')
+%w[backend flights-service frontend].each do |service|
+  check(prod.include?("ghcr.io/acostaf12/ctv-#{service}:${CTV_IMAGE_TAG:?"), "Production must require an explicit #{service} release")
+end
+check(health.include?(':8090/healthz') && health.include?(':8090/'), 'Deploy must verify the public frontend too')
 
 # Gradle jobs cache ~/.gradle between runs and retry only transient repository errors (HTTP 429).
 %w[backend flights-service].each do |mod|
@@ -285,6 +301,16 @@ check(kube_steps.any? { |step| step['uses'].to_s.start_with?('crazy-max/ghaction
 check(kube_steps.any? { |step| step['run'].to_s.include?('kubectl apply -k') }, 'Kubernetes CI must apply the Kustomize manifests')
 check(kube_steps.any? { |step| step['run'].to_s.include?('rollout status') }, 'Kubernetes CI must wait for the rollouts')
 check(kube_steps.any? { |step| step['run'].to_s.include?('delete pod') }, 'Kubernetes CI must prove that a deleted pod is replaced')
+check(kube_steps.any? { |step| step['run'].to_s.include?('GET /packages') && step['run'].to_s.include?('while replacing') }, 'Kubernetes CI must keep serving the catalog while a pod is replaced')
+k6 = kube_steps.find { |step| step['uses'].to_s.start_with?('grafana/setup-k6-action@') }
+check(!k6.nil? && k6.dig('with', 'k6-version') == '2.4.0', 'Kubernetes CI must run the same k6 as Load Tests')
+check(kube_steps.any? { |step| step['run'].to_s.include?('scripts/k8s-concurrency.sh') }, 'Kubernetes CI must run the concurrency scenarios against the cluster')
+concurrency = File.read(File.join(ROOT, 'scripts/k8s-concurrency.sh'))
+%w[last-seat-stress purchase-throughput cancel-rebuy double-cancel].each do |scenario|
+  check(concurrency.include?(scenario), "Kubernetes concurrency must run #{scenario}")
+end
+healing = kube_steps.find { |step| step['run'].to_s.include?('delete pod') }
+check(healing['if'].to_s.include?("steps.concurrency.outcome == 'failure'"), 'Self-healing must still run when a concurrency scenario fails')
 check(kube_steps.any? { |step| step['if'] == 'failure()' && step['run'].to_s.include?('logs') }, 'Kubernetes CI must print logs on failure')
 check(kube_steps.none? { |step| step['continue-on-error'] }, 'Kubernetes CI must propagate failures')
 check(kube_steps.none? { |step| step['uses'].to_s.start_with?('actions/upload-artifact@') }, 'CI must use logs only')

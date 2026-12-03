@@ -1,5 +1,6 @@
 package unq.pdes.backend.controller.exceptions
 
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException
 import jakarta.persistence.EntityNotFoundException
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
@@ -60,6 +61,11 @@ class ExceptionControllerAdvice {
     @ExceptionHandler(FlightsServiceUnavailableException::class)
     fun handleFlightsServiceUnavailableException(ex: FlightsServiceUnavailableException): ResponseEntity<ErrorDto> =
         buildResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.message ?: "Flights service is unavailable.")
+
+    /** The breaker is open: flights is not being called at all. Same answer as when it is down. */
+    @ExceptionHandler(CallNotPermittedException::class)
+    fun handleCallNotPermittedException(ex: CallNotPermittedException): ResponseEntity<ErrorDto> =
+        buildResponse(HttpStatus.SERVICE_UNAVAILABLE, "Flights service is unavailable.")
 
     @ExceptionHandler(RuntimeException::class)
     fun handleGenericException(ex: RuntimeException): ResponseEntity<ErrorDto> =

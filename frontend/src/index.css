@@ -23,6 +23,7 @@ body {
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.55;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -32,10 +33,15 @@ h2,
 h3 {
   font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  letter-spacing: -0.028em;
+  line-height: 1.12;
   margin: 0;
   color: var(--color-ink);
+}
+
+h1 {
+  font-weight: 400;
+  letter-spacing: -0.038em;
 }
 
 p {
@@ -47,21 +53,26 @@ button {
 }
 
 a {
-  color: var(--color-brand);
+  color: var(--color-ink);
+  text-underline-offset: 3px;
 }
 
 ::selection {
-  background: var(--color-secondary);
+  background: color-mix(in srgb, var(--color-brand) 22%, transparent);
+  color: var(--color-ink);
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 
 p[class*='eyebrow']:not(.hero__eyebrow) {
   color: var(--color-brand);
   font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 11px;
 }
 
 .page-center {

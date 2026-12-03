@@ -7,28 +7,42 @@ interface HotelPhotoProps {
   alt: string
   cityCode: string
   size?: 'default' | 'large'
+  viewTransitionName?: string
 }
 
-export function HotelPhoto({ src, alt, cityCode, size = 'default' }: HotelPhotoProps) {
+export function HotelPhoto({
+  src,
+  alt,
+  cityCode,
+  size = 'default',
+  viewTransitionName,
+}: HotelPhotoProps) {
   const [failedSrcs, setFailedSrcs] = useState<ReadonlySet<string>>(() => new Set())
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
   const citySrc = photosForCity(cityCode)[0]
   const hotelUsable = Boolean(src) && !isUnusableHotelPhotoUrl(src) && !failedSrcs.has(src)
   const cityUsable = Boolean(citySrc) && !failedSrcs.has(citySrc)
   const displaySrc = hotelUsable ? src : cityUsable ? citySrc : null
-  const classes = ['hotel-photo', size === 'large' ? 'hotel-photo--large' : '']
+  const isLoaded = displaySrc !== null && loadedSrc === displaySrc
+  const classes = [
+    'hotel-photo',
+    size === 'large' ? 'hotel-photo--large' : '',
+    isLoaded ? 'hotel-photo--loaded' : '',
+  ]
     .filter(Boolean)
     .join(' ')
+  const transitionStyle = viewTransitionName ? { viewTransitionName } : undefined
 
   if (!displaySrc) {
     return (
-      <div className={`${classes} hotel-photo--fallback`} aria-hidden="true">
+      <div className={`${classes} hotel-photo--fallback`} aria-hidden="true" style={transitionStyle}>
         <span>{cityCode}</span>
       </div>
     )
   }
 
   return (
-    <div className={classes}>
+    <div className={classes} style={transitionStyle}>
       <img
         className="hotel-photo__img"
         src={displaySrc}
@@ -37,6 +51,7 @@ export function HotelPhoto({ src, alt, cityCode, size = 'default' }: HotelPhotoP
         alt={alt}
         loading={size === 'large' ? 'eager' : 'lazy'}
         decoding="async"
+        onLoad={() => setLoadedSrc(displaySrc)}
         onError={() => {
           setFailedSrcs((current) => {
             const next = new Set(current)

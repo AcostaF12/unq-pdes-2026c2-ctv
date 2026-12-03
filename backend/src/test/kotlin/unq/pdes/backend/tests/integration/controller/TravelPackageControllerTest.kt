@@ -441,6 +441,26 @@ class TravelPackageControllerTest {
         mvc.perform(postPackage(request)).andExpect(status().isForbidden)
     }
 
+    @Test
+    @WithAnonymousUser
+    fun `23 - GET catalog endpoints without authentication should succeed while packages agency stays protected`() {
+        val travelPackage = factory.packageNamed("París Romántico")
+
+        mvc
+            .perform(get("/packages"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.content[0].name").value("París Romántico"))
+        mvc
+            .perform(get("/packages/{id}", travelPackage.id))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.name").value("París Romántico"))
+        mvc.perform(get("/hotels")).andExpect(status().isOk)
+        mvc.perform(get("/hotels/{id}", travelPackage.hotel.id)).andExpect(status().isOk)
+        mvc.perform(get("/cities")).andExpect(status().isOk)
+        mvc.perform(get("/agencies")).andExpect(status().isOk)
+        mvc.perform(get("/packages/agency")).andExpect(status().isForbidden)
+    }
+
     private fun postPackage(request: TravelPackageRequestDto) =
         post("/packages").contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(request))
 
@@ -457,7 +477,7 @@ class TravelPackageControllerTest {
         ExternalFlightDto(
             id = id,
             airline = "Aerolineas Argentinas",
-            flightDate = LocalDate.of(2026, 12, 1),
+            flightDate = LocalDate.now().plusDays(if (id == 1L) 30 else 37),
             departureTime = LocalTime.of(8, 0),
             origin = origin,
             destination = destination,

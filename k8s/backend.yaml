@@ -48,6 +48,8 @@ spec:
       labels:
         app.kubernetes.io/name: backend
     spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
       # Seguridad a nivel pod: si la imagen intentara correr como root, el pod no arranca.
       securityContext:
         # El usuario app creado en la imagen (uid 10001).

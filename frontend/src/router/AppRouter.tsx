@@ -3,6 +3,10 @@ import { Login } from '../pages/Login/Login'
 import { Register } from '../pages/Register/Register'
 import { NotFound } from '../pages/NotFound/NotFound'
 import { ErrorPage } from '../pages/Error/ErrorPage'
+import { PackageList } from '../pages/Packages/PackageList'
+import { PackageDetail } from '../pages/Packages/PackageDetail'
+import { Hotels } from '../pages/Hotels/Hotels'
+import { HotelDetail } from '../pages/HotelDetail/HotelDetail'
 import { AppShell } from '../components/AppShell/AppShell'
 import { RequireAuth } from '../auth/RequireAuth'
 import { RequireAdmin } from '../auth/RequireAdmin'
@@ -12,15 +16,11 @@ import { HOME_PATH } from './paths'
 import { adminRoute } from './adminRoutes'
 import { lazyPage } from './lazyPage'
 
-const PackageList = lazyPage(() => import('../pages/Packages/PackageList'), 'PackageList')
-const PackageDetail = lazyPage(() => import('../pages/Packages/PackageDetail'), 'PackageDetail')
 const Favorites = lazyPage(() => import('../pages/Favorites/Favorites'), 'Favorites')
 const Purchases = lazyPage(() => import('../pages/Purchases/Purchases'), 'Purchases')
 const PurchaseDetail = lazyPage(() => import('../pages/Purchases/PurchaseDetail'), 'PurchaseDetail')
 const AgencyPackages = lazyPage(() => import('../pages/Agency/AgencyPackages'), 'AgencyPackages')
 const AgencySales = lazyPage(() => import('../pages/Purchases/AgencySales'), 'AgencySales')
-const Hotels = lazyPage(() => import('../pages/Hotels/Hotels'), 'Hotels')
-const HotelDetail = lazyPage(() => import('../pages/HotelDetail/HotelDetail'), 'HotelDetail')
 const HotelForm = lazyPage(() => import('../pages/HotelForm/HotelForm'), 'HotelForm')
 const Profile = lazyPage(() => import('../pages/Profile/Profile'), 'Profile')
 
@@ -47,74 +47,95 @@ const router = createBrowserRouter([
         ),
       },
       {
-        element: (
-          <RequireAuth>
-            <AppShell />
-          </RequireAuth>
-        ),
+        element: <AppShell />,
         children: [
           { path: 'trips', element: <PackageList /> },
           { path: 'trips/:id', element: <PackageDetail /> },
           {
             path: 'favorites',
             element: (
-              <RequireBuyer>
-                <Favorites />
-              </RequireBuyer>
+              <RequireAuth>
+                <RequireBuyer>
+                  <Favorites />
+                </RequireBuyer>
+              </RequireAuth>
             ),
           },
           {
             path: 'purchases',
             element: (
-              <RequireBuyer>
-                <Purchases />
-              </RequireBuyer>
+              <RequireAuth>
+                <RequireBuyer>
+                  <Purchases />
+                </RequireBuyer>
+              </RequireAuth>
             ),
           },
           {
             path: 'purchases/:id',
             element: (
-              <RequireBuyerOrAgency>
-                <PurchaseDetail />
-              </RequireBuyerOrAgency>
+              <RequireAuth>
+                <RequireBuyerOrAgency>
+                  <PurchaseDetail />
+                </RequireBuyerOrAgency>
+              </RequireAuth>
             ),
           },
           {
             path: 'agency',
             element: (
-              <RequireAgency>
-                <AgencyPackages />
-              </RequireAgency>
+              <RequireAuth>
+                <RequireAgency>
+                  <AgencyPackages />
+                </RequireAgency>
+              </RequireAuth>
             ),
           },
           {
             path: 'agency/sales',
             element: (
-              <RequireAgency>
-                <AgencySales />
-              </RequireAgency>
+              <RequireAuth>
+                <RequireAgency>
+                  <AgencySales />
+                </RequireAgency>
+              </RequireAuth>
             ),
           },
           { path: 'hotels', element: <Hotels /> },
           {
             path: 'hotels/new',
             element: (
-              <RequireAdmin>
-                <HotelForm />
-              </RequireAdmin>
+              <RequireAuth>
+                <RequireAdmin>
+                  <HotelForm />
+                </RequireAdmin>
+              </RequireAuth>
             ),
           },
           { path: 'hotels/:id', element: <HotelDetail /> },
           {
             path: 'hotels/:id/edit',
             element: (
-              <RequireAdmin>
-                <HotelForm />
-              </RequireAdmin>
+              <RequireAuth>
+                <RequireAdmin>
+                  <HotelForm />
+                </RequireAdmin>
+              </RequireAuth>
             ),
           },
-          adminRoute,
-          { path: 'profile', element: <Profile /> },
+          {
+            element: <RequireAuth>{adminRoute.element}</RequireAuth>,
+            path: adminRoute.path,
+            children: adminRoute.children,
+          },
+          {
+            path: 'profile',
+            element: (
+              <RequireAuth>
+                <Profile />
+              </RequireAuth>
+            ),
+          },
         ],
       },
       { path: 'test-error', element: <ErrorPage /> },

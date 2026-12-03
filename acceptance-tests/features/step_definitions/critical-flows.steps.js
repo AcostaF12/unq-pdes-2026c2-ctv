@@ -220,7 +220,7 @@ Given('existe un paquete cuyo vuelo de regreso no tiene disponibilidad', async f
       origin: 'PAR',
       destination: 'BUE',
       capacity: 1,
-      availability: 0,
+      availability: 1,
     },
   })
   assert.equal(returnResponse.status, 201)
@@ -230,6 +230,14 @@ Given('existe un paquete cuyo vuelo de regreso no tiene disponibilidad', async f
     outbound: outboundResponse.body,
     returnFlight: returnResponse.body,
   })
+
+  // El backend exige lugares disponibles al publicar, así que el último asiento
+  // del regreso se vende después de crear el paquete.
+  const sale = await flightsRequest(`/flights/${returnResponse.body.id}/sales`, {
+    method: 'POST',
+    body: { passengerName: 'Pasajero Aceptación' },
+  })
+  assert.equal(sale.status, 201, JSON.stringify(sale.body))
 })
 
 Then('no queda una compra registrada', async function () {

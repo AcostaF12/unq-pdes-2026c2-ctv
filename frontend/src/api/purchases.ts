@@ -69,8 +69,8 @@ export async function hasPurchasedPackage(packageId: number): Promise<boolean> {
   return data
 }
 
-export async function buyPackage(packageId: number): Promise<Purchase> {
-  const { data } = await apiClient.post<Purchase>('/purchases', { packageId })
+export async function buyPackage(packageId: number, expectedPrice?: number): Promise<Purchase> {
+  const { data } = await apiClient.post<Purchase>('/purchases', { packageId, ...(expectedPrice !== undefined ? { expectedPrice } : {}) })
   return data
 }
 

@@ -52,7 +52,7 @@ class TravelPackageController(
     )
     @GetMapping
     fun search(
-        @AuthenticationPrincipal principal: UserDetails,
+        @AuthenticationPrincipal principal: UserDetails?,
         @ModelAttribute request: TravelPackageSearchRequestDto,
         @PageableDefault(size = 20, sort = ["name"]) pageable: Pageable,
     ): ResponseEntity<PageDto<TravelPackageDto>> {
@@ -60,7 +60,7 @@ class TravelPackageController(
             travelPackageService.search(
                 request.toCriteria(),
                 pageable,
-                includeInactiveAgencies = principal.authorities.any { it.authority == "ROLE_ADMIN" },
+                includeInactiveAgencies = principal?.authorities?.any { it.authority == "ROLE_ADMIN" } == true,
             )
         val summaries = reviewService.summarize(packages.content.mapNotNull { it.id })
         return ResponseEntity.ok(PageDto.from(packages) { TravelPackageDto.fromModel(it, summaries[it.id]) })
