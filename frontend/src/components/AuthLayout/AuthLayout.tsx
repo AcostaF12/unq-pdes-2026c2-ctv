@@ -2,11 +2,13 @@ import type { ReactNode } from 'react'
 import { BrandMark } from '../BrandMark/BrandMark'
 import { SceneBackdrop } from '../HeroScene/HeroScene'
 import './AuthLayout.css'
+import { ThemeToggle } from '../ThemeToggle/ThemeToggle'
 
 /** Split screen for login/register: brand scene on the left, the form on the right. */
 export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="auth">
+      <ThemeToggle />
       <aside className="auth__scene" aria-hidden="true">
         <SceneBackdrop variant="auth" />
         <div className="auth__brand">

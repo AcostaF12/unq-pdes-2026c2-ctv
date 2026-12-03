@@ -513,7 +513,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--color-ink);
-  background: rgb(255 255 255 / 0.92);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
   backdrop-filter: blur(10px);
   border: 1px solid rgb(214 182 125 / 0.35);
   padding: 6px 14px;
@@ -748,7 +748,7 @@
   gap: var(--space-4);
   width: min(560px, calc(100vw - 24px));
   padding: 10px 12px 10px 20px;
-  background: rgb(255 255 255 / 0.9);
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
   backdrop-filter: saturate(170%) blur(20px);
   -webkit-backdrop-filter: saturate(170%) blur(20px);
   border: 1px solid color-mix(in srgb, var(--color-brand) 30%, var(--color-line));
@@ -1215,7 +1215,7 @@
   place-items: center;
   border-radius: 50%;
   border: 1px solid var(--color-line);
-  background: rgb(255 255 255 / 0.96);
+  background: color-mix(in srgb, var(--color-surface) 96%, transparent);
   color: var(--color-ink);
   font-family: var(--font-display);
   font-size: 18px;
@@ -1351,7 +1351,7 @@
   font-size: 14px;
   line-height: 1;
   color: var(--color-ink);
-  background: #fff;
+  background: var(--color-surface);
   border: 0;
   border-radius: 50%;
   cursor: pointer;
@@ -1742,7 +1742,7 @@ li.catalog__card h2 {
   gap: 10px 28px;
   border-radius: var(--radius);
   border: 1px solid var(--color-line);
-  background: rgb(255 255 255 / 0.8);
+  background: color-mix(in srgb, var(--color-surface) 80%, transparent);
 }
 
 .trust-strip li {

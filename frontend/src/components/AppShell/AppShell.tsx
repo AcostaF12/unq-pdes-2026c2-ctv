@@ -7,6 +7,7 @@ import { AccountMenu } from '../AccountMenu/AccountMenu'
 import { BrandMark } from '../BrandMark/BrandMark'
 import { PageFallback } from '../PageFallback/PageFallback'
 import './AppShell.css'
+import { ThemeToggle } from '../ThemeToggle/ThemeToggle'
 
 const supportsViewTransitions =
   typeof document !== 'undefined' && typeof document.startViewTransition === 'function'
@@ -98,6 +99,7 @@ export function AppShell() {
           ) : null}
         </nav>
         <div className="app-shell__session">
+          <ThemeToggle />
           {user ? (
             <AccountMenu
               firstName={user.firstName}
