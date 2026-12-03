@@ -240,11 +240,15 @@ jobs:
             release_compose --profile monitoring pull
             # --wait checks readiness of both APIs and the actual frontend index. On a cold start the whole
             # stack boots at once and Elasticsearch alone needs about 5 minutes on the VM.
-            if ! release_compose --profile monitoring up -d --no-build --remove-orphans --wait --wait-timeout 480; then
+            # kibana-setup is a one-shot job: --wait reports its normal exit (0) as a failure, so it runs apart.
+            services=$(release_compose --profile monitoring config --services | grep -vx kibana-setup)
+            # shellcheck disable=SC2086 # one argument per service
+            if ! release_compose --profile monitoring up -d --no-build --remove-orphans --wait --wait-timeout 480 $services; then
               release_compose --profile monitoring ps
               release_compose --profile monitoring logs --no-color --tail=80 backend flights-service frontend
               exit 1
             fi
+            release_compose --profile monitoring up -d --no-build kibana-setup
             if [ "$monitoring_changed" = true ]; then
               # Prometheus, Grafana and Logstash only read their config at startup.
               release_compose --profile monitoring restart prometheus grafana logstash
