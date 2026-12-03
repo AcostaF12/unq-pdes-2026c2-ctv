@@ -286,6 +286,46 @@ class FlightServiceTest {
         assertEquals(2, flightService.findById(inbound.id!!).availability)
     }
 
+    @Test
+    fun `19 - sellBatch validates batch input, missing flights and conflicting key reuse`() {
+        val flight = factory.flightWithAvailability(2)
+        val otherFlight = factory.flightWithAvailability(2)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.sellBatch(emptyList())
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.sellBatch(listOf(BatchSeatSale(flight.id!!, "Bruno Buyer", "   ")))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.sellBatch(
+                listOf(
+                    BatchSeatSale(flight.id!!, "Bruno Buyer", "dup-key"),
+                    BatchSeatSale(otherFlight.id!!, "Bruno Buyer", "dup-key"),
+                ),
+            )
+        }
+        assertThrows(EntityNotFoundException::class.java) {
+            flightService.sellBatch(listOf(BatchSeatSale(99999L, "Bruno Buyer", "missing-flight")))
+        }
+
+        flightService.sellBatch(listOf(BatchSeatSale(flight.id!!, "Bruno Buyer", "locked-key")))
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.sellBatch(listOf(BatchSeatSale(otherFlight.id!!, "Bruno Buyer", "locked-key")))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.sellBatch(listOf(BatchSeatSale(flight.id!!, "Other Person", "locked-key")))
+        }
+
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.releaseByKeys(emptyList())
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.releaseByKeys(listOf("   "))
+        }
+        assertEquals(1, flightService.findById(flight.id!!).availability)
+    }
+
     private fun sales(outcome: String): Double = counter(FlightMetrics.SEAT_SALES, outcome)
 
     private fun releases(outcome: String): Double = counter(FlightMetrics.SEAT_RELEASES, outcome)

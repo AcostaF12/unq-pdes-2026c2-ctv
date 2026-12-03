@@ -358,4 +358,23 @@ class FlightControllerTest {
         mvc.perform(get("/flights/{id}", outbound.id)).andExpect(jsonPath("$.availability").value(1))
         mvc.perform(get("/flights/{id}", inbound.id)).andExpect(jsonPath("$.availability").value(1))
     }
+
+    @Test
+    fun `DELETE sale restores seat availability`() {
+        val flight = factory.flightWithAvailability(1)
+        val created =
+            mvc
+                .perform(
+                    post("/flights/{id}/sales", flight.id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""{"passengerName":"Bruno Buyer"}"""),
+                ).andExpect(status().isCreated)
+                .andReturn()
+                .response
+                .contentAsString
+        val saleId = Regex(""""id":(\d+)""").find(created)!!.groupValues[1].toLong()
+
+        mvc.perform(delete("/flights/sales/{id}", saleId)).andExpect(status().isNoContent)
+        mvc.perform(get("/flights/{id}", flight.id)).andExpect(jsonPath("$.availability").value(1))
+    }
 }
