@@ -94,4 +94,5 @@ services:
     mem_limit: 1g
     cpus: 0.25
     environment:
-      NODE_OPTIONS: --max-old-space-size=320
+      # Kibana 8.15 ran out of Node heap with 320 MB and restarted in a loop.
+      NODE_OPTIONS: --max-old-space-size=768
