@@ -457,6 +457,7 @@ En la VM solo se publican 8080, 8090, 3001, 5601 y 9411; las bases (5433, 5434),
 ## 📚 Documentación
 
 - [MER](docs/mer.puml) ([imagen](docs/mer.png))
+- [Guía de arquitectura y demo (HTML)](docs/arquitectura-demo.html): visión, arquitectura, venta y consistencia, testing, estrés, administración y guion de demo. Se abre en el navegador, sin servidor.
 - [Flujo de la aplicación](docs/flujo-de-la-aplicacion.md)
 - [Guion de demo](docs/demo.md)
 - [Funciones del administrador](docs/admin.md)
