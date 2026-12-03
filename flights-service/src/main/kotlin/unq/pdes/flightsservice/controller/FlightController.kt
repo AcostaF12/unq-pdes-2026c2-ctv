@@ -11,11 +11,15 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import unq.pdes.flightsservice.controller.dtos.models.BatchFlightSaleResponseDto
 import unq.pdes.flightsservice.controller.dtos.models.FlightDto
 import unq.pdes.flightsservice.controller.dtos.models.FlightSaleDto
+import unq.pdes.flightsservice.controller.dtos.requests.BatchFlightSaleRequestDto
 import unq.pdes.flightsservice.controller.dtos.requests.FlightRequestDto
 import unq.pdes.flightsservice.controller.dtos.requests.FlightSaleRequestDto
+import unq.pdes.flightsservice.controller.dtos.requests.ReleaseByKeysRequestDto
 import unq.pdes.flightsservice.controller.dtos.requests.SaleRequestDto
+import unq.pdes.flightsservice.model.BatchSeatSale
 import unq.pdes.flightsservice.service.FlightService
 import java.time.LocalDate
 
@@ -74,6 +78,31 @@ class FlightController(
         @PathVariable id: Long,
     ): ResponseEntity<Void> {
         flightService.cancelSale(id)
+        return ResponseEntity.noContent().build()
+    }
+
+    @PostMapping("/flights/sales/batch")
+    fun sellBatch(
+        @Valid @RequestBody request: BatchFlightSaleRequestDto,
+    ): ResponseEntity<BatchFlightSaleResponseDto> {
+        val sales =
+            flightService.sellBatch(
+                request.items.map { item ->
+                    BatchSeatSale(
+                        flightId = item.flightId,
+                        passengerName = item.passengerName,
+                        reservationKey = item.reservationKey,
+                    )
+                },
+            )
+        return ResponseEntity.status(HttpStatus.CREATED).body(BatchFlightSaleResponseDto.from(sales))
+    }
+
+    @PostMapping("/flights/sales/release-by-keys")
+    fun releaseByKeys(
+        @Valid @RequestBody request: ReleaseByKeysRequestDto,
+    ): ResponseEntity<Void> {
+        flightService.releaseByKeys(request.reservationKeys)
         return ResponseEntity.noContent().build()
     }
 }

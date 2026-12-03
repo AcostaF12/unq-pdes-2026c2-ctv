@@ -314,4 +314,48 @@ class FlightControllerTest {
             .perform(delete("/vuelos"))
             .andExpect(status().isMethodNotAllowed)
     }
+
+    @Test
+    fun `POST batch sales creates both sales atomically and release-by-keys restores them`() {
+        val outbound = factory.flightWithAvailability(1)
+        val inbound = factory.flightWithAvailability(1)
+        val soldOut = factory.flightWithAvailability(0)
+
+        mvc
+            .perform(
+                post("/flights/sales/batch")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        """{"items":[
+                            {"flightId":${outbound.id},"passengerName":"Bruno Buyer","reservationKey":"k-fail-1"},
+                            {"flightId":${soldOut.id},"passengerName":"Bruno Buyer","reservationKey":"k-fail-2"}
+                        ]}""",
+                    ),
+            ).andExpect(status().isBadRequest)
+        mvc.perform(get("/flights/{id}", outbound.id)).andExpect(jsonPath("$.availability").value(1))
+
+        mvc
+            .perform(
+                post("/flights/sales/batch")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        """{"items":[
+                            {"flightId":${outbound.id},"passengerName":"Bruno Buyer","reservationKey":"k-ok-1"},
+                            {"flightId":${inbound.id},"passengerName":"Bruno Buyer","reservationKey":"k-ok-2"}
+                        ]}""",
+                    ),
+            ).andExpect(status().isCreated)
+            .andExpect(jsonPath("$.sales.length()").value(2))
+        mvc.perform(get("/flights/{id}", outbound.id)).andExpect(jsonPath("$.availability").value(0))
+        mvc.perform(get("/flights/{id}", inbound.id)).andExpect(jsonPath("$.availability").value(0))
+
+        mvc
+            .perform(
+                post("/flights/sales/release-by-keys")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"reservationKeys":["k-ok-1","k-ok-2"]}"""),
+            ).andExpect(status().isNoContent)
+        mvc.perform(get("/flights/{id}", outbound.id)).andExpect(jsonPath("$.availability").value(1))
+        mvc.perform(get("/flights/{id}", inbound.id)).andExpect(jsonPath("$.availability").value(1))
+    }
 }

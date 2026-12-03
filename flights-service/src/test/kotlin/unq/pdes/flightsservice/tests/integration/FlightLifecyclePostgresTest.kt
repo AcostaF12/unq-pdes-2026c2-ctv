@@ -21,6 +21,7 @@ import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
 import unq.pdes.flightsservice.config.bootstrap.DataBootstrap
+import unq.pdes.flightsservice.model.BatchSeatSale
 import unq.pdes.flightsservice.model.DemoSeatReservation
 import unq.pdes.flightsservice.persistence.jpa.FlightRepository
 import unq.pdes.flightsservice.persistence.jpa.FlightSaleRepository
@@ -224,6 +225,44 @@ class FlightLifecyclePostgresTest {
             assertEquals(1, futures.count { it.get(15, TimeUnit.SECONDS) })
             assertEquals(1, service.findById(flight.id!!).availability)
             assertEquals(0, sales.count())
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `concurrent sellBatch on last seat never deadlocks and never causes transient sold out on the other flight`() {
+        val outbound = custom(1)
+        val inbound = custom(1)
+        val executor = Executors.newFixedThreadPool(2)
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        try {
+            val futures =
+                listOf(
+                    listOf(
+                        BatchSeatSale(outbound.id!!, "Buyer 1", "k1-out"),
+                        BatchSeatSale(inbound.id!!, "Buyer 1", "k1-in"),
+                    ),
+                    listOf(
+                        BatchSeatSale(inbound.id!!, "Buyer 2", "k2-in"),
+                        BatchSeatSale(outbound.id!!, "Buyer 2", "k2-out"),
+                    ),
+                ).map { batch ->
+                    executor.submit(
+                        Callable {
+                            ready.countDown()
+                            check(start.await(10, TimeUnit.SECONDS))
+                            runCatching { service.sellBatch(batch) }.isSuccess
+                        },
+                    )
+                }
+            assertTrue(ready.await(10, TimeUnit.SECONDS))
+            start.countDown()
+            assertEquals(1, futures.count { it.get(15, TimeUnit.SECONDS) })
+            assertEquals(0, service.findById(outbound.id!!).availability)
+            assertEquals(0, service.findById(inbound.id!!).availability)
+            assertEquals(2, sales.count())
         } finally {
             executor.shutdownNow()
         }

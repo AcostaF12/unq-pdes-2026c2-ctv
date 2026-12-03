@@ -28,6 +28,9 @@ class FlightSale private constructor(
     @Column(name = "seed_key", unique = true, length = 300)
     var seedKey: String? = null
 
+    @Column(name = "reservation_key", unique = true, length = 120)
+    var reservationKey: String? = builder.reservationKey
+
     override fun equals(other: Any?): Boolean = (other is FlightSale) && id == other.id
 
     override fun hashCode(): Int = id.hashCode()
@@ -38,6 +41,7 @@ class FlightSale private constructor(
         var id: Long? = null
         var flight: Flight? = null
         var passengerName: String? = null
+        var reservationKey: String? = null
 
         fun id(id: Long?) =
             apply {
@@ -53,6 +57,14 @@ class FlightSale private constructor(
             apply {
                 require(passengerName.isNotBlank()) { "The sale must have a passenger name." }
                 this.passengerName = passengerName
+            }
+
+        fun reservationKey(reservationKey: String?) =
+            apply {
+                if (reservationKey != null) {
+                    require(reservationKey.isNotBlank()) { "The reservation key must not be blank." }
+                }
+                this.reservationKey = reservationKey
             }
 
         fun build(): FlightSale {
