@@ -18,7 +18,11 @@ html {
 
 body {
   margin: 0;
-  background: var(--color-bg);
+  background:
+    radial-gradient(85% 42% at 50% -10%, rgb(15 76 129 / 0.07), transparent 70%),
+    radial-gradient(45% 38% at 96% 100%, rgb(184 115 42 / 0.05), transparent 70%),
+    var(--color-bg);
+  background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-body);
   font-size: 16px;

@@ -132,6 +132,31 @@ export function CheckoutDialog({
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >
+        {status === 'review' || status === 'processing' || (status === 'success' && purchase) ? (
+          <ol className="checkout__stepper" aria-label="Progreso de reserva">
+            <li className={status === 'review' ? 'checkout__stepper-item checkout__stepper-item--active' : 'checkout__stepper-item checkout__stepper-item--done'}>
+              <span className="checkout__stepper-num" aria-hidden="true">1</span>
+              <span>Revisión</span>
+            </li>
+            <li
+              className={
+                status === 'processing'
+                  ? 'checkout__stepper-item checkout__stepper-item--active'
+                  : status === 'success'
+                    ? 'checkout__stepper-item checkout__stepper-item--done'
+                    : 'checkout__stepper-item'
+              }
+            >
+              <span className="checkout__stepper-num" aria-hidden="true">2</span>
+              <span>Reserva</span>
+            </li>
+            <li className={status === 'success' ? 'checkout__stepper-item checkout__stepper-item--active' : 'checkout__stepper-item'}>
+              <span className="checkout__stepper-num" aria-hidden="true">3</span>
+              <span>Confirmación</span>
+            </li>
+          </ol>
+        ) : null}
+
         {status === 'review' ? (
           <div key="review" className="checkout__stage">
             <p className="checkout__eyebrow">Último paso</p>
@@ -182,10 +207,13 @@ export function CheckoutDialog({
                 <dd>{passengerName}</dd>
               </div>
             </dl>
-            <p className="checkout__total">
-              <span>Total a pagar</span>
+            <div className="checkout__total">
+              <div>
+                <span>Total a pagar</span>
+                <small className="checkout__total-note">Precio final en USD · Vuelos + hotel incluidos</small>
+              </div>
               <strong>USD {detail.price}</strong>
-            </p>
+            </div>
             {error ? (
               <p className="catalog__error" role="alert">
                 {error}

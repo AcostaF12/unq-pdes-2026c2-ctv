@@ -12,6 +12,8 @@
 }
 
 .toast {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -72,6 +74,28 @@
 
 .toast__close:hover {
   opacity: 1;
+}
+
+.toast__progress {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--color-brand), #e2c48c);
+  transform-origin: left;
+  animation: toast-countdown 3600ms linear forwards;
+}
+
+.toast--error .toast__progress {
+  background: var(--color-error);
+}
+
+@keyframes toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 
 @keyframes toast-in {

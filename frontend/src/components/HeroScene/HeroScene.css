@@ -8,12 +8,14 @@
   padding: var(--space-5) var(--space-5) 96px;
   color: #fff;
   background:
-    radial-gradient(85% 95% at 92% 0%, rgb(196 154 88 / 0.16), transparent 60%),
-    radial-gradient(60% 70% at 10% 100%, rgb(255 255 255 / 0.04), transparent 55%),
-    linear-gradient(140deg, #0d0f13 0%, #151820 55%, #1d212b 100%);
-  border: 1px solid rgb(214 182 125 / 0.18);
-  border-radius: 26px;
-  box-shadow: var(--shadow-hard);
+    radial-gradient(85% 95% at 92% 0%, rgb(184 115 42 / 0.2), transparent 58%),
+    radial-gradient(65% 80% at 12% 100%, rgb(15 76 129 / 0.45), transparent 62%),
+    linear-gradient(135deg, #091529 0%, #102544 54%, #173561 100%);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 24px;
+  box-shadow:
+    var(--shadow-hard),
+    inset 0 1px 0 rgb(255 255 255 / 0.1);
 }
 
 .hero::before {

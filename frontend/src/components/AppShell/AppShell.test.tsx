@@ -127,6 +127,7 @@ describe('AppShell', () => {
     )
 
     expect(await screen.findByRole('link', { name: 'Paquetes' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Vuelos' })).toHaveAttribute('href', '/flights')
     expect(screen.getByRole('link', { name: 'Hoteles' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ingresar' })).toHaveAttribute('href', '/login')
     expect(screen.getByRole('link', { name: 'Crear cuenta' })).toHaveAttribute('href', '/register')

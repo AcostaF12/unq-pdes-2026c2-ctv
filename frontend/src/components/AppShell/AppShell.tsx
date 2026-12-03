@@ -1,7 +1,8 @@
-import { Suspense, useEffect, useRef } from 'react'
+import { Suspense, useContext, useEffect, useRef, useState } from 'react'
+import { QueryClientContext } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
-import { ADMIN_PATH, LOGIN_PATH } from '../../router/paths'
+import { ADMIN_PATH, FLIGHTS_PATH, LOGIN_PATH } from '../../router/paths'
 import { AccountMenu } from '../AccountMenu/AccountMenu'
 import { BrandMark } from '../BrandMark/BrandMark'
 import { PageFallback } from '../PageFallback/PageFallback'
@@ -10,10 +11,29 @@ import './AppShell.css'
 const supportsViewTransitions =
   typeof document !== 'undefined' && typeof document.startViewTransition === 'function'
 
+function useGlobalLoading(): boolean {
+  const queryClient = useContext(QueryClientContext)
+  const [fetching, setFetching] = useState(false)
+
+  useEffect(() => {
+    if (!queryClient) {
+      return
+    }
+    const sync = () => {
+      setFetching(queryClient.isFetching() > 0)
+    }
+    sync()
+    return queryClient.getQueryCache().subscribe(sync)
+  }, [queryClient])
+
+  return fetching
+}
+
 export function AppShell() {
   const { user, isAdmin, isBuyer, isAgency, logout } = useAuth()
   const location = useLocation()
   const { pathname } = location
+  const isGlobalLoading = useGlobalLoading()
 
   const mainRef = useRef<HTMLElement>(null)
   const firstRender = useRef(true)
@@ -34,12 +54,19 @@ export function AppShell() {
         Saltar al contenido
       </a>
       <header className="app-shell__header">
+        <div
+          className={isGlobalLoading ? 'app-shell__progress app-shell__progress--active' : 'app-shell__progress'}
+          aria-hidden="true"
+        />
         <NavLink className="app-shell__brand" to="/trips" aria-label="Compra Tu Viaje" viewTransition>
           <BrandMark />
         </NavLink>
         <nav className="app-shell__nav" aria-label="Principal">
           <NavLink to="/trips" viewTransition>
             Paquetes
+          </NavLink>
+          <NavLink to={FLIGHTS_PATH} end viewTransition>
+            Vuelos
           </NavLink>
           <NavLink to="/hotels" end viewTransition>
             Hoteles
@@ -91,7 +118,10 @@ export function AppShell() {
         </div>
       </header>
       <main id="main-content" ref={mainRef} tabIndex={-1} className="app-shell__main">
-        <div className={supportsViewTransitions ? 'app-shell__stage' : 'app-shell__stage page-transition'}>
+        <div
+          key={supportsViewTransitions ? undefined : pathname}
+          className={supportsViewTransitions ? 'app-shell__stage' : 'app-shell__stage page-transition'}
+        >
           <Suspense fallback={<PageFallback />}>
             <Outlet />
           </Suspense>
