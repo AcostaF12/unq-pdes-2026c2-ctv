@@ -352,6 +352,41 @@ footer{max-width:1040px;margin:60px auto 0;padding:24px;border-top:1px solid var
     </tbody>
   </table></div>
 
+  <h3 class="sec">Concurrencia: dos compradores, un solo asiento</h3>
+  <p class="sub">Los dos ven “queda 1 lugar”, los dos pulsan <i>Comprar</i> casi a la vez y los dos pasan la validación inicial, que no bloquea nada. <b>Quién se lleva el asiento lo decide la fila del vuelo en PostgreSQL</b>, no el código de la API ni el orden en que llegó el pedido.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Momento</th><th>Comprador A</th><th>Comprador B</th><th>Fila del vuelo (<code>availability = 1</code>)</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Pide vender → <code>SELECT … FOR UPDATE</code></td><td>Pide vender → <code>SELECT … FOR UPDATE</code></td><td>Llegan casi juntos</td></tr>
+      <tr><td>2</td><td><b>Obtiene el bloqueo</b></td><td><b>Espera en cola</b> (no falla, no reintenta)</td><td>Bloqueada por A</td></tr>
+      <tr><td>3</td><td>Descuenta (1 → 0), inserta la venta, <code>COMMIT</code></td><td>Sigue esperando</td><td>Pasa a <code>0</code> y se libera</td></tr>
+      <tr><td>4</td><td>Sigue con la segunda venta y guarda la compra</td><td>Obtiene el bloqueo y <b>lee la fila ya actualizada</b>: <code>availability = 0</code></td><td><code>0</code></td></tr>
+      <tr><td>5</td><td><span class="pill pg">201</span> ticket</td><td><span class="pill pg">400</span> “The flight has no availability.” No vendió nada, no hay nada que devolver</td><td><code>0</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grid c2" style="margin-top:14px">
+    <div class="card"><span class="k cA">Por qué es seguro</span><h3>El bloqueo vive en la base</h3><p>Es <code>PESSIMISTIC_WRITE</code> sobre la fila del vuelo, en la base del servicio de vuelos. No usamos <code>synchronized</code> ni locks en memoria: no valdrían con 2 réplicas de la API. Con el bloqueo en PostgreSQL da igual por qué servidor entre cada comprador.</p></div>
+    <div class="card"><span class="k cV">Por qué pesimista y no optimista</span><h3>El último asiento es alta contención</h3><p>Con control optimista (<code>@Version</code>) los perdedores fallarían y habría que reintentar, en el peor momento. Encolar da un resultado determinista y sin reintentos. El costo es latencia: por eso el p95 de <code>last-seat-stress</code> es el más alto (1,2 s).</p></div>
+    <div class="card"><span class="k cG">Qué ve el que pierde</span><h3>Una respuesta de negocio, no un error</h3><p>Responde <b>400</b> con mensaje, sin reintento, y no cuenta en la alerta de errores técnicos. La pantalla además consulta la disponibilidad antes de abrir la confirmación y deshabilita <i>Comprar</i> si el vuelo ya está agotado; la carrera solo se pierde si el otro confirma en esa ventana.</p></div>
+    <div class="card"><span class="k cR">Por qué no hay deadlock</span><h3>Siempre el mismo orden</h3><p>Ida y vuelta se venden en orden de ID de vuelo y cada bloqueo dura lo que dura una venta. Dos compradores nunca se esperan en círculo y nadie se queda con medio paquete.</p></div>
+  </div>
+
+  <h3 class="sec">Los casos borde de la carrera</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Caso</th><th>Qué pasa</th><th>Cómo decirlo</th></tr></thead>
+    <tbody>
+      <tr><td>Queda 1 lugar en la ida <b>y</b> en la vuelta, compran A y B</td><td>Ambos venden primero el vuelo de menor ID. B espera ahí y recibe 400 sin haber tocado el otro vuelo.</td><td>El orden único es lo que evita que cada uno se quede con un asiento distinto.</td></tr>
+      <tr><td>Queda 1 en un vuelo y 0 en el otro</td><td>Si el vuelo sin lugar es el segundo, se vende el primero, falla el segundo y se <b>devuelve</b> el primero. Mientras tanto ese asiento está retenido.</td><td>Otro comprador que llegue en esos milisegundos puede ver un “agotado” transitorio que se corrige solo. Es un costo conocido de vender antes de guardar.</td></tr>
+      <tr><td>Dos paquetes distintos comparten un vuelo</td><td>También compiten: el bloqueo es del <b>vuelo</b>, no del paquete.</td><td>El stock tiene un único dueño y un único candado.</td></tr>
+      <tr><td>Compran a la vez en servidores distintos</td><td>Mismo resultado: el candado está en PostgreSQL.</td><td>Probado en Kubernetes con 2 réplicas del backend.</td></tr>
+      <tr><td>Uno compra mientras otro cancela</td><td>Ambas operaciones toman el mismo bloqueo: el stock final es capacidad − compras activas.</td><td>k6 <code>cancel-rebuy</code>.</td></tr>
+      <tr><td>El mismo comprador hace doble clic</td><td>No hay restricción de unicidad por comprador y paquete, así que podrían registrarse dos compras (cada una descuenta sus asientos).</td><td>Es un hueco que conocemos: comprar dos veces el mismo viaje es válido para el negocio. Una clave de idempotencia sería el siguiente paso.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout good"><p><b>Cómo se prueba, de menor a mayor:</b> (1) test de PostgreSQL real con 2 hilos y un semáforo de arranque sobre 1 asiento: exactamente una venta; (2) test de servicio con 12 compradores y 5 asientos, que verifica que no se reparten asientos entre ida y vuelta; (3) k6 <code>last-seat-stress</code> por HTTP, con 30 compradores y 5 lugares; (4) el mismo k6 en Kubernetes con 2 réplicas.</p></div>
+
   <h3 class="sec">Cancelar una compra</h3>
   <div class="flow">
     <div class="step"><h3>Chequear</h3><p>La compra existe, la pide el dueño o un admin y no está ya cancelada.</p></div>
@@ -476,6 +511,26 @@ footer{max-width:1040px;margin:60px auto 0;padding:24px;border-top:1px solid var
     <div class="card"><span class="k cR">Correctitud bajo concurrencia · suite corta (4)</span><p>Lo importante: <b>que el sistema no se equivoque</b> cuando mucha gente compra o cancela a la vez. Corren con <code>npm run test:stress</code> y también en Kubernetes contra las 2 réplicas del backend.</p></div>
     <div class="card"><span class="k cA">Carga y latencia (3)</span><p>Lo importante: <b>que aguante y responda rápido</b>. Catálogo, login y un pico brusco de tráfico. Corren en el workflow manual “Load Tests”.</p></div>
   </div>
+
+  <h3 class="sec">Qué tipo de estrés hicimos</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Tipo</th><th>Qué es</th><th>Cómo lo hicimos</th><th>Escenario</th></tr></thead>
+    <tbody>
+      <tr><td><b>Contención en ráfaga</b></td><td>Muchos usuarios compiten por el mismo recurso en el mismo instante. Mide correctitud, no velocidad.</td><td>Ejecutor <code>per-vu-iterations</code>: cada usuario virtual hace <b>una</b> compra con su propio comprador y todos arrancan juntos. 30 compradores / 5 lugares en la VM y el CI; 12 / 5 en la suite local.</td><td><code>last-seat-stress</code>, <code>purchase-throughput</code></td></tr>
+      <tr><td><b>Operaciones opuestas a la vez</b></td><td>Devolver un lugar mientras otro lo toma.</td><td>5 dueños cancelan mientras otros 5 compran sobre un paquete lleno.</td><td><code>cancel-rebuy</code></td></tr>
+      <tr><td><b>Repetición / idempotencia</b></td><td>El mismo pedido llega muchas veces.</td><td>20 cancelaciones simultáneas de la misma compra: exactamente un 204.</td><td><code>double-cancel</code></td></tr>
+      <tr><td><b>Carga sostenida</b></td><td>Uso normal repetido durante un rato.</td><td><code>constant-vus</code>: 20 usuarios 2 min en el catálogo y 10 usuarios 1 min en el login, con una pausa de medio segundo a un segundo y medio entre pedidos.</td><td><code>catalog-load</code>, <code>login-load</code></td></tr>
+      <tr><td><b>Pico (spike)</b></td><td>Subida brusca de tráfico.</td><td><code>ramping-vus</code>: 5 usuarios, sube a 50 en 20 s, sostiene 1 min y baja.</td><td><code>catalog-spike</code></td></tr>
+      <tr><td><b>Multi-proceso</b></td><td>Que la garantía no dependa de un solo servidor.</td><td>La suite corta de correctitud corre en Kubernetes CI contra 2 réplicas del backend.</td><td>Los 4 de correctitud</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grid c2" style="margin-top:14px">
+    <div class="card"><span class="k cG">Cómo se evalúan</span><h3>Umbrales, no impresiones</h3><p>Cada escenario tiene condiciones que hacen fallar la corrida: cantidad exacta de 201 y 400, cero respuestas inesperadas (5xx), asientos libres finales, errores &lt; 1 % y <code>checks</code> al 100 %. Un 400 por “sin lugar” <b>no</b> cuenta como pedido fallido.</p></div>
+    <div class="card"><span class="k cA">Cómo se aíslan los datos</span><h3>Cada corrida arma su propio mundo</h3><p>En <code>setup()</code> crea vuelos, paquete y compradores nuevos con nombres únicos; en <code>teardown()</code> cancela sus compras, comprueba que los vuelos vuelven a su capacidad y archiva el paquete. No ensucia la demo ni depende del seed.</p></div>
+  </div>
+
+  <div class="callout warn"><p><b>Lo que no hicimos (conviene decirlo antes de que pregunten):</b> no hay prueba de <i>soak</i> (horas de carga), ni de <i>punto de quiebre</i> (subir hasta que algo falle), ni de caída de vuelos o de un pod <i>durante</i> una ráfaga de compras. Tampoco medimos un máximo de compras por segundo: el mayor volumen de compra probado es de 30 compradores simultáneos. La carga sale de un runner de GitHub hacia una VM de 2 vCPU, así que las latencias incluyen internet y los números no se extrapolan a producción.</p></div>
 
   <h3 class="sec">Los siete escenarios</h3>
   <div class="tw"><table>
@@ -740,8 +795,8 @@ footer{max-width:1040px;margin:60px auto 0;padding:24px;border-top:1px solid var
       <dt>Mostrar</dt><dd><i>CTV - Negocio</i>: compras por resultado, por qué no se compró y p95 por paso.</dd>
       <dt class="d">Decir</dt><dd class="say">“Las mismas señales, con historia y alertas. Hay siete alertas de negocio, la más crítica es la de asiento que no se pudo devolver.”</dd></dl></div></div>
     <div class="beat"><b>3</b><div><h4>El último asiento</h4><dl>
-      <dt>Mostrar</dt><dd>Ejecutar <code>npm run test:stress -- last-seat-stress</code> con Grafana a la vista: sube “compras en curso” y “espera del lock”. Resultado: 5 de 30.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Treinta compradores a la vez sobre cinco lugares: se venden exactamente cinco. El tiempo de espera que ven en el panel es el bloqueo de la fila del vuelo: el costo visible de no sobrevender.”</dd></dl></div></div>
+      <dt>Mostrar</dt><dd>Ejecutar <code>npm run test:stress -- last-seat-stress</code> con Grafana a la vista: sube “compras en curso” y “espera del lock”. Resultado: 5 de 12 (la suite local usa 12 compradores; la de la VM y el CI, 30).</dd>
+      <dt class="d">Decir</dt><dd class="say">“Doce compradores a la vez sobre cinco lugares: se venden exactamente cinco. Cada uno pide el bloqueo de la fila del vuelo; el que llega segundo espera y, al entrar, ve cero lugares y recibe un 400. El tiempo de espera del panel es ese bloqueo: el costo visible de no sobrevender. En la VM corrimos lo mismo con treinta.”</dd></dl></div></div>
     <div class="beat"><b>4</b><div><h4>Resiliencia <span class="opt">opcional</span></h4><dl>
       <dt>Mostrar</dt><dd>Apagar <code>flights-service</code>: la compra responde 503 y en <code>/actuator/health</code> el circuit breaker queda abierto. Catálogo y login siguen funcionando. Volver a prenderlo.</dd>
       <dt class="d">Decir</dt><dd class="say">“Reintentamos tres veces y, si fallan la mitad de las últimas diez llamadas, el circuit breaker corta diez segundos.”</dd></dl></div></div>
@@ -773,7 +828,17 @@ footer{max-width:1040px;margin:60px auto 0;padding:24px;border-top:1px solid var
 <section id="faq">
   <p class="eyebrow">Defensa</p>
   <h2>Preguntas probables</h2>
+  <div class="callout warn"><p><b>Las preguntas más filosas, y la respuesta corta:</b> <i>dos compradores, un asiento</i> → gana quien toma primero el bloqueo de la fila del vuelo; el otro espera y recibe 400. <i>Backend cae entre vender y guardar</i> → puede quedar un asiento vendido sin compra, sin conciliación automática. <i>Estrés</i> → ráfaga de contención, carga sostenida y pico; no soak ni punto de quiebre. <i>Mismo comprador, doble clic</i> → sin restricción de unicidad. Abajo, el detalle de cada una.</p></div>
   <div style="margin-top:18px">
+    <details open><summary>Dos personas quieren el último asiento a la vez: ¿qué pasa?</summary><p>Las dos piden vender y la base de vuelos toma el bloqueo de la fila (<code>SELECT … FOR UPDATE</code>) para una sola. La otra espera en cola, no falla. Cuando la primera descuenta (1 → 0) y confirma, la segunda obtiene la fila ya actualizada, ve <code>availability = 0</code> y recibe un 400 de negocio sin haber vendido nada. Lo decide PostgreSQL, así que vale con varias réplicas de la API. Lo probamos con 2 hilos contra PostgreSQL real, con 12 compradores en un test de servicio y con k6 (30 compradores, 5 lugares: exactamente 5 ventas y 25 rechazos).</p></details>
+    <details><summary>¿Por qué bloqueo pesimista y no optimista?</summary><p>Porque el último asiento es el caso de máxima contención: con <code>@Version</code> casi todos perderían y habría que reintentar. Con el bloqueo pesimista se encolan y el resultado es determinista. El costo es latencia (p95 de 1,2 s en la ráfaga), y es un costo visible en Grafana como “espera del lock”.</p></details>
+    <details><summary>¿Y si el backend se cae después de vender el asiento y antes de guardar la compra?</summary><p>Es el límite principal de la saga: el asiento queda vendido sin compra y no hay conciliación automática ni cola de reintentos (outbox). Lo mitigamos con apagado ordenado (las compras en curso terminan antes de cerrar el pod) y con la compensación en cada falla que sí se puede atrapar. Un corte brusco del proceso no pasa por esa compensación.</p></details>
+    <details><summary>¿Qué pasa con la compra si queda un asiento en la ida pero ninguno en la vuelta?</summary><p>Se vende el vuelo de menor ID; si el segundo no tiene lugar, se devuelve el primero y el comprador recibe 400. Nadie se queda con medio paquete. Mientras se devuelve, otro comprador podría ver ese vuelo agotado por unos milisegundos.</p></details>
+    <details><summary>¿Qué tipo de pruebas de estrés hicieron y cuáles no?</summary><p>Hicimos ráfagas de contención (todos los compradores arrancan juntos sobre pocos asientos), operaciones opuestas (cancelar y recomprar), repetición (20 cancelaciones de la misma compra), carga sostenida (catálogo 20 usuarios 2 min, login 10 usuarios 1 min) y un pico (5 a 50 usuarios en 20 s), todo con k6 y umbrales que fallan la corrida. No hicimos soak, punto de quiebre ni caída de servicios durante la carga, y no medimos un máximo de compras por segundo.</p></details>
+    <details><summary>¿Con cuántos usuarios probaron y es representativo?</summary><p>La ráfaga de compra es de 30 compradores sobre 5 lugares (12 en la suite local); el catálogo, hasta 50 usuarios simultáneos. No es una cifra de producción: la VM tiene 2 vCPU de la serie B y la carga viene de un runner de GitHub por internet. El objetivo de esas pruebas es la <b>correctitud</b> bajo concurrencia, no dimensionar capacidad.</p></details>
+    <details><summary>¿Por qué responde 400 y no 409 cuando no hay lugar?</summary><p>Es la convención del proyecto: el servicio de vuelos responde un error de negocio como 400 y la API lo propaga con el mensaje. Lo importante es que no es 5xx: no dispara alertas ni reintentos ni abre el circuit breaker, que ignora los errores de negocio.</p></details>
+    <details><summary>¿Qué pasa si el mismo usuario compra dos veces seguidas?</summary><p>No hay restricción de unicidad por comprador y paquete: se registran dos compras, cada una con sus asientos. Para el negocio comprar dos veces el mismo viaje es válido. Una clave de idempotencia en el pedido sería el siguiente paso para evitar duplicados por doble clic.</p></details>
+    <details><summary>¿Cómo evitan que dos compradores se repartan los asientos de ida y vuelta y ninguno complete?</summary><p>Ambos venden en el mismo orden: primero el vuelo de menor ID. Quien pierde el primer asiento no toca el segundo, así que nunca hay un comprador con la ida y otro con la vuelta compitiendo en círculo.</p></details>
     <details><summary>¿Cómo evitan vender un asiento de más?</summary><p>Solo el servicio de vuelos descuenta asientos y lo hace bloqueando la fila del vuelo en su base (<code>SELECT … FOR UPDATE</code>). Dos compradores no pueden llevarse el último, aunque lleguen a servidores distintos. Lo probamos con k6 (30 compradores, 5 lugares, exactamente 5 ventas), con un test de PostgreSQL y en Kubernetes con 2 réplicas.</p></details>
     <details><summary>¿Hay una transacción entre las dos bases?</summary><p>No. Usamos una saga con compensación: vendemos primero en vuelos y recién después guardamos la compra; si algo falla, devolvemos los asientos. Si también falla la devolución, queda una alerta y se investiga con traza y logs. No hay cola de reintentos: es un límite que conocemos y mostramos.</p></details>
     <details><summary>¿Por qué el servicio de vuelos es aparte?</summary><p>Para que el stock tenga un único dueño, su propia base y se pueda escalar y versionar por separado. El costo es la consistencia entre bases, que resolvemos con orden de venta, bloqueos y compensación.</p></details>
