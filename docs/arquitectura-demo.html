@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compra Tu Viaje · Arquitectura y guía de demo</title>
+<style>
+:root{
+  --bg:#0d1117;--panel:#161b22;--panel2:#1c232d;--line:#2d3745;--text:#e6edf3;--muted:#9aa7b4;
+  --blue:#58a6ff;--green:#3fb950;--amber:#e3b341;--red:#f85149;--violet:#bc8cff;--teal:#39c5cf;--pink:#f778ba;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--blue)}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.88em;background:#0b0f14;border:1px solid var(--line);padding:1px 6px;border-radius:6px;color:#d2e3f5;overflow-wrap:anywhere}
+pre{background:#0b0f14;border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;overflow:auto;font:13px/1.55 ui-monospace,Consolas,monospace;color:#d2e3f5}
+pre code{background:none;border:0;padding:0}
+h1,h2,h3,h4{line-height:1.2;margin:0 0 .5em}
+h2{font-size:1.9rem;letter-spacing:-.01em}
+h3{font-size:1.25rem;margin-top:1.6em}
+h4{font-size:1rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+p{margin:.4em 0 1em}
+.skip{position:absolute;left:-999px;top:0;background:var(--blue);color:#000;padding:8px 12px;z-index:100}
+.skip:focus{left:8px;top:8px}
+
+/* nav */
+header.top{position:sticky;top:0;z-index:50;background:rgba(13,17,23,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .in{max-width:1240px;margin:auto;display:flex;align-items:center;gap:14px;padding:10px 20px}
+header.top b{white-space:nowrap}
+nav.links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;flex:1}
+nav.links a{color:var(--muted);text-decoration:none;font-size:.85rem;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
+nav.links a:hover,nav.links a:focus-visible{color:var(--text);border-color:var(--line);outline:none}
+nav.links a.on{color:#fff;background:#21334d;border-color:#2f4a70}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+main{max-width:1240px;margin:auto;padding:0 20px 80px}
+section{padding:56px 0 8px;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+.lead{color:var(--muted);font-size:1.08rem;max-width:80ch}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin-bottom:6px}
+
+/* hero */
+.hero{padding:64px 0 24px}
+.hero h1{font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.02em;margin-bottom:.3em}
+.hero h1 span{background:linear-gradient(90deg,var(--blue),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:28px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.stat b{display:block;font-size:1.7rem;color:#fff}
+.stat span{color:var(--muted);font-size:.85rem}
+
+/* generic */
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.card h3,.card h4{margin-top:0}
+.card p:last-child,.card ul:last-child{margin-bottom:0}
+.note{border-left:4px solid var(--amber);background:#2a2412;padding:12px 16px;border-radius:0 var(--radius) var(--radius) 0;margin:16px 0}
+.note.ok{border-color:var(--green);background:#12261a}
+.note.bad{border-color:var(--red);background:#2b1517}
+.note.info{border-color:var(--blue);background:#12223a}
+.note strong:first-child{color:#fff}
+.say{border:1px dashed #3a4a5f;border-radius:var(--radius);padding:12px 16px;margin:14px 0;background:#10161e}
+.say::before{content:"🎤 Qué decir";display:block;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
+ul,ol{padding-left:1.25em;margin:.4em 0 1em}
+li{margin:.25em 0}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin:12px 0 22px;display:block;overflow-x:auto}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;background:var(--panel);position:sticky;top:0}
+tr:hover td{background:#12181f}
+.pill{display:inline-block;font-size:.75rem;font-weight:600;padding:1px 9px;border-radius:999px;border:1px solid;white-space:nowrap}
+.p-blue{color:var(--blue);border-color:#2a4a78;background:#10233c}
+.p-green{color:var(--green);border-color:#25623a;background:#102a19}
+.p-amber{color:var(--amber);border-color:#6b5517;background:#2a2210}
+.p-red{color:var(--red);border-color:#7a2a2b;background:#2c1315}
+.p-violet{color:var(--violet);border-color:#523a80;background:#1e1733}
+.p-teal{color:var(--teal);border-color:#1f6168;background:#0f2528}
+
+/* stack diagram */
+.stack{display:flex;flex-direction:column;gap:0;margin:24px 0}
+.layer{display:grid;grid-template-columns:170px 1fr;gap:0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--panel)}
+.layer+.conn{height:26px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.78rem;position:relative}
+.conn::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed #3a4656}
+.conn span{position:relative;background:var(--bg);padding:0 10px}
+.layer .lab{padding:16px;display:flex;flex-direction:column;justify-content:center;border-right:1px solid var(--line)}
+.layer .lab b{font-size:1rem}
+.layer .lab small{color:var(--muted)}
+.layer .body{padding:14px 16px}
+.layer .body p{margin:0 0 10px;color:var(--muted);font-size:.93rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;flex-direction:column;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:.86rem;line-height:1.3}
+.chip em{font-style:normal;color:var(--muted);font-size:.74rem}
+.l-blue .lab{background:#10233c;border-left:5px solid var(--blue)}
+.l-green .lab{background:#102a19;border-left:5px solid var(--green)}
+.l-violet .lab{background:#1e1733;border-left:5px solid var(--violet)}
+.l-amber .lab{background:#2a2210;border-left:5px solid var(--amber)}
+.l-teal .lab{background:#0f2528;border-left:5px solid var(--teal)}
+.l-pink .lab{background:#2d1424;border-left:5px solid var(--pink)}
+.l-gray .lab{background:#1a2029;border-left:5px solid #6e7b8b}
+@media(max-width:720px){.layer{grid-template-columns:1fr}.layer .lab{border-right:0;border-bottom:1px solid var(--line)}}
+
+/* figures */
+figure{margin:20px 0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;overflow-x:auto}
+figure svg{display:block;min-width:760px;width:100%;height:auto}
+figcaption{color:var(--muted);font-size:.85rem;padding:8px 6px 2px}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;fill:#e6edf3}
+svg .t-s{font-size:11px;fill:#9aa7b4}
+svg .t-m{font-size:13px}
+svg .t-b{font-size:14px;font-weight:700}
+svg .box{fill:#1c232d;stroke:#3a4656;stroke-width:1.5}
+svg .b-blue{fill:#10233c;stroke:#58a6ff}
+svg .b-green{fill:#102a19;stroke:#3fb950}
+svg .b-violet{fill:#1e1733;stroke:#bc8cff}
+svg .b-amber{fill:#2a2210;stroke:#e3b341}
+svg .b-teal{fill:#0f2528;stroke:#39c5cf}
+svg .b-red{fill:#2c1315;stroke:#f85149}
+svg .b-pink{fill:#2d1424;stroke:#f778ba}
+svg .ln{stroke:#8b98a8;stroke-width:1.6;fill:none}
+svg .ln-d{stroke:#8b98a8;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
+svg .ln-b{stroke:#58a6ff;stroke-width:1.8;fill:none}
+svg .ln-g{stroke:#3fb950;stroke-width:1.8;fill:none}
+svg .ln-r{stroke:#f85149;stroke-width:1.8;fill:none}
+svg .ln-a{stroke:#e3b341;stroke-width:1.6;fill:none;stroke-dasharray:5 4}
+svg .life{stroke:#3a4656;stroke-width:1.2;stroke-dasharray:3 5}
+svg .num{fill:#58a6ff}
+svg .numt{font-size:11px;font-weight:700;fill:#0d1117;text-anchor:middle}
+
+/* steps */
+.steps{counter-reset:s;list-style:none;padding:0;margin:14px 0}
+.steps li{counter-increment:s;position:relative;padding:10px 14px 10px 54px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin:8px 0}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:10px;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#0d1117;font-weight:800;display:grid;place-items:center;font-size:.9rem}
+.steps li b{color:#fff}
+
+/* tabs */
+.tabs [role=tablist]{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs [role=tab]{background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+.tabs [role=tab][aria-selected=true]{background:#21334d;color:#fff;border-color:#2f4a70}
+.tabs [role=tabpanel][hidden]{display:none}
+
+details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin:8px 0;padding:0}
+details summary{cursor:pointer;padding:12px 16px;font-weight:600;list-style:none;display:flex;gap:10px;align-items:center}
+details summary::before{content:"▸";color:var(--blue);transition:transform .15s}
+details[open] summary::before{transform:rotate(90deg)}
+details>div{padding:0 16px 12px}
+details summary::-webkit-details-marker{display:none}
+
+.timeline{display:grid;gap:10px;margin:14px 0}
+.tl{display:grid;grid-template-columns:78px 1fr;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.tl .min{font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums}
+.tl h4{margin:0 0 4px;color:#fff;text-transform:none;letter-spacing:0;font-size:1rem}
+.tl p{margin:.2em 0}
+@media(max-width:560px){.tl{grid-template-columns:1fr}}
+
+footer{border-top:1px solid var(--line);padding:24px 20px;color:var(--muted);font-size:.85rem;text-align:center}
+@media print{header.top{display:none}body{background:#fff;color:#000}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<header class="top">
+  <div class="in">
+    <b>CTV · Compra Tu Viaje</b>
+    <nav class="links" aria-label="Secciones" id="nav">
+      <a href="#resumen">Resumen</a>
+      <a href="#stack">Stack</a>
+      <a href="#topologia">Topología</a>
+      <a href="#roles">Roles</a>
+      <a href="#clic">Un clic</a>
+      <a href="#compra">Compra</a>
+      <a href="#sync">Sincronización</a>
+      <a href="#paquetes">Paquetes</a>
+      <a href="#datos">Datos</a>
+      <a href="#observabilidad">Observabilidad</a>
+      <a href="#grafana">Grafana</a>
+      <a href="#infra">Infraestructura</a>
+      <a href="#cicd">CI/CD</a>
+      <a href="#tests">Pruebas</a>
+      <a href="#demo">Guion</a>
+      <a href="#faq">Preguntas</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ===================================================== RESUMEN -->
+<section id="resumen" class="hero">
+  <span class="tag">UNQ · Prácticas de Desarrollo de Software · 2026 C2</span>
+  <h1>Compra Tu Viaje: <span>arquitectura, flujos e infraestructura</span></h1>
+  <p class="lead">Aplicación web para buscar, comprar y gestionar paquetes turísticos (vuelo de ida + vuelo de vuelta + hotel) con tres perfiles: <b>comprador</b>, <b>agencia</b> y <b>administrador</b>. Este documento explica cómo está armada, cómo se ejecuta una venta, cómo se sincronizan los dos servicios y cómo se observa todo en producción.</p>
+
+  <div class="stats" role="list">
+    <div class="stat" role="listitem"><b>3</b><span>aplicaciones: frontend, backend y servicio de vuelos</span></div>
+    <div class="stat" role="listitem"><b>2</b><span>bases PostgreSQL independientes</span></div>
+    <div class="stat" role="listitem"><b>12</b><span>servicios en Docker Compose, 5 redes</span></div>
+    <div class="stat" role="listitem"><b>3</b><span>dashboards de Grafana + 7 alertas de negocio</span></div>
+    <div class="stat" role="listitem"><b>7</b><span>escenarios k6; 0 sobreventas en la VM</span></div>
+    <div class="stat" role="listitem"><b>779</b><span>pruebas unitarias y de integración, más 14 Cucumber y 14 Cypress</span></div>
+  </div>
+
+  <div class="grid g3">
+    <div class="card">
+      <h3>La idea en una frase</h3>
+      <p>La pantalla habla <b>solo</b> con la API del negocio (:8080). Esa API guarda paquetes, usuarios, hoteles y compras en su base. Cuando hace falta un asiento, llama <b>por adentro</b> al servicio de vuelos, que tiene su propia base. La pantalla nunca habla con vuelos ni con una base.</p>
+    </div>
+    <div class="card">
+      <h3>El problema técnico central</h3>
+      <p>Una compra toca <b>dos bases distintas</b> (negocio y vuelos) y no existe una transacción única entre ellas. Todo el diseño de la compra (orden de ventas, locks, compensación, circuit breaker) resuelve eso sin vender un asiento de más.</p>
+    </div>
+    <div class="card">
+      <h3>Qué lo hace “demo-able”</h3>
+      <p>Seed de datos relacionados que se carga una sola vez, observabilidad completa (métricas, logs, trazas, auditoría), tests de concurrencia y despliegue repetible: en Compose, en Kubernetes (kind) y en una VM de Azure.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== STACK -->
+<section id="stack">
+  <span class="tag">Stack Diagram</span>
+  <h2>El stack, capa por capa</h2>
+  <p class="lead">De arriba hacia abajo: lo que ve el usuario, lo que decide el negocio, dónde se guardan los datos, cómo se observa y sobre qué plataforma corre. Las flechas punteadas son la frontera entre capas.</p>
+
+  <div class="stack" role="list">
+    <div class="layer l-blue" role="listitem">
+      <div class="lab"><b>Cliente</b><small>Lo que ve el usuario</small></div>
+      <div class="body">
+        <p>SPA que corre en el navegador. Pinta rutas, manda el token y muestra el error que devuelve la API. <b>No autoriza ni reserva asientos</b>: el menú esconde pantallas, pero quien decide es la API.</p>
+        <div class="chips">
+          <span class="chip">React 19<em>UI</em></span>
+          <span class="chip">TypeScript 6<em>lenguaje</em></span>
+          <span class="chip">Vite 8<em>build</em></span>
+          <span class="chip">TanStack Query<em>caché y estado del servidor</em></span>
+          <span class="chip">nginx-unprivileged 1.31<em>sirve la SPA, puerto 8090→8080</em></span>
+        </div>
+      </div>
+    </div>
+    <div class="conn"><span>HTTP + <code>Authorization: Bearer</code> · timeout 30 s · sin reintentos de escrituras</span></div>
+
+    <div class="layer l-green" role="listitem">
+      <div class="lab"><b>API del negocio</b><small>backend/ · :8080</small></div>
+      <div class="body">
+        <p>Login, catálogo, compras, favoritos, reseñas, administración y auditoría. Capas <code>controller → service → repository</code> verificadas con ArchUnit. Es dueña de usuarios, paquetes y compras; <b>no es dueña del stock de asientos</b>.</p>
+        <div class="chips">
+          <span class="chip">Spring Boot 4.1<em>framework</em></span>
+          <span class="chip">Kotlin 2.3 · Java 25<em>lenguaje y JVM</em></span>
+          <span class="chip">Spring Security + JWT<em>24 h, rol revalidado en cada request</em></span>
+          <span class="chip">Spring Data JPA<em>Specifications para filtros</em></span>
+          <span class="chip">Resilience4j<em>retry + circuit breaker</em></span>
+          <span class="chip">springdoc<em>Swagger / OpenAPI</em></span>
+        </div>
+      </div>
+    </div>
+    <div class="conn"><span>HTTP interno · sin token del usuario · <code>http://flights-service:8081</code> · red <code>flights-net</code></span></div>
+
+    <div class="layer l-violet" role="listitem">
+      <div class="lab"><b>Servicio de vuelos</b><small>flights-service/ · :8081 interno</small></div>
+      <div class="body">
+        <p>Alta de vuelos, venta y cancelación de <b>un asiento</b>. Es el único lugar donde se descuenta disponibilidad, con bloqueo pesimista de la fila del vuelo. No conoce paquetes, agencias ni usuarios. No se publica al host.</p>
+        <div class="chips">
+          <span class="chip">Spring Boot 4.1 · Kotlin<em>mismo stack</em></span>
+          <span class="chip">Lock pesimista<em><code>SELECT … FOR UPDATE</code></em></span>
+          <span class="chip">API interna de demo<em><code>/internal/demo/*</code>, solo con seed</em></span>
+        </div>
+      </div>
+    </div>
+    <div class="conn"><span>JDBC · pool Hikari · Flyway versiona cada esquema por separado</span></div>
+
+    <div class="layer l-amber" role="listitem">
+      <div class="lab"><b>Datos</b><small>2 bases, sin FK cruzada</small></div>
+      <div class="body">
+        <p>Cada servicio tiene su propia base. El paquete guarda el <b>número</b> del vuelo y la compra guarda los <b>ids de venta</b>: referencias lógicas, no claves foráneas. Hibernate solo valida (<code>ddl-auto=validate</code>); el esquema lo maneja Flyway.</p>
+        <div class="chips">
+          <span class="chip">PostgreSQL 16.16<em><code>backend_dev</code> :5433</em></span>
+          <span class="chip">PostgreSQL 16.16<em><code>flights_dev</code> :5434</em></span>
+          <span class="chip">Flyway<em>V1–V8 + V7.1 (backend) · V1–V2 (vuelos)</em></span>
+          <span class="chip">pg_trgm<em>índice GIN de nombre de paquete</em></span>
+          <span class="chip">Volúmenes nombrados<em>los datos sobreviven reinicios</em></span>
+        </div>
+      </div>
+    </div>
+    <div class="conn"><span>Ambos servicios exponen <code>/actuator/prometheus</code>, mandan logs JSON por TCP :5000 y trazas a Zipkin</span></div>
+
+    <div class="layer l-teal" role="listitem">
+      <div class="lab"><b>Observabilidad</b><small>perfiles <code>metrics</code> <code>logs</code> <code>traces</code></small></div>
+      <div class="body">
+        <p>Tres señales correlacionadas por <code>traceId</code>: <b>métricas</b> (qué tan mal), <b>trazas</b> (dónde) y <b>logs</b> (por qué). Además hay un diario de <b>auditoría persistente</b> en la base. Si todo esto está apagado, la compra sigue funcionando.</p>
+        <div class="chips">
+          <span class="chip">Actuator + Micrometer<em>fuente de métricas</em></span>
+          <span class="chip">Prometheus 3.16<em>scrape 5 s · 7 alertas</em></span>
+          <span class="chip">Grafana 13.3<em>:3001 · 3 dashboards</em></span>
+          <span class="chip">Zipkin 3.6<em>:9411 · traza backend→vuelos</em></span>
+          <span class="chip">Logstash → Elasticsearch → Kibana 8.15<em>:5601 · <code>ctv-logs-*</code></em></span>
+        </div>
+      </div>
+    </div>
+    <div class="conn"><span>Todo corre en contenedores sin root</span></div>
+
+    <div class="layer l-pink" role="listitem">
+      <div class="lab"><b>Plataforma</b><small>Dónde corre</small></div>
+      <div class="body">
+        <p>Tres formas de correr la misma aplicación: Compose local, Kubernetes (Kustomize en kind) y una VM de Azure que se prende solo para demos y consume imágenes ya publicadas en GHCR.</p>
+        <div class="chips">
+          <span class="chip">Docker multi-stage<em>JDK→JRE · Node→nginx · uid no-root</em></span>
+          <span class="chip">Docker Compose<em>12 servicios · 5 redes · 3 perfiles</em></span>
+          <span class="chip">Kubernetes + Kustomize<em>2 réplicas back y front · StatefulSet de DB</em></span>
+          <span class="chip">Azure VM<em>2 vCPU serie B · <code>northcentralus</code></em></span>
+          <span class="chip">GHCR<em><code>ghcr.io/acostaf12/ctv-*</code></em></span>
+        </div>
+      </div>
+    </div>
+    <div class="conn"><span>Todo cambio pasa por el pipeline</span></div>
+
+    <div class="layer l-gray" role="listitem">
+      <div class="lab"><b>Calidad y entrega</b><small>CI/CD y pruebas</small></div>
+      <div class="body">
+        <p>Cada PR corre lint, tests, cobertura, análisis estático, aceptación y E2E en Docker. El deploy a la VM <b>repite todos los controles</b> antes de publicar las imágenes.</p>
+        <div class="chips">
+          <span class="chip">GitHub Actions<em>8 workflows</em></span>
+          <span class="chip">SonarCloud<em>Quality Gate</em></span>
+          <span class="chip">ktlint · ESLint<em>estilo</em></span>
+          <span class="chip">JUnit 5 · H2 · Testcontainers<em>unitarios e integración</em></span>
+          <span class="chip">ArchUnit<em>reglas de capas</em></span>
+          <span class="chip">JaCoCo<em>cobertura</em></span>
+          <span class="chip">Vitest · Cucumber · Cypress · k6<em>front, HTTP, UI, carga</em></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== TOPOLOGIA -->
+<section id="topologia">
+  <span class="tag">Arquitectura</span>
+  <h2>Topología: quién habla con quién</h2>
+  <p class="lead">Las líneas azules son el camino de una compra. Las punteadas son las señales de observabilidad: ninguna está en el camino crítico.</p>
+
+  <figure>
+    <svg viewBox="0 0 1100 470" role="img" aria-labelledby="topo-t topo-d">
+      <title id="topo-t">Topología de la aplicación</title>
+      <desc id="topo-d">El navegador carga la SPA desde nginx y llama a la API del backend. El backend consulta su base y llama al servicio de vuelos, que tiene su propia base. Prometheus, Zipkin y Logstash observan ambos servicios.</desc>
+      <defs>
+        <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#58a6ff"/></marker>
+        <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8b98a8"/></marker>
+        <marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e3b341"/></marker>
+      </defs>
+
+      <!-- observability -->
+      <rect class="box b-teal" x="200" y="30" width="130" height="60" rx="10"/><text class="t-b" x="265" y="56" text-anchor="middle">Grafana</text><text class="t-s" x="265" y="74" text-anchor="middle">:3001 · dashboards</text>
+      <rect class="box b-teal" x="430" y="30" width="170" height="60" rx="10"/><text class="t-b" x="515" y="56" text-anchor="middle">Prometheus</text><text class="t-s" x="515" y="74" text-anchor="middle">scrape 5 s · alertas</text>
+      <rect class="box b-teal" x="760" y="30" width="120" height="60" rx="10"/><text class="t-b" x="820" y="56" text-anchor="middle">Zipkin</text><text class="t-s" x="820" y="74" text-anchor="middle">:9411 · trazas</text>
+      <rect class="box b-teal" x="900" y="30" width="170" height="60" rx="10"/><text class="t-b" x="985" y="56" text-anchor="middle">Logstash</text><text class="t-s" x="985" y="74" text-anchor="middle">TCP :5000 · logs JSON</text>
+      <rect class="box b-teal" x="900" y="200" width="170" height="70" rx="10"/><text class="t-b" x="985" y="228" text-anchor="middle">Elasticsearch</text><text class="t-s" x="985" y="246" text-anchor="middle">índice ctv-logs-*</text>
+      <rect class="box b-teal" x="900" y="380" width="170" height="60" rx="10"/><text class="t-b" x="985" y="406" text-anchor="middle">Kibana</text><text class="t-s" x="985" y="424" text-anchor="middle">:5601 · búsqueda de logs</text>
+
+      <!-- main -->
+      <rect class="box" x="10" y="200" width="130" height="70" rx="10"/><text class="t-b" x="75" y="228" text-anchor="middle">Navegador</text><text class="t-s" x="75" y="246" text-anchor="middle">SPA React</text>
+      <rect class="box b-blue" x="200" y="200" width="150" height="70" rx="10"/><text class="t-b" x="275" y="228" text-anchor="middle">frontend (nginx)</text><text class="t-s" x="275" y="246" text-anchor="middle">:8090 · estáticos</text>
+      <rect class="box b-green" x="430" y="200" width="170" height="70" rx="10"/><text class="t-b" x="515" y="228" text-anchor="middle">backend</text><text class="t-s" x="515" y="246" text-anchor="middle">API de negocio :8080</text>
+      <rect class="box b-violet" x="690" y="200" width="170" height="70" rx="10"/><text class="t-b" x="775" y="228" text-anchor="middle">flights-service</text><text class="t-s" x="775" y="246" text-anchor="middle">:8081 · solo interno</text>
+      <rect class="box b-amber" x="430" y="380" width="170" height="60" rx="10"/><text class="t-b" x="515" y="406" text-anchor="middle">backend-postgres</text><text class="t-s" x="515" y="424" text-anchor="middle">backend_dev</text>
+      <rect class="box b-amber" x="690" y="380" width="170" height="60" rx="10"/><text class="t-b" x="775" y="406" text-anchor="middle">flights-postgres</text><text class="t-s" x="775" y="424" text-anchor="middle">flights_dev</text>
+
+      <!-- request path -->
+      <path class="ln-b" d="M140 235H200" marker-end="url(#ab)"/><text class="t-s" x="170" y="226" text-anchor="middle">HTML/JS</text>
+      <path class="ln-b" d="M75 270V320H450V272" marker-end="url(#ab)"/><text class="t-s" x="250" y="338">API: HTTP + JWT (CORS)</text>
+      <path class="ln-b" d="M600 235H690" marker-end="url(#ab)"/><text class="t-s" x="645" y="226" text-anchor="middle">HTTP</text>
+      <path class="ln-b" d="M515 270V380" marker-end="url(#ab)"/><text class="t-s" x="523" y="330">JDBC</text>
+      <path class="ln-b" d="M775 270V380" marker-end="url(#ab)"/><text class="t-s" x="783" y="330">JDBC</text>
+
+      <!-- metrics -->
+      <path class="ln-d" d="M330 60H430" marker-end="url(#ag)"/><text class="t-s" x="380" y="52" text-anchor="middle">PromQL</text>
+      <path class="ln-d" d="M480 90V200" marker-end="url(#ag)"/>
+      <path class="ln-d" d="M600 60H720V200" marker-end="url(#ag)"/><text class="t-s" x="610" y="52">scrape /actuator/prometheus</text>
+      <!-- traces -->
+      <path class="ln-a" d="M560 200V130H800V92" marker-end="url(#aa)"/>
+      <path class="ln-a" d="M800 200V130"/><text class="t-s" x="640" y="122">trazas</text>
+      <!-- logs -->
+      <path class="ln-d" d="M600 215H650V170H950V92" marker-end="url(#ag)"/>
+      <path class="ln-d" d="M840 200V170"/><text class="t-s" x="880" y="162">logs JSON</text>
+      <path class="ln-d" d="M1030 92V200" marker-end="url(#ag)"/>
+      <path class="ln-d" d="M985 270V380" marker-start="url(#ag)"/>
+    </svg>
+    <figcaption>Dentro de Docker, vuelos no publica el 8081 al host: solo el backend lo alcanza. En la VM las bases, Elasticsearch, Logstash y Prometheus tampoco se publican; solo 8080, 8090, 3001, 5601 y 9411.</figcaption>
+  </figure>
+
+  <h3>Qué hace y qué no hace cada pieza</h3>
+  <table>
+    <thead><tr><th>Pieza</th><th>Dónde</th><th>Qué hace</th><th>Qué NO hace</th></tr></thead>
+    <tbody>
+      <tr><td><b>Pantalla</b></td><td><code>frontend/</code> :8090</td><td>Pinta rutas, manda el token, muestra el error de la API</td><td>No reserva asientos ni decide permisos</td></tr>
+      <tr><td><b>API del negocio</b></td><td><code>backend/</code> :8080</td><td>Login, catálogo, compras, favoritos, admin, auditoría</td><td>No es dueña del stock de asientos</td></tr>
+      <tr><td><b>Servicio de vuelos</b></td><td><code>flights-service/</code> :8081</td><td>Alta de vuelos, venta y cancelación de un asiento</td><td>No conoce paquetes, agencias ni usuarios</td></tr>
+      <tr><td><b>Base del negocio</b></td><td><code>backend_dev</code> :5433</td><td>Usuarios, agencias, ciudades, hoteles, paquetes, compras, reseñas, favoritos, auditoría</td><td>No guarda filas de vuelo</td></tr>
+      <tr><td><b>Base de vuelos</b></td><td><code>flights_dev</code> :5434</td><td>Vuelos y ventas de asiento</td><td>No guarda compras de paquetes</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Las 5 redes de Docker</h3>
+  <p>Las redes aíslan quién puede hablar con quién: el servicio de vuelos <b>no puede</b> llegar a la base del negocio, y nginx no ve ni las bases ni las APIs.</p>
+  <table>
+    <thead><tr><th>Red</th><th>Contenedores</th><th>Qué aísla</th></tr></thead>
+    <tbody>
+      <tr><td><code>frontend-net</code></td><td>frontend</td><td>nginx no ve bases ni APIs</td></tr>
+      <tr><td><code>backend-net</code></td><td>backend, su Postgres, Prometheus, Grafana, Logstash</td><td>El servicio de vuelos no accede a la base del negocio</td></tr>
+      <tr><td><code>flights-net</code></td><td>flights-service, su Postgres, backend, Prometheus, Logstash</td><td>El stock de vuelos</td></tr>
+      <tr><td><code>tracing-net</code></td><td>backend, flights-service, Zipkin</td><td>Las trazas</td></tr>
+      <tr><td><code>logging-net</code></td><td>Logstash, Elasticsearch, Kibana, kibana-setup</td><td>El índice de logs</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===================================================== ROLES -->
+<section id="roles">
+  <span class="tag">Seguridad</span>
+  <h2>Roles, autenticación y permisos</h2>
+  <p class="lead">Spring Security + JWT. El token sale de <code>POST /auth/login</code> y dura 24 horas. <b>En cada pedido el backend vuelve a leer el usuario</b>: si la cuenta está deshabilitada o la agencia quedó inactiva responde 401 y la pantalla cierra la sesión; si el rol no alcanza, 403.</p>
+
+  <div class="grid g3">
+    <div class="card">
+      <span class="pill p-blue">Comprador</span>
+      <h3>buyer / buyer123</h3>
+      <ul>
+        <li>Busca y filtra paquetes (<code>/trips</code>)</li>
+        <li>Detalle con hotel, reseñas, ida y vuelta</li>
+        <li>Favoritos, compra, reseñas de lo que compró</li>
+        <li>Historial y cancelación (<code>/purchases</code>)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill p-green">Agencia</span>
+      <h3>agency / agency123</h3>
+      <ul>
+        <li>ABM de <b>sus</b> paquetes (<code>/agency</code>)</li>
+        <li>Ventas sobre sus paquetes (<code>/agency/sales</code>)</li>
+        <li>Archivar, publicar y duplicar ofertas</li>
+        <li>El backend usa la agencia de la sesión; no la manda el cliente</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill p-violet">Administrador</span>
+      <h3>vferreyra / vferreyra</h3>
+      <ul>
+        <li>Usuarios, agencias, hoteles, vuelos, paquetes</li>
+        <li>Historial global de ventas, reportes Top 5</li>
+        <li>Operación, auditoría y consultas</li>
+        <li>Alta de hoteles, agencias y vuelos (solo admin)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note info"><strong>Dato para la demo:</strong> un comprador que abre <code>/admin</code> ve “Sin permiso” en la pantalla; si llama igual a <code>GET /admin/reports</code>, la API responde 403. <b>El menú esconde, la API autoriza.</b></div>
+
+  <h3>Reglas de seguridad por ruta (<code>SecurityConfig.kt</code>)</h3>
+  <table>
+    <thead><tr><th>Ruta</th><th>Quién</th></tr></thead>
+    <tbody>
+      <tr><td><code>/auth/**</code>, Swagger, Actuator</td><td>Público</td></tr>
+      <tr><td><code>GET /packages</code>, <code>/packages/*</code>, <code>/hotels</code>, <code>/cities</code>, <code>/agencies</code></td><td>Público (catálogo)</td></tr>
+      <tr><td><code>POST /purchases</code>, <code>GET /purchases/me/**</code>, <code>/favorites</code></td><td>Solo BUYER</td></tr>
+      <tr><td><code>DELETE /purchases/**</code></td><td>BUYER o ADMIN (el servicio exige que sea el dueño o admin)</td></tr>
+      <tr><td><code>POST/PUT/DELETE /packages</code></td><td>AGENCY o ADMIN</td></tr>
+      <tr><td><code>GET /packages/agency</code>, <code>GET /purchases/agency</code></td><td>Solo AGENCY</td></tr>
+      <tr><td><code>/admin/**</code>, alta de hoteles, agencias y <code>POST /flights</code></td><td>Solo ADMIN</td></tr>
+    </tbody>
+  </table>
+  <p>Las contraseñas se guardan con hash BCrypt con sal. Los CORS están restringidos por patrón de origen (<code>CORS_ALLOWED_ORIGIN_PATTERNS</code>). <code>JWT_SECRET</code> exige 32 bytes o más y nunca se versiona.</p>
+</section>
+
+<!-- ===================================================== UN CLIC -->
+<section id="clic">
+  <span class="tag">Flujo</span>
+  <h2>Un clic, de la pantalla a la base</h2>
+  <ol class="steps">
+    <li><b>Ruta de React.</b> Decide qué página mostrar. El catálogo es <code>/trips</code>; el mapa está en <code>router/AppRouter.tsx</code>.</li>
+    <li><b>Cliente API.</b> <code>api/client.ts</code> pide los datos. La base es <code>http://localhost:8080</code> salvo que el build traiga <code>VITE_API_BASE_URL</code> (se hornea al construir la imagen).</li>
+    <li><b>Token.</b> Si hay sesión, agrega <code>Authorization: Bearer …</code>. Límite de 30 s por pedido; un timeout no confirma si una escritura llegó, así que la pantalla avisa que se revise el listado antes de repetirla. Las mutaciones no se reintentan solas.</li>
+    <li><b>Filtro de seguridad.</b> Valida el JWT y relee el usuario (cuenta habilitada, agencia activa, rol). Responde 401 o 403.</li>
+    <li><b>Controller → Service → Repository.</b> El controller recibe, el service decide, el repository habla con <code>backend_dev</code>. ArchUnit impide que el controller toque el repositorio.</li>
+    <li><b>Solo algunas operaciones salen hacia vuelos</b> mediante <code>FlightsClient</code>: detalle de paquete (ida y vuelta), alta de vuelo, compra y cancelación.</li>
+    <li><b>Auditoría y métricas.</b> Cada escritura deja una fila en <code>audit_events</code> y cada flujo de negocio actualiza contadores e histogramas (ver más abajo).</li>
+  </ol>
+  <div class="note"><strong>Paginación:</strong> la página 0 es la primera. La pantalla pinta <code>content</code> y arma los botones con <code>totalPages</code>. Filtrar y ordenar se resuelve en la API (con <code>Specification</code> + índices), nunca en el navegador.</div>
+</section>
+
+<!-- ===================================================== COMPRA -->
+<section id="compra">
+  <span class="tag">Flujo principal</span>
+  <h2>Cómo se ejecuta una venta</h2>
+  <p class="lead">Ocurre en <code>PurchaseService.purchase</code>. La pantalla solo hace <code>POST /purchases</code> con <code>{ packageId, expectedPrice }</code>. Antes de confirmar, la UI vuelve a consultar el paquete para refrescar precio y disponibilidad; si el servidor ve un precio distinto al confirmado, rechaza antes de vender asientos.</p>
+
+  <figure>
+    <svg viewBox="0 0 1000 640" role="img" aria-labelledby="seq-t seq-d">
+      <title id="seq-t">Diagrama de secuencia de una compra</title>
+      <desc id="seq-d">Interfaz, backend, base del backend, servicio de vuelos y base de vuelos. El backend lee y valida, vende primero el vuelo de menor id y luego el otro, confirma la compra con lock de la fila del paquete y, si algo falla, compensa devolviendo los asientos.</desc>
+      <defs>
+        <marker id="s1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#58a6ff"/></marker>
+        <marker id="s2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3fb950"/></marker>
+        <marker id="s3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f85149"/></marker>
+      </defs>
+      <!-- heads -->
+      <rect class="box" x="20" y="10" width="110" height="40" rx="8"/><text class="t-b" x="75" y="35" text-anchor="middle">Pantalla</text>
+      <rect class="box b-green" x="225" y="10" width="110" height="40" rx="8"/><text class="t-b" x="280" y="35" text-anchor="middle">Backend</text>
+      <rect class="box b-amber" x="435" y="10" width="130" height="40" rx="8"/><text class="t-b" x="500" y="35" text-anchor="middle">backend_dev</text>
+      <rect class="box b-violet" x="650" y="10" width="140" height="40" rx="8"/><text class="t-b" x="720" y="35" text-anchor="middle">flights-service</text>
+      <rect class="box b-amber" x="850" y="10" width="130" height="40" rx="8"/><text class="t-b" x="915" y="35" text-anchor="middle">flights_dev</text>
+      <line class="life" x1="75" y1="50" x2="75" y2="620"/><line class="life" x1="280" y1="50" x2="280" y2="620"/><line class="life" x1="500" y1="50" x2="500" y2="620"/><line class="life" x1="720" y1="50" x2="720" y2="620"/><line class="life" x1="915" y1="50" x2="915" y2="620"/>
+
+      <!-- 1 -->
+      <path class="ln-b" d="M75 85H278" marker-end="url(#s1)"/><text class="t-s" x="90" y="77">POST /purchases {packageId, expectedPrice}</text>
+      <circle class="num" cx="62" cy="85" r="10"/><text class="numt" x="62" y="89">1</text>
+      <!-- 2 -->
+      <path class="ln" d="M280 120H498" marker-end="url(#s1)"/><text class="t-s" x="292" y="112">leer comprador + paquete (SIN lock)</text>
+      <path class="ln-d" d="M498 140H282"/><text class="t-s" x="292" y="154">valida: rol BUYER · agencia activa · paquete publicado · precio</text>
+      <circle class="num" cx="267" cy="120" r="10"/><text class="numt" x="267" y="124">2</text>
+      <!-- 3 -->
+      <path class="ln-b" d="M280 190H718" marker-end="url(#s1)"/><text class="t-s" x="300" y="182">POST /flights/{idMenor}/sales  (1.º asiento)</text>
+      <circle class="num" cx="267" cy="190" r="10"/><text class="numt" x="267" y="194">3</text>
+      <path class="ln" d="M720 212H913" marker-end="url(#s1)"/><text class="t-s" x="728" y="206">SELECT … FOR UPDATE · availability−1</text>
+      <path class="ln-d" d="M913 232H722"/>
+      <path class="ln-g" d="M718 250H282" marker-end="url(#s2)"/><text class="t-s" x="300" y="244">201 {saleId}</text>
+      <!-- 4 -->
+      <path class="ln-b" d="M280 290H718" marker-end="url(#s1)"/><text class="t-s" x="300" y="282">POST /flights/{idMayor}/sales  (2.º asiento)</text>
+      <circle class="num" cx="267" cy="290" r="10"/><text class="numt" x="267" y="294">4</text>
+      <path class="ln" d="M720 312H913" marker-end="url(#s1)"/><text class="t-s" x="728" y="306">lock de la fila · availability−1</text>
+      <path class="ln-d" d="M913 332H722"/>
+      <path class="ln-g" d="M718 350H282" marker-end="url(#s2)"/><text class="t-s" x="300" y="344">201 {saleId}</text>
+      <!-- 5 -->
+      <circle class="num" cx="267" cy="395" r="10"/><text class="numt" x="267" y="399">5</text>
+      <path class="ln" d="M280 395H498" marker-end="url(#s1)"/><text class="t-s" x="292" y="387">BEGIN · SELECT paquete FOR UPDATE (lock corto)</text>
+      <text class="t-s" x="292" y="412">revalida agencia, archivo, vuelos, hotel y precio</text>
+      <path class="ln" d="M280 436H498" marker-end="url(#s1)"/><text class="t-s" x="292" y="430">INSERT purchase (precio + snapshots) · COMMIT</text>
+      <path class="ln-d" d="M498 456H282"/>
+      <!-- 6 -->
+      <path class="ln-g" d="M278 490H77" marker-end="url(#s2)"/><text class="t-s" x="90" y="482">201 Purchase (precio abonado congelado)</text>
+      <circle class="num" cx="267" cy="490" r="10"/><text class="numt" x="267" y="494">6</text>
+
+      <!-- failure -->
+      <rect x="150" y="515" width="780" height="95" rx="10" fill="#2c1315" fill-opacity=".55" stroke="#f85149" stroke-dasharray="6 4"/>
+      <text class="t-b" x="166" y="537" style="fill:#f85149">Si algo falla (2.º asiento sin lugar, vuelos caído, precio cambió, guardado falló)</text>
+      <path class="ln-r" d="M280 565H718" marker-end="url(#s3)"/><text class="t-s" x="300" y="557">DELETE /flights/sales/{id}  × 2 en paralelo  → compensación</text>
+      <text class="t-s" x="166" y="595">La compra local no se guarda. Un “sin lugar” es resultado de negocio (400), no una caída: no se reintenta. Caída real → 503.</text>
+    </svg>
+    <figcaption>Pasos numerados: 1 pedido · 2 lectura y validación sin lock · 3 y 4 venta de asientos en orden de ID · 5 confirmación local con lock corto · 6 respuesta.</figcaption>
+  </figure>
+
+  <h3>Paso a paso, con el porqué de cada decisión</h3>
+  <ol class="steps">
+    <li><b>Confirma el rol y lee sin lock.</b> Rechaza si el usuario no es comprador, la agencia está inactiva, el paquete está archivado o el <code>expectedPrice</code> no coincide con el precio vigente.</li>
+    <li><b>Vende ida y vuelta en orden de ID de vuelo.</b> Todos los compradores concurrentes siguen el mismo orden, así nadie se queda con un asiento de ida y otro con uno de vuelta que después hay que devolver. Cada venta bloquea la fila del vuelo en <code>flights_dev</code>: si otro se quedó con el último lugar, este espera, relee y ve cero.</li>
+    <li><b>Si falla la segunda venta,</b> se cancela la primera (compensación) y el error sube al comprador. La compra local nunca se guardó.</li>
+    <li><b>Recién después toma un lock corto de la fila del paquete</b> en <code>backend_dev</code> y revalida todo (agencia, archivo, vuelos, hotel, precio). El lock <b>no se sostiene mientras se habla con vuelos</b>: así los compradores no se encolan sobre el paquete durante un HTTP lento.</li>
+    <li><b>Guarda el ticket con el precio de ese momento</b> y los snapshots (comprador, paquete, agencia, hotel, ciudades). Si el guardado falla, compensa las dos ventas.</li>
+  </ol>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>Cancelación (<code>DELETE /purchases/{id}</code>)</h3>
+      <ol>
+        <li><b>Chequea:</b> existe, la pide el dueño o un admin, no está ya cancelada.</li>
+        <li><b>Chequea el vuelo:</b> consulta la ida; si ya partió (fecha + hora), rechaza.</li>
+        <li><b>Libera los dos asientos</b> en paralelo. Liberar una venta ya devuelta responde 404 y cuenta como liberada: <b>es idempotente</b>, un reintento es seguro.</li>
+        <li><b>Marca <code>CANCELLED</code></b> bajo lock de la compra. Solo una transacción puede hacerlo.</li>
+      </ol>
+      <p>Es una baja <b>lógica</b>: la compra sigue en el historial y los asientos vuelven al stock.</p>
+    </div>
+    <div class="card">
+      <h3>Qué le pasa al sistema cuando…</h3>
+      <table>
+        <tbody>
+          <tr><td>Se agota el vuelo</td><td>400 de negocio. No cuenta como fallo técnico.</td></tr>
+          <tr><td>Vuelos no responde</td><td>Reintenta 3 veces (500 ms) <b>solo</b> si no hay conexión.</td></tr>
+          <tr><td>Falla la mitad de las últimas 10 llamadas</td><td>Circuit breaker abierto 10 s → 503.</td></tr>
+          <tr><td>Cambió el precio</td><td>Rechaza y compensa ambas reservas.</td></tr>
+          <tr><td>Se archivó mientras compraba</td><td>Rechaza y compensa.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="note bad"><strong>Limitación honesta (decirla antes de que pregunten):</strong> no hay una transacción única entre las dos bases. Si la compensación <i>también</i> falla, el error se traga y puede quedar un asiento vendido sin compra. No hay cola de reintentos. Por eso existe la métrica <code>ctv_seat_compensations_total{result="failed"}</code> y su alerta: el caso es <b>visible</b> y se investiga con auditoría + traza + log. El último asiento sí queda cerrado por el bloqueo de la fila del vuelo.</div>
+
+  <div class="say">“No usamos una transacción distribuida: usamos una saga con compensación. Vendemos en un orden determinístico, bloqueamos la fila del vuelo en la base de vuelos, y si algo falla devolvemos los asientos. El único caso que puede quedar inconsistente es que falle también la devolución, y ese caso dispara una alerta.”</div>
+
+  <h3>Resiliencia hacia vuelos (Resilience4j)</h3>
+  <table>
+    <thead><tr><th>Mecanismo</th><th>Configuración</th><th>Detalle</th></tr></thead>
+    <tbody>
+      <tr><td><b>Retry</b></td><td>3 intentos · 500 ms</td><td>Solo ante <code>ResourceAccessException</code> (sin conexión). No reintenta “no existe” ni “sin lugar”.</td></tr>
+      <tr><td><b>Circuit breaker</b></td><td>ventana de 10 llamadas · 50 % de fallos · 10 s abierto · 3 llamadas de prueba</td><td>Ignora <code>EntityNotFoundException</code> e <code>IllegalArgumentException</code> (errores de negocio, no caídas). Visible en <code>/actuator/health</code>.</td></tr>
+      <tr><td><b>Time limiter</b></td><td>3 s</td><td>Tope de espera por llamada.</td></tr>
+      <tr><td><b>Pool propio</b></td><td>16 hilos, instrumentado</td><td>Ida y vuelta a la vez en la compensación/liberación; mantiene el <code>traceId</code> del pedido.</td></tr>
+      <tr><td><b>Alta de vuelo</b></td><td>solo circuit breaker, <b>sin retry</b></td><td>No es idempotente: reintentar podría duplicar el vuelo.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===================================================== SYNC -->
+<section id="sync">
+  <span class="tag">Sincronización</span>
+  <h2>Cómo se sincronizan backend y vuelos</h2>
+  <p class="lead">No comparten base ni claves foráneas. Se sincronizan por <b>referencias lógicas</b>, <b>llamadas HTTP explícitas</b> y <b>bloqueos en el lugar correcto</b>.</p>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>1 · Referencias lógicas</h3>
+      <p>El <code>package</code> guarda <code>outbound_flight_id</code> y <code>return_flight_id</code>. La <code>purchase</code> guarda <code>outbound_sale_id</code> y <code>return_sale_id</code>. Son números, no <code>FOREIGN KEY</code>: cada base se puede versionar, escalar y reiniciar por su cuenta.</p>
+      <p><b>Consecuencia:</b> no se puede borrar “solo la base de vuelos”: los paquetes guardan sus IDs reales.</p>
+    </div>
+    <div class="card">
+      <h3>2 · El stock tiene un solo dueño</h3>
+      <p>Solo <code>flights-service</code> modifica <code>availability</code>. El backend nunca descuenta nada localmente: pide vender o devolver y confía en la respuesta. Así hay una única fuente de verdad del stock.</p>
+    </div>
+    <div class="card">
+      <h3>3 · Dos locks, dos lugares</h3>
+      <ul>
+        <li><b>Fila del vuelo</b> (<code>flights_dev</code>, <code>PESSIMISTIC_WRITE</code>): impide vender el último asiento dos veces, aunque la compra llegue a <b>pods distintos</b> del backend. Es el que garantiza “sin sobreventa”.</li>
+        <li><b>Fila del paquete</b> (<code>backend_dev</code>): solo al guardar la compra, para que archivar/editar no se pise con una compra en vuelo.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>4 · Datos congelados al comprar</h3>
+      <p>La compra copia (snapshot) comprador, paquete, precio, agencia, hotel y ciudades. Si mañana cambia el paquete o el hotel, <b>el ticket no cambia</b> y los reportes de destinos siguen contando la venta en el destino histórico.</p>
+    </div>
+    <div class="card">
+      <h3>5 · Orden determinístico</h3>
+      <p>Se vende siempre el vuelo de menor ID primero. Evita el patrón “A toma ida, B toma vuelta, ninguno puede completar” y la devolución en cadena que dejaría asientos sin vender.</p>
+    </div>
+    <div class="card">
+      <h3>6 · Idempotencia en la seed</h3>
+      <p>Los vuelos de demo tienen claves únicas <code>ctv-demo-v1:DESTINO:VARIANTE:TRAMO</code> y cada reserva de demo tiene su propia clave. Reintentar el lote <b>no descuenta otro asiento</b>. La seed se registra en <code>demo_seed_runs</code> bajo lock: con varias réplicas no se carga dos veces.</p>
+    </div>
+  </div>
+
+  <h3>La seed de demo, en orden</h3>
+  <ol class="steps">
+    <li><b>Flyway</b> prepara y valida ambos esquemas (<code>validate</code> también en producción).</li>
+    <li><b>Vuelos</b> agrega o identifica sus vuelos de demo por clave única, conservando IDs reales, fechas, ventas y stock.</li>
+    <li><b>Backend</b> bloquea el registro <code>ctv-demo-v1</code>. Si ya terminó, no recarga ni recrea lo que se borró a mano.</li>
+    <li>Valida el grafo y <b>consulta el catálogo interno de vuelos</b>: los paquetes usan los IDs devueltos, no el orden de inserción.</li>
+    <li>Carga tablas en orden, con hash BCrypt con sal por cuenta nueva.</li>
+    <li>Crea compras y <b>reserva los asientos en un lote remoto</b> (<code>/internal/demo/reservations</code>), luego reseñas y favoritos.</li>
+    <li>Marca la versión como completa al confirmar la transacción. Si falla, se revierte todo lo local.</li>
+  </ol>
+  <p>Dataset inicial: <b>10</b> ciudades · <b>30</b> hoteles · <b>4</b> agencias · <b>3</b> admins · <b>6</b> compradores · <b>4</b> vendedores · <b>28</b> paquetes · <b>54</b> vuelos · <b>26</b> compras · <b>19</b> reseñas · <b>15</b> favoritos · <b>52</b> reservas de demo. Reiniciar los servicios <b>no</b> borra ni vuelve a llenar la base.</p>
+</section>
+
+<!-- ===================================================== PAQUETES -->
+<section id="paquetes">
+  <span class="tag">Dominio</span>
+  <h2>Paquetes: creación, validación y ciclo de vida</h2>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>Qué es un paquete</h3>
+      <p>Nombre + <b>hotel</b> + <b>vuelo de ida</b> + <b>vuelo de vuelta</b> + precio, ofrecido por una agencia. Orden recomendado de armado: <b>Hotel → Vuelos → Paquete</b> (así está en la navegación del panel).</p>
+    </div>
+    <div class="card">
+      <h3>Validaciones del servidor</h3>
+      <ul>
+        <li>La vuelta es la ruta <b>inversa</b> de la ida y sale <b>después</b></li>
+        <li>El hotel está en la ciudad de destino</li>
+        <li>La ida sale en el futuro (incluida la hora)</li>
+        <li>Ambos vuelos tienen lugares</li>
+        <li>Agencia activa; nombre sin espacios, hasta 160 caracteres</li>
+        <li>Precio con hasta 2 decimales y tope USD 9.999.999.999,99</li>
+      </ul>
+    </div>
+  </div>
+
+  <figure>
+    <svg viewBox="0 0 900 190" role="img" aria-labelledby="life-t">
+      <title id="life-t">Ciclo de vida de un paquete</title>
+      <defs><marker id="l1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b98a8"/></marker></defs>
+      <rect class="box b-blue" x="20" y="60" width="150" height="60" rx="10"/><text class="t-b" x="95" y="86" text-anchor="middle">Creado</text><text class="t-s" x="95" y="104" text-anchor="middle">= publicado</text>
+      <rect class="box b-green" x="270" y="60" width="170" height="60" rx="10"/><text class="t-b" x="355" y="86" text-anchor="middle">Publicado</text><text class="t-s" x="355" y="104" text-anchor="middle">visible y comprable</text>
+      <rect class="box b-amber" x="540" y="60" width="170" height="60" rx="10"/><text class="t-b" x="625" y="86" text-anchor="middle">Archivado</text><text class="t-s" x="625" y="104" text-anchor="middle">fuera del catálogo</text>
+      <rect class="box b-red" x="770" y="60" width="115" height="60" rx="10"/><text class="t-b" x="827" y="86" text-anchor="middle">Eliminado</text><text class="t-s" x="827" y="104" text-anchor="middle">sin historial</text>
+      <path class="ln" d="M170 90H268" marker-end="url(#l1)"/>
+      <path class="ln" d="M440 78H538" marker-end="url(#l1)"/><text class="t-s" x="490" y="70" text-anchor="middle">archivar</text>
+      <path class="ln" d="M538 106H442" marker-end="url(#l1)"/><text class="t-s" x="490" y="124" text-anchor="middle">publicar</text>
+      <path class="ln-d" d="M710 90H768" marker-end="url(#l1)"/>
+      <text class="t-s" x="355" y="160" text-anchor="middle">PUT /packages/{id}/status  {"active": false | true}</text>
+      <text class="t-s" x="790" y="160" text-anchor="middle">solo si no tiene compras,</text><text class="t-s" x="790" y="174" text-anchor="middle">reseñas ni favoritos</text>
+    </svg>
+    <figcaption>Un paquete vendido no se borra: se archiva. Conserva compras, precios abonados, favoritos y reseñas; el detalle sigue accesible desde favoritos e historial.</figcaption>
+  </figure>
+
+  <ul>
+    <li><b>Archivar:</b> admin o agencia dueña. Desaparece del catálogo y la API rechaza nuevas compras.</li>
+    <li><b>Publicar de nuevo:</b> exige vuelos vigentes y asientos disponibles. Editar un archivado conserva su estado.</li>
+    <li><b>Duplicar:</b> abre una oferta nueva con los datos del original y nombre terminado en <code>(copia)</code>; no modifica el origen.</li>
+    <li><b>Agencia inactiva:</b> bloquea login y tokens, oculta sus paquetes y rechaza compras; conserva todo lo histórico. Al reactivar, vuelven (incluso un token no vencido).</li>
+    <li><b>Editar un paquete publicado con otro itinerario</b> se valida antes de guardar; un rechazo conserva la oferta anterior.</li>
+  </ul>
+</section>
+
+<!-- ===================================================== DATOS -->
+<section id="datos">
+  <span class="tag">Modelo de datos</span>
+  <h2>Qué guarda cada base</h2>
+  <figure>
+    <svg viewBox="0 0 1000 420" role="img" aria-labelledby="mer-t">
+      <title id="mer-t">Modelo entidad-relación resumido</title>
+      <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b98a8"/></marker></defs>
+      <rect x="10" y="10" width="700" height="400" rx="14" fill="#10161e" stroke="#2d3745" stroke-dasharray="6 5"/><text class="t-b" x="26" y="34">backend_dev (negocio)</text>
+      <rect x="730" y="10" width="260" height="400" rx="14" fill="#161210" stroke="#4a3a2a" stroke-dasharray="6 5"/><text class="t-b" x="746" y="34">flights_dev (vuelos)</text>
+
+      <rect class="box b-gray" x="30" y="60" width="110" height="46" rx="8"/><text class="t-m" x="85" y="80" text-anchor="middle">city</text><text class="t-s" x="85" y="95" text-anchor="middle">PK code (IATA)</text>
+      <rect class="box" x="30" y="150" width="110" height="46" rx="8"/><text class="t-m" x="85" y="170" text-anchor="middle">hotel</text><text class="t-s" x="85" y="185" text-anchor="middle">→ city</text>
+      <rect class="box" x="30" y="260" width="110" height="46" rx="8"/><text class="t-m" x="85" y="280" text-anchor="middle">agency</text><text class="t-s" x="85" y="295" text-anchor="middle">active</text>
+      <rect class="box" x="30" y="340" width="110" height="52" rx="8"/><text class="t-m" x="85" y="360" text-anchor="middle">user</text><text class="t-s" x="85" y="375" text-anchor="middle">BUYER|AGENCY|ADMIN</text>
+
+      <rect class="box b-green" x="240" y="150" width="200" height="110" rx="8"/><text class="t-b" x="340" y="174" text-anchor="middle">package</text>
+      <text class="t-s" x="340" y="194" text-anchor="middle">agency · hotel · origen · destino</text>
+      <text class="t-s" x="340" y="210" text-anchor="middle">price · active · UK(agency,name)</text>
+      <text class="t-s" x="340" y="230" text-anchor="middle" style="fill:#e3b341">outbound_flight_id · return_flight_id</text>
+      <text class="t-s" x="340" y="246" text-anchor="middle" style="fill:#e3b341">(referencias lógicas)</text>
+
+      <rect class="box" x="240" y="60" width="95" height="40" rx="8"/><text class="t-m" x="287" y="85" text-anchor="middle">favorite</text>
+      <rect class="box" x="350" y="60" width="95" height="40" rx="8"/><text class="t-m" x="397" y="85" text-anchor="middle">review</text>
+
+      <rect class="box b-blue" x="500" y="150" width="190" height="200" rx="8"/><text class="t-b" x="595" y="174" text-anchor="middle">purchase</text>
+      <text class="t-s" x="595" y="196" text-anchor="middle">buyer · package · agency</text>
+      <text class="t-s" x="595" y="212" text-anchor="middle">purchase_price · purchased_at</text>
+      <text class="t-s" x="595" y="228" text-anchor="middle">status ACTIVE | CANCELLED</text>
+      <text class="t-s" x="595" y="248" text-anchor="middle">snapshots: buyer, package,</text>
+      <text class="t-s" x="595" y="262" text-anchor="middle">agency, hotel, ciudades,</text>
+      <text class="t-s" x="595" y="276" text-anchor="middle">flight ids</text>
+      <text class="t-s" x="595" y="300" text-anchor="middle" style="fill:#e3b341">outbound_sale_id</text>
+      <text class="t-s" x="595" y="316" text-anchor="middle" style="fill:#e3b341">return_sale_id (lógicos)</text>
+
+      <rect class="box b-pink" x="500" y="60" width="190" height="40" rx="8"/><text class="t-m" x="595" y="85" text-anchor="middle">audit_events · demo_seed_runs</text>
+
+      <rect class="box b-violet" x="760" y="100" width="200" height="110" rx="8"/><text class="t-b" x="860" y="124" text-anchor="middle">flight</text>
+      <text class="t-s" x="860" y="144" text-anchor="middle">airline · date · time</text>
+      <text class="t-s" x="860" y="160" text-anchor="middle">origin · destination (IATA)</text>
+      <text class="t-s" x="860" y="176" text-anchor="middle">capacity · availability</text>
+      <text class="t-s" x="860" y="194" text-anchor="middle">seed_key (UK, nullable)</text>
+      <rect class="box b-violet" x="760" y="260" width="200" height="70" rx="8"/><text class="t-b" x="860" y="284" text-anchor="middle">flight_sale</text>
+      <text class="t-s" x="860" y="302" text-anchor="middle">flight_id · passenger_name</text>
+      <text class="t-s" x="860" y="318" text-anchor="middle">seed_key (UK, reserva idempotente)</text>
+      <path class="ln" d="M860 210V260" marker-end="url(#m1)"/>
+
+      <path class="ln" d="M85 106V150" marker-end="url(#m1)"/>
+      <path class="ln" d="M140 270H240V235" marker-end="url(#m1)"/>
+      <path class="ln" d="M140 173H240" marker-end="url(#m1)"/>
+      <path class="ln" d="M440 205H500" marker-end="url(#m1)"/>
+      <path class="ln" d="M85 340V306" marker-end="url(#m1)"/>
+      <path class="ln-a" d="M440 245C470 245 700 120 760 150" marker-end="url(#m1)"/>
+      <path class="ln-a" d="M690 320C720 330 730 300 758 300" marker-end="url(#m1)"/>
+      <text class="t-s" x="700" y="395" style="fill:#e3b341" text-anchor="end">línea ámbar punteada = referencia lógica entre bases (sin FK)</text>
+    </svg>
+    <figcaption>MER resumido (el completo está en <code>docs/mer.puml</code>). Nombres físicos en plural porque <code>package</code> es palabra reservada de SQL.</figcaption>
+  </figure>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>Decisiones de modelo que conviene saber</h3>
+      <ul>
+        <li><b>Herencia de usuario:</b> <code>user_type</code> discrimina <code>User</code> vs <code>AgencyUser</code>; un check obliga a que AGENCY tenga <code>agency_id</code> y los demás no.</li>
+        <li><b>Estado de compra con check:</b> ACTIVE ⇔ <code>cancelled_at</code> nulo.</li>
+        <li><b>Unicidad:</b> un favorito y una reseña por (comprador, paquete); nombre de paquete único por agencia.</li>
+        <li><b>Reseñas:</b> solo quien compró; puntaje 0–10 validado en la aplicación.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Índices para que el buscador responda rápido</h3>
+      <ul>
+        <li><code>(active, destination_city_code)</code>, <code>(price)</code>, <code>(origin, destination, price)</code></li>
+        <li>GIN <code>lower(name) gin_trgm_ops</code> (pg_trgm, solo PostgreSQL, migración V7.1) para búsqueda por nombre</li>
+        <li>Historial: <code>(buyer_id, purchased_at DESC, id DESC)</code> y equivalente por agencia</li>
+      </ul>
+      <p>Resultado medido en la VM: p95 del catálogo ≈ 177 ms con 20 usuarios y 75 ms en el pico de 50.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== OBSERVABILIDAD -->
+<section id="observabilidad">
+  <span class="tag">Observabilidad</span>
+  <h2>Cómo observamos el sistema: métricas, trazas, logs y auditoría</h2>
+  <p class="lead">Cuatro fuentes complementarias. Cada una responde una pregunta distinta y se pueden cruzar por <code>traceId</code> y <code>requestId</code>.</p>
+
+  <figure>
+    <svg viewBox="0 0 1000 400" role="img" aria-labelledby="obs-t obs-d">
+      <title id="obs-t">Pipeline de observabilidad</title>
+      <desc id="obs-d">Backend y flights-service emiten métricas hacia Prometheus y Grafana, trazas hacia Zipkin y logs JSON hacia Logstash, Elasticsearch y Kibana. El backend además persiste auditoría en su base.</desc>
+      <defs><marker id="o1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b98a8"/></marker></defs>
+      <rect class="box b-green" x="20" y="130" width="160" height="70" rx="10"/><text class="t-b" x="100" y="158" text-anchor="middle">backend</text><text class="t-s" x="100" y="176" text-anchor="middle">Micrometer · Actuator</text>
+      <rect class="box b-violet" x="20" y="240" width="160" height="70" rx="10"/><text class="t-b" x="100" y="268" text-anchor="middle">flights-service</text><text class="t-s" x="100" y="286" text-anchor="middle">Micrometer · Actuator</text>
+
+      <text class="t-s" x="330" y="30" text-anchor="middle" style="fill:#39c5cf">MÉTRICAS · ¿qué tan mal?</text>
+      <rect class="box b-teal" x="270" y="40" width="120" height="50" rx="10"/><text class="t-b" x="330" y="70" text-anchor="middle">Prometheus</text>
+      <rect class="box b-teal" x="490" y="40" width="130" height="50" rx="10"/><text class="t-b" x="555" y="70" text-anchor="middle">Grafana</text>
+      <rect class="box b-red" x="720" y="40" width="180" height="50" rx="10"/><text class="t-b" x="810" y="62" text-anchor="middle">7 alertas</text><text class="t-s" x="810" y="78" text-anchor="middle">reglas cada 15 s</text>
+
+      <text class="t-s" x="330" y="150" text-anchor="middle" style="fill:#e3b341">TRAZAS · ¿dónde?</text>
+      <rect class="box b-amber" x="270" y="160" width="120" height="50" rx="10"/><text class="t-b" x="330" y="190" text-anchor="middle">Zipkin</text>
+      <text class="t-s" x="440" y="190">traza backend → vuelos, una sola</text>
+
+      <text class="t-s" x="330" y="250" text-anchor="middle" style="fill:#bc8cff">LOGS · ¿por qué?</text>
+      <rect class="box b-violet" x="270" y="260" width="120" height="50" rx="10"/><text class="t-b" x="330" y="290" text-anchor="middle">Logstash</text>
+      <rect class="box b-violet" x="440" y="260" width="140" height="50" rx="10"/><text class="t-b" x="510" y="290" text-anchor="middle">Elasticsearch</text>
+      <rect class="box b-violet" x="630" y="260" width="120" height="50" rx="10"/><text class="t-b" x="690" y="290" text-anchor="middle">Kibana</text>
+
+      <text class="t-s" x="330" y="345" text-anchor="middle" style="fill:#f778ba">AUDITORÍA · ¿quién hizo qué?</text>
+      <rect class="box b-pink" x="270" y="352" width="260" height="40" rx="10"/><text class="t-m" x="400" y="377" text-anchor="middle">tabla audit_events (backend_dev)</text>
+
+      <path class="ln-d" d="M180 150C220 120 230 70 268 65" marker-end="url(#o1)"/><path class="ln-d" d="M180 270C230 200 230 90 268 75" marker-end="url(#o1)"/>
+      <path class="ln-d" d="M390 65H488" marker-end="url(#o1)"/><text class="t-s" x="440" y="58" text-anchor="middle">PromQL</text>
+      <path class="ln-d" d="M620 65H718" marker-end="url(#o1)"/>
+      <path class="ln-d" d="M180 165C220 175 230 185 268 185" marker-end="url(#o1)"/><path class="ln-d" d="M180 275C220 230 230 195 268 190" marker-end="url(#o1)"/>
+      <path class="ln-d" d="M180 280H268" marker-end="url(#o1)"/><path class="ln-d" d="M180 170C210 220 220 275 268 285" marker-end="url(#o1)"/>
+      <path class="ln-d" d="M390 285H438" marker-end="url(#o1)"/><path class="ln-d" d="M580 285H628" marker-end="url(#o1)"/>
+      <path class="ln-d" d="M100 200C80 330 120 372 268 372" marker-end="url(#o1)"/>
+      <text class="t-s" x="790" y="200">Un mismo <tspan style="fill:#58a6ff">traceId</tspan> aparece en:</text>
+      <text class="t-s" x="790" y="218">· cabecera X-Trace-Id</text>
+      <text class="t-s" x="790" y="234">· traza de Zipkin</text>
+      <text class="t-s" x="790" y="250">· líneas de log (Kibana)</text>
+      <text class="t-s" x="790" y="266">· fila de auditoría</text>
+    </svg>
+    <figcaption>Perfiles de Compose: <code>metrics</code> (Prometheus + Grafana), <code>logs</code> (ELK), <code>traces</code> (Zipkin). <code>monitoring</code> prende los tres: es el de la demo y el de la VM.</figcaption>
+  </figure>
+
+  <div class="tabs" id="obsTabs">
+    <div role="tablist" aria-label="Señales de observabilidad">
+      <button role="tab" aria-selected="true" aria-controls="p-met" id="t-met">Métricas</button>
+      <button role="tab" aria-selected="false" aria-controls="p-tra" id="t-tra" tabindex="-1">Trazas (Zipkin)</button>
+      <button role="tab" aria-selected="false" aria-controls="p-log" id="t-log" tabindex="-1">Logs (ELK)</button>
+      <button role="tab" aria-selected="false" aria-controls="p-aud" id="t-aud" tabindex="-1">Auditoría</button>
+      <button role="tab" aria-selected="false" aria-controls="p-ope" id="t-ope" tabindex="-1">Pantalla Operación</button>
+    </div>
+
+    <div role="tabpanel" id="p-met" aria-labelledby="t-met" class="card">
+      <h3>Métricas: Actuator → Micrometer → Prometheus</h3>
+      <p>Ambos servicios exponen <code>/actuator/prometheus</code>. Prometheus los <b>scrapea cada 5 segundos</b> (timeout 4 s) y evalúa reglas cada 15 s. Se conservan <b>solo las series que dibujan los tableros</b> (<code>metric_relabel_configs</code> con <code>keep</code>): en la VM el TSDB tiene 64 MB y la serie B se queda sin créditos de CPU si se scrapea de más.</p>
+      <ul>
+        <li><b>Técnicas:</b> uptime, memoria JVM, <code>http_server_requests_seconds</code> (p95 por endpoint), pool Hikari (activas / pendientes / máximo), estado del circuit breaker, duración de la búsqueda de paquetes.</li>
+        <li><b>De dominio (<code>ctv_*</code>):</b> compras y cancelaciones por resultado, tiempo por paso, compras en curso, compensaciones de asientos, ingresos y reembolsos, búsquedas con/sin resultado, logins, favoritos, reseñas.</li>
+        <li><b>Del servicio de vuelos:</b> ventas y devoluciones de asiento, <b>espera del lock del vuelo</b>, capacidad y asientos libres, vuelos con lugar y agotados.</li>
+      </ul>
+      <div class="note info"><strong>Cardinalidad acotada:</strong> ninguna etiqueta lleva ids de usuario, de paquete ni de compra: son conjuntos cerrados. Para investigar <i>un</i> caso se usa auditoría + traza + log.</div>
+    </div>
+
+    <div role="tabpanel" id="p-tra" aria-labelledby="t-tra" class="card" hidden>
+      <h3>Trazas: Zipkin (:9411)</h3>
+      <p>Cada respuesta del backend lleva la cabecera <code>X-Trace-Id</code>. Las dos ventas de asiento de una compra corren en un pool propio pero <b>siguen dentro de la traza del pedido</b>: una compra es <b>una sola traza</b> con sus dos llamadas a <code>flights-service</code>.</p>
+      <ul>
+        <li>Buscar servicio <code>backend</code> → abrir una traza de compra: se ven <code>backend</code> y <code>flights-service</code>.</li>
+        <li>Pestaña <b>Dependencies</b>: dibuja el arco <code>backend → flights-service</code>.</li>
+        <li>Muestreo: 100 % en dev, 1 de cada 20 en la VM; <code>0</code> en Kubernetes.</li>
+      </ul>
+    </div>
+
+    <div role="tabpanel" id="p-log" aria-labelledby="t-log" class="card" hidden>
+      <h3>Logs: Logback → Logstash → Elasticsearch → Kibana (:5601)</h3>
+      <p>Los dos servicios mandan logs JSON por TCP :5000 a Logstash, que indexa en <code>ctv-logs-AAAA.MM.dd</code>. El job <code>kibana-setup</code> crea solo el data view <code>ctv-logs-*</code> (campo de tiempo <code>@timestamp</code>).</p>
+      <ul>
+        <li>Cada request se loguea con método, ruta, status y duración (sin <code>/actuator/**</code>) más <code>traceId</code>, <code>spanId</code> y <code>requestId</code>.</li>
+        <li>Pegar el <code>traceId</code> de Zipkin en <i>Discover</i> trae líneas <b>de los dos servicios</b>.</li>
+        <li>Cada compra y cancelación escribe una línea con <code>flow</code>, <code>outcome</code>, <code>packageId</code>, <code>purchaseId</code>, <code>totalMs</code> y <code>steps</code>.</li>
+        <li>Grafana <b>no</b> consulta logs a propósito: así el perfil <code>metrics</code> no deja un datasource caído.</li>
+      </ul>
+    </div>
+
+    <div role="tabpanel" id="p-aud" aria-labelledby="t-aud" class="card" hidden>
+      <h3>Auditoría persistente (<code>/admin/audit</code>)</h3>
+      <p>Tabla <code>audit_events</code>, migración V8. Registra <b>todas las escrituras</b>: paquetes, hoteles, vuelos, agencias, usuarios, perfiles, compras, favoritos y reseñas. Las lecturas y <code>/auth/**</code> quedan en los logs HTTP.</p>
+      <ul>
+        <li>Cada fila: usuario y rol, recurso e id, acción, estado HTTP, resultado (completada / rechazo de negocio / acceso denegado / fallo técnico), duración, <code>requestId</code>, <code>traceId</code> y una selección explícita de datos del resultado.</li>
+        <li><b>No</b> guarda cuerpos de request, contraseñas, tokens, URLs privadas ni comentarios de reseñas.</li>
+        <li>Se escribe en <b>transacción separada</b>: una operación rechazada o revertida puede quedar auditada; si falla la auditoría, la compra confirmada no se convierte en error (se cuenta en <code>ctv_audit_persistence_failures_total</code>).</li>
+        <li>Sin endpoints para editar o borrar. Filtros compartibles por URL, exportación CSV con neutralización de fórmulas, enlaces a Kibana (±15 min) y a Zipkin.</li>
+      </ul>
+    </div>
+
+    <div role="tabpanel" id="p-ope" aria-labelledby="t-ope" class="card" hidden>
+      <h3>Pantalla Operación (<code>/admin/system</code>)</h3>
+      <p>Un panel para el administrador que muestra el instante del backend <b>sin abrir Actuator ni Prometheus</b>. Todo llega en el mismo <code>GET /admin/system</code> que se pide cada 5 s: la pantalla no suma requests.</p>
+      <ul>
+        <li>Salud del backend, su base y vuelos; estado del circuit breaker; pool de conexiones e hilos.</li>
+        <li>Requests, 4xx/5xx y los 5 endpoints con más tráfico y su p95.</li>
+        <li><b>Negocio:</b> compras vigentes y canceladas, ingresos (total y 24 h), paquetes publicados/archivados, rankings por agencia y destino. Sale de la base: no se pierde al reiniciar.</li>
+        <li><b>Compras y cancelaciones:</b> intentos, cómo terminó cada uno y el p95 de cada paso.</li>
+        <li><b>Últimas 20 operaciones</b> con enlaces directos a la traza (Zipkin) y a los logs (Kibana).</li>
+      </ul>
+      <p>El chequeo de vuelos se reutiliza 2 s y se renueva en segundo plano: la pantalla nunca espera el HTTP a vuelos.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== GRAFANA -->
+<section id="grafana">
+  <span class="tag">Grafana · :3001 · admin / admin</span>
+  <h2>Los tres dashboards y cómo leerlos</h2>
+  <p class="lead">Provisionados desde <code>monitoring/grafana/</code>: al levantar Grafana ya están. Abre en <b>CTV - Overview</b>; los tres se enlazan arriba a la derecha. Actualización cada 5 s.</p>
+
+  <div class="grid g3">
+    <div class="card">
+      <span class="pill p-teal">1 · Salud</span>
+      <h3>CTV - Overview</h3>
+      <p>“¿Está vivo y cómo respira?”</p>
+      <ul>
+        <li>Servicios activos (backend, flights-service)</li>
+        <li>Uptime</li>
+        <li>Memoria JVM: heap usado vs máximo</li>
+        <li>Requests por segundo (sin <code>/actuator</code>)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill p-amber">2 · Carga</span>
+      <h3>CTV - Load</h3>
+      <p>“¿Aguanta?” Es el dashboard mientras corre k6.</p>
+      <ul>
+        <li>p95 por endpoint</li>
+        <li>HTTP 5xx por segundo</li>
+        <li>Hikari: activas, <b>pendientes</b> y máximo</li>
+        <li>Circuit breaker <code>flightsService</code></li>
+        <li>p95 de la búsqueda de paquetes</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill p-green">3 · Negocio</span>
+      <h3>CTV - Negocio (<code>/d/ctv-domain</code>)</h3>
+      <p>“¿Se está vendiendo? ¿Por qué no?”</p>
+      <ul>
+        <li>Compras vigentes, ingresos, ticket medio</li>
+        <li>Compras por resultado y <b>por qué no se compró</b></li>
+        <li>p95 de cada paso de la compra y de la cancelación</li>
+        <li>Pool de llamadas a vuelos y espera del lock</li>
+        <li>Ocupación de vuelos, ventas por agencia y destino</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Qué mostrar en CTV - Negocio, panel por panel</h3>
+  <table>
+    <thead><tr><th>Panel</th><th>Qué significa</th><th>Cómo contarlo en la demo</th></tr></thead>
+    <tbody>
+      <tr><td><b>Compras vigentes / Ingresos / Ticket medio</b></td><td>Foto de la base; las cancelaciones lo reducen. No es facturación bruta histórica.</td><td>Comprar un paquete y ver cómo suben en el próximo ciclo (≤ 15 s: caché del snapshot).</td></tr>
+      <tr><td><b>Compras 24 h / Ingresos 24 h</b></td><td>Ventana móvil de lo vigente.</td><td>—</td></tr>
+      <tr><td><b>Éxito de intentos de compra</b></td><td>Tickets completados / intentos observados. <i>No</i> es conversión de visitantes.</td><td>“Los rechazos de negocio no cuentan como fallos técnicos.”</td></tr>
+      <tr><td><b>Por qué no se compró</b></td><td>Resultado por intento: sin lugar, paquete cambió, vuelos no responde, ya cancelada, vuelo ya salió…</td><td>Forzar “sin lugar” con el último asiento y mostrar que aparece como rechazo, no como error.</td></tr>
+      <tr><td><b>Compra: p95 por paso</b></td><td>Leer paquete · vender asientos · guardar compra. Cancelación: chequeo · vuelo · liberar · marcar.</td><td>El paso “vender asientos” domina: es el que habla con vuelos.</td></tr>
+      <tr><td><b>Duración total p95</b></td><td>Histograma del flujo completo con esperas y compensaciones. No se obtiene sumando percentiles por paso.</td><td>—</td></tr>
+      <tr><td><b>Espera del lock del vuelo (p95)</b></td><td>Cola de los que compran el mismo asiento.</td><td><b>El panel estrella:</b> con el último asiento, la espera sube; es el costo de no sobrevender.</td></tr>
+      <tr><td><b>Compras en curso</b></td><td>Entre el pedido y la respuesta.</td><td>Sube durante k6.</td></tr>
+      <tr><td><b>Pool de llamadas a vuelos</b></td><td>Hilos activos, cola y tope del pool de 16.</td><td>—</td></tr>
+      <tr><td><b>Compensaciones / Asientos devueltos</b></td><td>Asientos devueltos porque la compra no terminó. <b>Compensaciones fallidas</b> = riesgo real de asiento colgado.</td><td>Debe estar en cero; si no, hay que investigar.</td></tr>
+      <tr><td><b>Ocupación de los vuelos / Vuelos con lugar y agotados</b></td><td>Capacidad vs libres (solo vuelos que no salieron).</td><td>Mostrar los “últimos lugares” de la seed.</td></tr>
+      <tr><td><b>Ventas / Ingresos por agencia y destino</b></td><td>Rankings (primeros 8 nombres por lectura).</td><td>Coinciden con <code>/admin/reports</code>.</td></tr>
+      <tr><td><b>Búsquedas sin resultados</b></td><td>Búsquedas que no devolvieron ofertas / búsquedas. No identifica usuarios.</td><td>Señal de demanda no cubierta.</td></tr>
+      <tr><td><b>Auditoría por recurso y resultado</b></td><td>Mutaciones auditadas; <b>fallos al guardar auditoría</b> = posibles huecos en el diario.</td><td>Une métricas con <code>/admin/audit</code>.</td></tr>
+      <tr><td><b>Antigüedad del negocio</b></td><td>Tiempo desde la última lectura comercial exitosa.</td><td>Un scrape OK no significa foto nueva: por eso hay un panel aparte.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note ok"><strong>Honestidad de datos:</strong> los indicadores sin actividad o sin denominador quedan <b>sin dato</b>; no se transforman en “0 ventas” ni “100 % de éxito”. Los contadores se reinician con cada proceso, así que las consultas usan <code>rate</code>/<code>increase</code>. Los rangos pueden dar valores fraccionarios porque Prometheus estima incrementos desde scrapes.</div>
+
+  <h3>Las 7 alertas de negocio (<code>monitoring/rules/ctv-domain.yml</code>)</h3>
+  <table>
+    <thead><tr><th>Alerta</th><th>Condición</th><th>Por qué importa</th></tr></thead>
+    <tbody>
+      <tr><td><b>CtvAuditPersistenceFailure</b></td><td>Algún fallo de persistencia de auditoría en 5 min</td><td>Hay un hueco posible en el diario</td></tr>
+      <tr><td><b>CtvSeatCompensationFailure</b></td><td>Algún intento fallido de devolver un asiento en 5 min</td><td>Puede haber un asiento vendido sin compra</td></tr>
+      <tr><td><b>CtvPurchaseTechnicalFailures</b></td><td>&gt; 10 % de errores técnicos con ≥ 10 intentos en 5 min, sostenido 2 min</td><td>Vuelos caído o error interno (no cuentan agotados ni cancelaciones repetidas)</td></tr>
+      <tr><td><b>CtvCatalogEmptySearches</b></td><td>&gt; 50 % sin resultados con ≥ 20 búsquedas en 5 min, sostenido 5 min</td><td>Catálogo vacío o roto</td></tr>
+      <tr><td><b>CtvBusinessSnapshotStale</b></td><td>&gt; 60 s sin una actualización exitosa, sostenido 1 min</td><td>Totales de negocio desactualizados</td></tr>
+      <tr><td><b>CtvBusinessSnapshotUnavailable</b></td><td>Una instancia sin foto comercial, sostenido 1 min</td><td>Una réplica nunca leyó la base</td></tr>
+      <tr><td><b>CtvDomainMetricsUnavailable</b></td><td>Un target (backend / flights-service) sin scrape exitoso, sostenido 1 min</td><td>Nos quedamos ciegos</td></tr>
+    </tbody>
+  </table>
+  <p>Las alertas se ven en el panel de negocio y en la página de reglas de Prometheus. <b>No hay destinatarios de correo ni chat configurados.</b> La CI las valida con <code>promtool check config</code> y las prueba con <code>monitoring/tests/ctv-domain.test.yml</code> (tráfico suficiente y escaso, rechazos de negocio, datos frescos y viejos, reinicios de contadores). Los umbrales son valores operativos iniciales.</p>
+
+  <h3>Por qué el snapshot de negocio no pega a la base en cada scrape</h3>
+  <p>Los totales <code>ctv_business_*</code> y el inventario de asientos se leen con <b>consultas agrupadas</b> y se guardan <b>15 s</b> (<code>app.metrics.business-ttl</code>, <code>app.metrics.inventory-ttl</code>). Vencido ese tiempo, se sirve el último valor y la relectura corre <b>en segundo plano</b>: ni Prometheus ni la pantalla esperan una conexión del pool (que justo podrían estar usando los compradores del último asiento). Si nadie lo lee, no hay consultas.</p>
+</section>
+
+<!-- ===================================================== INFRA -->
+<section id="infra">
+  <span class="tag">Infraestructura</span>
+  <h2>Docker Compose, Kubernetes y la VM de Azure</h2>
+
+  <h3>Docker Compose: 12 servicios en 3 perfiles</h3>
+  <table>
+    <thead><tr><th>Contenedor</th><th>Perfil</th><th>Imagen</th><th>Puerto</th><th>Rol</th></tr></thead>
+    <tbody>
+      <tr><td><code>frontend</code></td><td>siempre</td><td>build · nginx-unprivileged 1.31</td><td>8090→8080</td><td>Sirve la SPA</td></tr>
+      <tr><td><code>backend</code></td><td>siempre</td><td>build · Temurin 25.0.5</td><td>8080</td><td>API de CTV</td></tr>
+      <tr><td><code>flights-service</code></td><td>siempre</td><td>build · Temurin 25.0.5</td><td>interno</td><td>API de vuelos</td></tr>
+      <tr><td><code>backend-postgres</code></td><td>siempre</td><td>postgres:16.16</td><td>5433 (local)</td><td>Base del negocio</td></tr>
+      <tr><td><code>flights-postgres</code></td><td>siempre</td><td>postgres:16.16</td><td>5434 (local)</td><td>Base de vuelos</td></tr>
+      <tr><td><code>prometheus</code></td><td><code>metrics</code></td><td>prom/prometheus:v3.16.0</td><td>9090 (local)</td><td>Métricas</td></tr>
+      <tr><td><code>grafana</code></td><td><code>metrics</code></td><td>grafana/grafana:13.3.1</td><td>3001</td><td>Dashboards</td></tr>
+      <tr><td><code>elasticsearch</code></td><td><code>logs</code></td><td>elasticsearch:8.15.3</td><td>9200 (local)</td><td>Índice de logs</td></tr>
+      <tr><td><code>logstash</code></td><td><code>logs</code></td><td>logstash:8.15.3</td><td>5000 (local)</td><td>Recibe los logs</td></tr>
+      <tr><td><code>kibana</code></td><td><code>logs</code></td><td>kibana:8.15.3</td><td>5601</td><td>Consulta de logs</td></tr>
+      <tr><td><code>kibana-setup</code></td><td><code>logs</code></td><td>curlimages/curl:8.17.0</td><td>—</td><td>Job de una vez: crea el data view y termina</td></tr>
+      <tr><td><code>zipkin</code></td><td><code>traces</code></td><td>openzipkin/zipkin:3.6.1</td><td>9411</td><td>Trazas</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>Cómo se levanta</h3>
+<pre><code>npm start                    # app (5 contenedores), espera healthchecks
+npm run start:metrics        # + Prometheus y Grafana
+npm run start:logs           # + ELK
+npm run start:traces         # + Zipkin
+npm run start:monitoring     # los tres (demo completa y VM)
+npm run ps | logs | down     # estado, logs, apagar conservando datos</code></pre>
+      <p>Equivale a <code>docker compose [--profile monitoring] up --build -d --wait</code>. La primera vez tarda varios minutos.</p>
+    </div>
+    <div class="card">
+      <h3>Robustez del arranque y la operación</h3>
+      <ul>
+        <li><b>Orden con healthchecks:</b> bases → vuelos → backend → frontend.</li>
+        <li><b>Readiness real:</b> cada API chequea su propia base; una caída de vuelos no saca al backend de servicio.</li>
+        <li><code>restart: unless-stopped</code>, logs locales rotados (3 × 10 MB).</li>
+        <li><b>Apagado ordenado:</b> 40 s de gracia en Docker vs 20 s por fase en Spring.</li>
+        <li>Imágenes <b>sin root</b>, versiones fijas, build multi-stage con capa de dependencias de Gradle propia.</li>
+        <li>Datos en volúmenes nombrados; <code>down -v</code> los borra a propósito.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Kubernetes (<code>k8s/</code>, Kustomize, probado en kind)</h3>
+  <figure>
+    <svg viewBox="0 0 1000 330" role="img" aria-labelledby="k8-t">
+      <title id="k8-t">Despliegue en Kubernetes</title>
+      <defs><marker id="k1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b98a8"/></marker></defs>
+      <rect x="150" y="10" width="840" height="310" rx="14" fill="#10161e" stroke="#2d3745" stroke-dasharray="6 5"/><text class="t-b" x="166" y="34">namespace ctv</text>
+      <rect class="box" x="10" y="130" width="110" height="60" rx="10"/><text class="t-b" x="65" y="165" text-anchor="middle">Navegador</text>
+
+      <rect class="box b-blue" x="180" y="50" width="130" height="44" rx="8"/><text class="t-m" x="245" y="77" text-anchor="middle">Service frontend</text>
+      <rect class="box b-blue" x="180" y="110" width="130" height="44" rx="8"/><text class="t-s" x="245" y="136" text-anchor="middle">frontend pod ×2</text>
+      <rect class="box b-green" x="180" y="190" width="130" height="44" rx="8"/><text class="t-m" x="245" y="217" text-anchor="middle">Service backend</text>
+      <rect class="box b-green" x="180" y="250" width="130" height="44" rx="8"/><text class="t-s" x="245" y="276" text-anchor="middle">backend pod ×2</text>
+
+      <rect class="box b-violet" x="450" y="190" width="150" height="44" rx="8"/><text class="t-m" x="525" y="210" text-anchor="middle">Service flights</text><text class="t-s" x="525" y="224" text-anchor="middle">ClusterIP</text>
+      <rect class="box b-violet" x="450" y="250" width="150" height="44" rx="8"/><text class="t-s" x="525" y="276" text-anchor="middle">flights-service pod ×1</text>
+      <rect class="box b-amber" x="720" y="190" width="150" height="44" rx="8"/><text class="t-m" x="795" y="210" text-anchor="middle">flights-postgres-0</text><text class="t-s" x="795" y="224" text-anchor="middle">StatefulSet + PVC</text>
+      <rect class="box b-amber" x="450" y="60" width="150" height="44" rx="8"/><text class="t-m" x="525" y="80" text-anchor="middle">backend-postgres-0</text><text class="t-s" x="525" y="94" text-anchor="middle">StatefulSet + PVC</text>
+
+      <path class="ln-b" d="M120 150H150V72H180" marker-end="url(#k1)"/><text class="t-s" x="128" y="62">:8090</text>
+      <path class="ln-b" d="M120 170H150V212H180" marker-end="url(#k1)"/><text class="t-s" x="128" y="238">:8080</text>
+      <path class="ln" d="M245 94V110" marker-end="url(#k1)"/><path class="ln" d="M245 234V250" marker-end="url(#k1)"/>
+      <path class="ln" d="M310 272H340V212H450" marker-end="url(#k1)"/><text class="t-s" x="352" y="205">HTTP interno</text>
+      <path class="ln" d="M525 234V250" marker-end="url(#k1)"/>
+      <path class="ln" d="M600 272H795V234" marker-end="url(#k1)"/>
+      <path class="ln" d="M310 262H340V82H450" marker-end="url(#k1)"/>
+      <text class="t-s" x="500" y="318" text-anchor="middle">Probes: startup (3 min) · liveness (reinicia) · readiness (incluye la base; saca el pod del Service)</text>
+    </svg>
+    <figcaption>El navegador habla con los dos Services porque el frontend es una SPA. flights-service es <code>ClusterIP</code>: inaccesible desde fuera, igual que en la VM.</figcaption>
+  </figure>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>Qué da Kubernetes que Compose no</h3>
+      <ul>
+        <li><b>Autorecuperación:</b> si un pod muere, el Deployment lo recrea; la otra réplica atiende mientras tanto.</li>
+        <li><b>Rolling update</b> con <code>maxUnavailable: 0</code>: nunca baja de las réplicas pedidas.</li>
+        <li><b>StatefulSet + PVC</b> para Postgres: pod con nombre fijo que se re-engancha a su volumen.</li>
+        <li><b>Escalado manual:</b> <code>kubectl scale deployment/backend --replicas=3</code>.</li>
+        <li><b>Seguridad:</b> sin root, sin capabilities, filesystem de solo lectura (salvo Postgres).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Lo que prueba la CI de Kubernetes</h3>
+      <ol>
+        <li>Levanta un cluster kind y aplica <code>k8s/</code> con las imágenes del commit.</li>
+        <li>Smoke test.</li>
+        <li>La suite corta de concurrencia de k6 contra las <b>2 réplicas</b> del backend: no hay sobreventa con más de un proceso, porque el lock está en PostgreSQL.</li>
+        <li><b>Borra un pod</b> del backend y verifica que login y catálogo siguen respondiendo y que el pod se repone.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="note"><strong>Limitaciones declaradas:</strong> el monitoreo sigue en Compose (en el cluster los logs van por consola); la VM despliega con Compose, no con Kubernetes; no hay HPA ni NetworkPolicy; Postgres corre con una réplica (los datos persisten, pero mientras el pod se recrea la base no responde).</div>
+
+  <h3>La VM de Azure</h3>
+  <ul>
+    <li>2 vCPU, <b>serie B</b>, <code>northcentralus</code>, IP fija. Permanece <b>apagada</b> y se prende solo para demos (la serie B rinde mientras le queden créditos de CPU; un stress largo los gasta).</li>
+    <li>Consume imágenes ya construidas en <b>GHCR</b>; no compila nada. El overlay <code>docker-compose.prod.yml</code> las usa, exige <code>JWT_SECRET</code> y <code>CTV_IMAGE_TAG</code>, quita puertos de bases/ES/Logstash/Prometheus y pone techo de memoria y CPU por contenedor (heap de las JVM en 256 MB, Zipkin al 5 %).</li>
+    <li>Solo se publican 8080, 8090, 3001, 5601 y 9411. Perfil Spring <code>prod</code>; la seed se habilita explícitamente y se carga una vez.</li>
+  </ul>
+</section>
+
+<!-- ===================================================== CICD -->
+<section id="cicd">
+  <span class="tag">Entrega continua</span>
+  <h2>CI/CD con GitHub Actions</h2>
+
+  <figure>
+    <svg viewBox="0 0 1000 240" role="img" aria-labelledby="ci-t">
+      <title id="ci-t">Pipeline de despliegue</title>
+      <defs><marker id="c1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b98a8"/></marker></defs>
+      <rect class="box b-blue" x="10" y="90" width="110" height="60" rx="10"/><text class="t-b" x="65" y="116" text-anchor="middle">Push / PR</text><text class="t-s" x="65" y="134" text-anchor="middle">dev · main</text>
+
+      <rect class="box" x="170" y="20" width="170" height="40" rx="8"/><text class="t-m" x="255" y="45" text-anchor="middle">Backend CI · Sonar</text>
+      <rect class="box" x="170" y="68" width="170" height="40" rx="8"/><text class="t-m" x="255" y="93" text-anchor="middle">Flights Service CI · Sonar</text>
+      <rect class="box" x="170" y="116" width="170" height="40" rx="8"/><text class="t-m" x="255" y="141" text-anchor="middle">Frontend CI</text>
+      <rect class="box" x="170" y="164" width="170" height="40" rx="8"/><text class="t-m" x="255" y="189" text-anchor="middle">Cucumber + Cypress</text>
+      <rect class="box" x="170" y="208" width="170" height="28" rx="8"/><text class="t-s" x="255" y="227" text-anchor="middle">Workflow Validation · K8s CI</text>
+
+      <rect class="box b-amber" x="420" y="90" width="150" height="60" rx="10"/><text class="t-b" x="495" y="116" text-anchor="middle">Merge a main</text><text class="t-s" x="495" y="134" text-anchor="middle">Quality Gate verde</text>
+      <rect class="box b-green" x="640" y="90" width="150" height="60" rx="10"/><text class="t-b" x="715" y="116" text-anchor="middle">Publicar</text><text class="t-s" x="715" y="134" text-anchor="middle">GHCR · latest + SHA</text>
+      <rect class="box b-pink" x="860" y="90" width="130" height="60" rx="10"/><text class="t-b" x="925" y="116" text-anchor="middle">Deploy VM</text><text class="t-s" x="925" y="134" text-anchor="middle">manual · Azure</text>
+
+      <path class="ln" d="M120 120H168" marker-end="url(#c1)"/>
+      <path class="ln" d="M340 40C380 40 380 105 418 112" marker-end="url(#c1)"/><path class="ln" d="M340 138C380 138 390 126 418 126" marker-end="url(#c1)"/><path class="ln" d="M340 184C390 184 390 140 418 134" marker-end="url(#c1)"/>
+      <path class="ln" d="M570 120H638" marker-end="url(#c1)"/><path class="ln" d="M790 120H858" marker-end="url(#c1)"/>
+    </svg>
+    <figcaption>Un PR nunca publica ni despliega. El deploy manual repite todos los controles en paralelo y recién si pasan publica las imágenes con el SHA del commit y prende la VM.</figcaption>
+  </figure>
+
+  <table>
+    <thead><tr><th>Workflow</th><th>Cuándo</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td>Backend CI / Flights Service CI</td><td>PR y push a <code>dev</code>/<code>main</code></td><td>Build, tests, ktlint y SonarCloud. En <code>main</code> espera el Quality Gate y publica la imagen.</td></tr>
+      <tr><td>Frontend CI</td><td>PR y push</td><td>Lint, Vitest y build.</td></tr>
+      <tr><td>Acceptance and E2E CI</td><td>PR y push</td><td>Cucumber y Cypress contra la aplicación real en Docker.</td></tr>
+      <tr><td>Workflow Validation CI</td><td>PR y push</td><td><code>actionlint</code> y <code>scripts/check-ci.rb</code>.</td></tr>
+      <tr><td>Kubernetes CI</td><td>Si cambia <code>k8s/</code>, imágenes o load-tests</td><td>kind + smoke + concurrencia contra 2 réplicas + borrar un pod.</td></tr>
+      <tr><td>Deploy Demo (Azure VM)</td><td>Manual</td><td><code>deploy</code> (controles → publica → prende la VM → verifica salud y CORS) o <code>stop</code> (apaga sin depender de tests).</td></tr>
+      <tr><td>Load Tests</td><td>Manual</td><td>Escenarios k6 contra el runner o la VM.</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b>Imágenes:</b> <code>scripts/ci-build-images.sh</code> usa <code>docker buildx bake</code> con caché por servicio y hasta 3 reintentos (p. ej. ante un 429 de Maven Central). <code>scripts/ci-gradle.sh</code> reintenta solo ante errores transitorios; una falla de compilación, test o ktlint corta en el primer intento.</li>
+    <li><b>Deploy:</b> escribe <code>/opt/ctv/.env</code> con permisos 600, reemplaza solo la línea de <code>JWT_SECRET</code>, espera readiness, verifica la SPA y hace un <b>preflight CORS</b> real; si el backend no lo acepta, el deploy falla.</li>
+    <li><b>Flujo de Git:</b> ramas <code>feature/*</code>, <code>fix/*</code>, <code>ci/*</code>, <code>docs/*</code> desde <code>dev</code>; <code>dev</code> integra; en cada entrega <code>dev</code> → <code>main</code> por PR y tag <code>ctv-version-N</code>.</li>
+  </ul>
+</section>
+
+<!-- ===================================================== TESTS -->
+<section id="tests">
+  <span class="tag">Calidad</span>
+  <h2>Pruebas: cada suite responde una pregunta</h2>
+  <table>
+    <thead><tr><th>Pregunta</th><th>Respuesta</th><th>Comando</th></tr></thead>
+    <tbody>
+      <tr><td>¿El código respeta las capas?</td><td><b>ArchUnit</b>, 5 reglas por servicio (el controller no toca el repositorio, el servicio se llama <code>Service</code>…)</td><td><code>npm run test:unit</code></td></tr>
+      <tr><td>¿La regla se cumple con Spring levantado?</td><td><b>Integración</b>: H2 para el flujo; PostgreSQL con Testcontainers donde H2 no alcanza (Flyway, consultas, lock del último asiento)</td><td><code>./gradlew test</code></td></tr>
+      <tr><td>¿Los dos servicios cierran el recorrido por HTTP?</td><td><b>Cucumber</b>, 14 escenarios, en un Compose aparte</td><td><code>npm run test:acceptance</code></td></tr>
+      <tr><td>¿La pantalla hace ese recorrido?</td><td><b>Cypress</b>, 14 tests contra la app compilada</td><td><code>npm run test:e2e</code></td></tr>
+      <tr><td>¿Se puede vender un asiento de más?</td><td><b>k6</b>: suite corta de concurrencia (4 escenarios); en Kubernetes contra 2 réplicas</td><td><code>npm run test:stress</code></td></tr>
+      <tr><td>¿Cómo se ve mientras pasa?</td><td>Grafana <code>CTV - Load</code> + logs en Kibana</td><td><code>npm run start:observe</code></td></tr>
+    </tbody>
+  </table>
+
+  <div class="stats">
+    <div class="stat"><b>431</b><span>unitarios (163 back · 32 vuelos · 236 Vitest)</span></div>
+    <div class="stat"><b>348</b><span>integración (299 back · 49 vuelos)</span></div>
+    <div class="stat"><b>14</b><span>escenarios Cucumber</span></div>
+    <div class="stat"><b>14</b><span>tests Cypress en 7 archivos</span></div>
+    <div class="stat"><b>7</b><span>escenarios k6</span></div>
+  </div>
+  <p><code>npm test</code> corre todo menos k6 y, si algo falla, sigue con el resto y deja un resumen. La aceptación usa el proyecto Compose <code>ctv-acceptance-local</code> sin publicar 8080/8081; Cypress usa 18080, 18081 y 18090. Ambos pueden convivir con <code>npm start</code>.</p>
+
+  <h3>Pruebas de carga (k6): los siete escenarios</h3>
+  <table>
+    <thead><tr><th>Escenario</th><th>Carga</th><th>Qué demuestra</th></tr></thead>
+    <tbody>
+      <tr><td><code>catalog-load</code></td><td>20 VUs, 2 min</td><td>El buscador aguanta uso normal (p95 &lt; 1000 ms)</td></tr>
+      <tr><td><code>login-load</code></td><td>10 VUs, 1 min</td><td>BCrypt (caro a propósito) no satura el backend</td></tr>
+      <tr><td><b><code>last-seat-stress</code></b></td><td>30 compradores a la vez, 5 lugares</td><td><b>Exactamente 5 compras 201, 25 rechazos 400, 0 libres al final</b></td></tr>
+      <tr><td><code>purchase-throughput</code></td><td>10 compradores, 20 lugares</td><td>La cola del lock no rechaza si hay lugar</td></tr>
+      <tr><td><code>cancel-rebuy</code></td><td>5 cancelan mientras 5 compran</td><td>Liberar y vender a la vez no pierde ni sobrevende</td></tr>
+      <tr><td><code>double-cancel</code></td><td>20 cancelaciones de la misma compra</td><td>Un solo 204; el asiento se devuelve una vez</td></tr>
+      <tr><td><code>catalog-spike</code></td><td>5 → 50 VUs en 20 s</td><td>Un pico degrada latencia pero no tira errores</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Resultados reales contra la VM (26/11/2026)</h3>
+  <table>
+    <thead><tr><th>Escenario</th><th>Pedidos</th><th>p95</th><th>Errores</th><th>Resultado</th></tr></thead>
+    <tbody>
+      <tr><td><code>catalog-load</code></td><td>2199 (17,9/s)</td><td>176,9 ms</td><td>0 %</td><td><span class="pill p-green">Pasó</span></td></tr>
+      <tr><td><code>login-load</code></td><td>639 (10,5/s)</td><td>345,2 ms</td><td>0 %</td><td><span class="pill p-green">Pasó</span></td></tr>
+      <tr><td><code>last-seat-stress</code></td><td>77</td><td>1235,3 ms</td><td>0 %</td><td><span class="pill p-green">Pasó</span> 5 × 201, 25 × 400, 0 inesperadas, 0 lugares libres</td></tr>
+      <tr><td><code>catalog-spike</code></td><td>4130 (25,6/s)</td><td>75,1 ms</td><td>0 %</td><td><span class="pill p-green">Pasó</span></td></tr>
+    </tbody>
+  </table>
+  <div class="say">“Con 30 compradores simultáneos sobre 5 lugares se vendieron exactamente 5. El p95 más alto del último asiento es esperable y deseable: son las compras esperando el bloqueo de la fila del vuelo. Es el precio de no sobrevender. Al terminar, las compras se cancelaron y los vuelos volvieron a 5 lugares.”</div>
+  <p class="note info">Las latencias incluyen internet entre un runner de GitHub y Azure. Con <code>target: runner</code> los números no son representativos (k6 y la app comparten máquina). Los escenarios dejan la demo como estaba: cancelan sus compras, verifican que los vuelos vuelven a su capacidad y archivan el paquete de prueba.</p>
+</section>
+
+<!-- ===================================================== DEMO -->
+<section id="demo">
+  <span class="tag">Guion</span>
+  <h2>Guion de demo sugerido (≈ 10 minutos)</h2>
+  <p class="lead">Antes de empezar: <code>docker compose --profile monitoring up --build -d --wait</code> y dejar abiertas las pestañas de la aplicación (8090), Swagger (8080/swagger-ui), Grafana (3001), Zipkin (9411) y Kibana (5601). Entre ensayos, volver al dataset inicial con <code>down -v</code>.</p>
+
+  <div class="timeline">
+    <div class="tl"><div class="min">0:00</div><div><h4>Qué es y cómo está armado</h4><p>Mostrar la sección <a href="#stack">Stack</a> y <a href="#topologia">Topología</a>. Una frase: “la pantalla solo habla con la API; la API llama a vuelos por adentro; cada servicio tiene su base”.</p></div></div>
+    <div class="tl"><div class="min">1:30</div><div><h4>Comprador · <code>buyer</code>/<code>buyer123</code></h4><p>Login → <code>/trips</code>: filtrar destino, rango de precio, ordenar (se resuelve en el backend) → detalle con ida, vuelta y reseñas → favorito.</p></div></div>
+    <div class="tl"><div class="min">3:00</div><div><h4>La compra (el momento fuerte)</h4><p>Abrir <a href="#compra">el diagrama de secuencia</a>. Comprar un paquete. Ir a <code>/purchases</code>: precio congelado. Cancelar desde el detalle: queda “Cancelada” y los asientos vuelven.</p></div></div>
+    <div class="tl"><div class="min">4:30</div><div><h4>Agencia · <code>agency</code>/<code>agency123</code></h4><p><code>/agency</code>: crear o duplicar un paquete, ver ventas. Mostrar que el comprador en <code>/agency</code> ve “Sin permiso”.</p></div></div>
+    <div class="tl"><div class="min">5:30</div><div><h4>Admin · <code>vferreyra</code>/<code>vferreyra</code></h4><p>Archivar un paquete vendido (se conserva el historial, se rechazan compras nuevas), deshabilitar un vendedor (su sesión se corta en la siguiente request), <code>/admin/reports</code>.</p></div></div>
+    <div class="tl"><div class="min">6:30</div><div><h4>Observabilidad: una compra, cuatro vistas</h4><p><b>1)</b> <code>/admin/system</code>: la compra en “Últimas operaciones”. <b>2)</b> Click en <i>Traza</i>: Zipkin muestra backend + flights-service. <b>3)</b> Click en logs: Kibana filtrado por ese <code>traceId</code>. <b>4)</b> <code>/admin/audit</code>: la fila de auditoría. Cerrar con Grafana <i>CTV - Negocio</i>.</p></div></div>
+    <div class="tl"><div class="min">8:30</div><div><h4>Concurrencia y resiliencia</h4><p>Correr <code>npm run test:stress -- last-seat-stress</code> con <i>CTV - Load</i> y <i>CTV - Negocio</i> abiertos: sube “compras en curso” y “espera del lock”. Mostrar el resultado de k6: 5 de 30. Opcional: apagar <code>flights-service</code> y mostrar 503 + circuit breaker abierto en <code>/actuator/health</code>.</p></div></div>
+    <div class="tl"><div class="min">9:30</div><div><h4>Calidad y entrega</h4><p>Pirámide de pruebas, pipeline de CI/CD, Kubernetes (borrar un pod y ver cómo se repone) y la VM que solo se prende para demos.</p></div></div>
+  </div>
+
+  <h3>Credenciales de la demo</h3>
+  <table>
+    <thead><tr><th>Rol</th><th>Usuarios</th><th>Contraseña</th></tr></thead>
+    <tbody>
+      <tr><td>Administrador</td><td><code>vferreyra</code>, <code>facosta</code>, <code>adisanto</code></td><td>Igual al usuario</td></tr>
+      <tr><td>Comprador</td><td><code>buyer</code>, <code>buyer2</code>, <code>lmartinez</code>, <code>tfernandez</code>, <code>sgomez</code>, <code>jperez</code></td><td><code>buyer123</code></td></tr>
+      <tr><td>Vendedor Despegar / Almundo / Flecha Tours / Rumbo Austral</td><td><code>agency</code>, <code>agency2</code>, <code>agency3</code>, <code>agency4</code></td><td><code>agency123</code></td></tr>
+    </tbody>
+  </table>
+  <p>Son credenciales públicas de ejemplo, no de producción.</p>
+
+  <h3>Direcciones durante la demo</h3>
+  <table>
+    <thead><tr><th>Qué</th><th>Local</th><th>VM de Azure</th></tr></thead>
+    <tbody>
+      <tr><td>Aplicación</td><td>http://localhost:8090</td><td>http://64.236.199.81:8090</td></tr>
+      <tr><td>API / Swagger</td><td>http://localhost:8080 · <code>/swagger-ui/index.html</code></td><td>http://64.236.199.81:8080</td></tr>
+      <tr><td>Salud y circuit breaker</td><td><code>/actuator/health</code></td><td>ídem</td></tr>
+      <tr><td>Grafana</td><td>http://localhost:3001 (admin/admin)</td><td>http://64.236.199.81:3001</td></tr>
+      <tr><td>Zipkin</td><td>http://localhost:9411</td><td>http://64.236.199.81:9411</td></tr>
+      <tr><td>Kibana</td><td>http://localhost:5601</td><td>http://64.236.199.81:5601</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===================================================== FAQ -->
+<section id="faq">
+  <span class="tag">Defensa</span>
+  <h2>Preguntas probables y cómo responderlas</h2>
+
+  <details><summary>¿Cómo evitan vender un asiento de más?</summary><div>
+    <p>El stock tiene un solo dueño (<code>flights-service</code>) y la venta toma un <code>SELECT … FOR UPDATE</code> sobre la fila del vuelo. Dos compradores no pueden vender el último asiento a la vez, aunque lleguen a pods distintos del backend, porque el lock está en PostgreSQL. Lo probamos con k6: 30 compradores, 5 lugares, exactamente 5 ventas; y en Kubernetes contra 2 réplicas.</p>
+    <p><i>Archivos:</i> <code>FlightService.sell</code>, <code>FlightRepository.findForUpdate</code>.</p></div></details>
+
+  <details><summary>¿Hay transacción distribuida entre las dos bases?</summary><div>
+    <p>No. Usamos una <b>saga con compensación</b>: vendemos primero en vuelos y recién después confirmamos la compra local; si algo falla, devolvemos los asientos. Si la compensación también falla, el caso queda registrado en <code>ctv_seat_compensations_total{result="failed"}</code> y dispara alerta. No hay cola de reintentos: es una limitación consciente.</p></div></details>
+
+  <details><summary>¿Por qué el servicio de vuelos es un servicio aparte?</summary><div>
+    <p>Para que el stock de asientos tenga un único dueño, una base propia y pueda escalar y versionarse por separado. Las redes de Docker impiden que acceda a la base del negocio y no se publica al host. La contrapartida es la consistencia entre bases, que resolvemos con el orden de venta, los locks y la compensación.</p></div></details>
+
+  <details><summary>¿Qué pasa si vuelos se cae en medio de una compra?</summary><div>
+    <p>El backend reintenta 3 veces (500 ms) solo ante falta de conexión. Si falla la mitad de las últimas 10 llamadas, el circuit breaker abre 10 s y el comprador recibe 503. Si ya se había vendido el primer asiento, se compensa. Un “sin lugar” no se reintenta: es resultado de negocio. El catálogo y el resto de la app siguen funcionando.</p></div></details>
+
+  <details><summary>¿Cómo sé que una compra salió bien y dónde mirarla?</summary><div>
+    <p>La respuesta lleva <code>X-Trace-Id</code>. Con ese id: la traza completa en Zipkin (backend + 2 llamadas a vuelos), las líneas de log en Kibana (<code>traceId</code>), la fila de auditoría en <code>/admin/audit</code> y la entrada en “Últimas operaciones” de <code>/admin/system</code>, que enlaza a las dos primeras.</p></div></details>
+
+  <details><summary>¿Por qué el ticket no cambia si editan el paquete?</summary><div>
+    <p>La compra guarda un <b>snapshot</b> (comprador, paquete, precio, agencia, hotel, ciudades) y el precio abonado. Los reportes de destinos usan el código histórico guardado al comprar, no el destino actual del paquete.</p></div></details>
+
+  <details><summary>¿Cómo protegen el precio ante un cambio mientras alguien compra?</summary><div>
+    <p>La pantalla manda <code>expectedPrice</code>. El backend lo compara al empezar y <b>otra vez</b> bajo el lock del paquete, antes de guardar. Si cambió, rechaza y compensa los asientos.</p></div></details>
+
+  <details><summary>¿Por qué Prometheus guarda solo algunas series?</summary><div>
+    <p>En la VM el TSDB tiene 64 MB y la CPU es serie B con créditos. Un <code>keep</code> en <code>metric_relabel_configs</code> deja solo las series que dibujan los tableros y se descarta el resto del scrape; los <code>_max</code> de timers se descartan porque los percentiles salen de los buckets.</p></div></details>
+
+  <details><summary>¿Las alertas avisan a alguien?</summary><div>
+    <p>No: no hay correo ni chat configurado. Las alertas se ven en el panel de negocio y en la página de reglas de Prometheus. Las reglas están probadas con <code>promtool test rules</code> en CI. Conectar Alertmanager es un paso siguiente.</p></div></details>
+
+  <details><summary>¿Qué pasa con los datos al reiniciar?</summary><div>
+    <p>Se conservan: volúmenes nombrados. La seed se ejecuta una vez por versión (<code>ctv-demo-v1</code>) bajo lock y es idempotente; no vuelve a crear lo que se borró. Para volver al estado inicial: <code>docker compose --profile monitoring down -v</code> y levantar de nuevo. No se ofrece un endpoint de reset.</p></div></details>
+
+  <details><summary>¿Qué mejorarían?</summary><div>
+    <ul>
+      <li>Outbox o cola de reintentos para las compensaciones fallidas.</li>
+      <li>Alertmanager con destinatarios reales.</li>
+      <li>Monitoreo dentro de Kubernetes, HPA y NetworkPolicy; réplica de Postgres.</li>
+      <li>Desplegar la VM con Kubernetes en lugar de Compose.</li>
+    </ul></div></details>
+
+  <details><summary>¿Cómo se versiona la base de datos?</summary><div>
+    <p>Con Flyway por servicio (backend V1–V8 más V7.1 solo PostgreSQL; vuelos V1–V2). Hibernate corre en <code>validate</code>: nunca crea ni modifica tablas. Para una nueva versión del dataset se agrega una migración o versión de seed en vez de borrar datos al arrancar.</p></div></details>
+</section>
+
+</main>
+
+<footer>
+  Compra Tu Viaje · UNQ PDES 2026 C2 · Generado a partir del código y la documentación del repositorio (<code>README.md</code>, <code>docs/</code>, <code>monitoring/</code>, <code>k8s/</code>).
+</footer>
+
+<script>
+(function(){
+  // Nav: resalta la sección visible
+  var links=[].slice.call(document.querySelectorAll('#nav a'));
+  var map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a});
+  var secs=Object.keys(map).map(function(id){return document.getElementById(id)}).filter(Boolean);
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting){
+          links.forEach(function(a){a.classList.remove('on');a.removeAttribute('aria-current')});
+          var a=map[e.target.id];a.classList.add('on');a.setAttribute('aria-current','true');
+          a.scrollIntoView({block:'nearest',inline:'center'});
+        }
+      });
+    },{rootMargin:'-20% 0px -70% 0px'});
+    secs.forEach(function(s){io.observe(s)});
+  }
+  // Tabs accesibles
+  var tabs=document.getElementById('obsTabs');
+  var btns=[].slice.call(tabs.querySelectorAll('[role=tab]'));
+  function select(b){
+    btns.forEach(function(x){
+      var on=x===b;
+      x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;
+      document.getElementById(x.getAttribute('aria-controls')).hidden=!on;
+    });
+    b.focus();
+  }
+  btns.forEach(function(b,i){
+    b.addEventListener('click',function(){select(b)});
+    b.addEventListener('keydown',function(e){
+      if(e.key==='ArrowRight')select(btns[(i+1)%btns.length]);
+      else if(e.key==='ArrowLeft')select(btns[(i-1+btns.length)%btns.length]);
+      else if(e.key==='Home')select(btns[0]);
+      else if(e.key==='End')select(btns[btns.length-1]);
+    });
+  });
+})();
+</script>
+</body>
+</html>
