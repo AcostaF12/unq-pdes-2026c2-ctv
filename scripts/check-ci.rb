@@ -125,7 +125,7 @@ check(build.dig('with', 'tags').include?('${{ github.sha }}'), 'Published images
 ssh = jobs.fetch('deploy')['steps'].find { |step| step['uses'].to_s.start_with?('appleboy/ssh-action@') }
 script = ssh.dig('with', 'script')
 check(script.include?("printf 'CTV_IMAGE_TAG=%s\\n' '${{ github.sha }}'"), 'Deploy must persist the tested SHA for future restarts')
-check(script.include?('--wait --wait-timeout 240'), 'Deploy must wait for application readiness')
+check(script.include?('--wait --wait-timeout 480'), 'Deploy must wait for application readiness')
 check(script.include?('logs --no-color --tail=80'), 'Failed readiness must print bounded application diagnostics')
 check(script.include?('set -eu'), 'Remote deploy must stop if image pull fails')
 

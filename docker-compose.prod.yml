@@ -31,9 +31,12 @@ services:
       xpack.security.enabled: "false"
       ES_JAVA_OPTS: -Xms384m -Xmx384m
 
+  # A container at its memory limit loses its page cache and rereads its files from disk all the
+  # time: with 384m Logstash, 256m Grafana (its plugin binaries) and 448m Kibana the VM disk stayed
+  # saturated and Grafana and Kibana stopped answering.
   logstash:
     ports: !reset []
-    mem_limit: 384m
+    mem_limit: 768m
     cpus: 0.25
 
   # Grafana reads Prometheus through the backend network.
@@ -80,7 +83,7 @@ services:
     mem_limit: 64m
 
   grafana:
-    mem_limit: 256m
+    mem_limit: 768m
 
   # With 0.15 CPU and 192m the JVM did not become healthy after a cold start.
   zipkin:
@@ -88,7 +91,7 @@ services:
     cpus: 0.35
 
   kibana:
-    mem_limit: 448m
+    mem_limit: 1g
     cpus: 0.25
     environment:
       NODE_OPTIONS: --max-old-space-size=320
