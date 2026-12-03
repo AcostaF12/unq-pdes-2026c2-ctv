@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestInstance.Lifecycle.PER_CLASS
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.MediaType
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.authentication.BadCredentialsException
@@ -124,6 +125,16 @@ class ExceptionControllerAdviceTest {
             .andExpect(jsonPath("$.httpStatus").value("CONFLICT"))
             .andExpect(jsonPath("$.errorData.description").value("Ya compraste este paquete."))
     }
+
+    @Test
+    fun `09 - should handle DataIntegrityViolationException with 409 status code`() {
+        mvc
+            .perform(get("/test/data-integrity").contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.httpCode").value(409))
+            .andExpect(jsonPath("$.httpStatus").value("CONFLICT"))
+            .andExpect(jsonPath("$.errorData.description").value("La operación entra en conflicto con los datos existentes."))
+    }
 }
 
 @RestController
@@ -158,4 +169,7 @@ private class TestExceptionController {
 
     @GetMapping("/test/duplicate-purchase")
     fun throwDuplicatePurchase(): Unit = throw DuplicatePurchaseException("Ya compraste este paquete.")
+
+    @GetMapping("/test/data-integrity")
+    fun throwDataIntegrity(): Unit = throw DataIntegrityViolationException("unique_violation")
 }

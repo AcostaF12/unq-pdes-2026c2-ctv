@@ -1,9 +1,11 @@
 package unq.pdes.backend.tests.integration.service
 
 import io.micrometer.core.instrument.MeterRegistry
+import jakarta.persistence.EntityNotFoundException
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -797,6 +799,158 @@ class PurchaseServiceTest {
         }
         Mockito.verify(flightsClient).cancelSale(20L)
         Mockito.verify(flightsClient).cancelSale(21L)
+        assertEquals(0, purchaseRepository.count())
+    }
+
+    @Test
+    fun `15 - scheduled reconciliation retries failed key release with backoff and skips non-due entries`() {
+        val buyer = factory.buyerNamed("buyer")
+        val otherBuyer = factory.buyerNamed("other-buyer")
+        val travelPackage = factory.packageNamed("París Romántico")
+        val stale =
+            PurchaseOutbox.start(
+                buyerId = buyer.id!!,
+                packageId = travelPackage.id!!,
+                outboundFlightId = travelPackage.outboundFlightId,
+                returnFlightId = travelPackage.returnFlightId,
+                at = LocalDateTime.now().minusMinutes(5),
+            )
+        val fresh =
+            PurchaseOutbox.start(
+                buyerId = otherBuyer.id!!,
+                packageId = travelPackage.id!!,
+                outboundFlightId = travelPackage.outboundFlightId,
+                returnFlightId = travelPackage.returnFlightId,
+                at = LocalDateTime.now(),
+            )
+        outboxRepository.saveAndFlush(stale)
+        outboxRepository.saveAndFlush(fresh)
+
+        Mockito
+            .doThrow(FlightsServiceUnavailableException("Connection timeout"))
+            .`when`(flightsClient)
+            .releaseByKeys(Mockito.anyList())
+
+        reconciliationService.scheduledReconciliation()
+
+        val afterFirstFailure = outboxRepository.findById(stale.id!!).orElseThrow()
+        assertEquals(PurchaseOutboxStatus.COMPENSATION_PENDING, afterFirstFailure.status)
+        assertEquals(1, afterFirstFailure.attempts)
+        assertEquals("Connection timeout", afterFirstFailure.lastError)
+        assertNotNull(afterFirstFailure.nextAttemptAt)
+        assertEquals(0, reconciliationService.reconcilePending())
+
+        Mockito.reset(flightsClient)
+        afterFirstFailure.nextAttemptAt = LocalDateTime.now().minusSeconds(1)
+        outboxRepository.saveAndFlush(afterFirstFailure)
+
+        reconciliationService.scheduledReconciliation()
+
+        assertEquals(PurchaseOutboxStatus.COMPENSATED, outboxRepository.findById(stale.id!!).orElseThrow().status)
+        assertEquals(PurchaseOutboxStatus.RESERVING, outboxRepository.findById(fresh.id!!).orElseThrow().status)
+    }
+
+    @Test
+    fun `16 - outbox reconciliation handles partial sale-id compensation failures and missing sales`() {
+        val buyerOne = factory.buyerNamed("buyer-one")
+        val buyerTwo = factory.buyerNamed("buyer-two")
+        val travelPackage = factory.packageNamed("París Romántico")
+        val partial =
+            PurchaseOutbox.start(
+                buyerId = buyerOne.id!!,
+                packageId = travelPackage.id!!,
+                outboundFlightId = travelPackage.outboundFlightId,
+                returnFlightId = travelPackage.returnFlightId,
+                at = LocalDateTime.now().minusMinutes(3),
+            )
+        partial.markCompensationPending(
+            outboundSaleId = 50L,
+            returnSaleId = 51L,
+            nextAttemptAt = LocalDateTime.now().minusSeconds(5),
+            error = "initial commit failure",
+            at = LocalDateTime.now().minusMinutes(1),
+        )
+        val singleLeg =
+            PurchaseOutbox.start(
+                buyerId = buyerTwo.id!!,
+                packageId = travelPackage.id!!,
+                outboundFlightId = travelPackage.outboundFlightId,
+                returnFlightId = travelPackage.returnFlightId,
+                at = LocalDateTime.now().minusMinutes(3),
+            )
+        singleLeg.markCompensationPending(
+            outboundSaleId = 52L,
+            returnSaleId = null,
+            nextAttemptAt = LocalDateTime.now().minusSeconds(5),
+            at = LocalDateTime.now().minusMinutes(1),
+        )
+        outboxRepository.saveAndFlush(partial)
+        outboxRepository.saveAndFlush(singleLeg)
+
+        Mockito.doThrow(EntityNotFoundException("Sale 50 not found")).`when`(flightsClient).cancelSale(50L)
+        Mockito.doThrow(FlightsServiceUnavailableException("Slow flights")).`when`(flightsClient).cancelSale(51L)
+
+        val firstPass = reconciliationService.reconcilePending()
+
+        assertEquals(1, firstPass)
+        val updatedPartial = outboxRepository.findById(partial.id!!).orElseThrow()
+        assertEquals(PurchaseOutboxStatus.COMPENSATION_PENDING, updatedPartial.status)
+        assertNull(updatedPartial.outboundSaleId)
+        assertEquals(51L, updatedPartial.returnSaleId)
+        assertEquals(1, updatedPartial.attempts)
+        assertEquals(PurchaseOutboxStatus.COMPENSATED, outboxRepository.findById(singleLeg.id!!).orElseThrow().status)
+
+        Mockito.reset(flightsClient)
+        updatedPartial.nextAttemptAt = LocalDateTime.now().minusSeconds(1)
+        outboxRepository.saveAndFlush(updatedPartial)
+
+        assertEquals(1, reconciliationService.reconcilePending())
+        assertEquals(PurchaseOutboxStatus.COMPENSATED, outboxRepository.findById(partial.id!!).orElseThrow().status)
+    }
+
+    @Test
+    fun `17 - failed seat compensation during commit leaves outbox pending and non-admin findForAdmin rejects`() {
+        val buyer = factory.buyerNamed("buyer")
+        assertThrows(org.springframework.security.access.AccessDeniedException::class.java) {
+            purchaseService.findForAdmin(buyer.username, 0, 10, null, null, null, null)
+        }
+
+        val travelPackage = factory.packageNamed("París Romántico")
+        Mockito.`when`(flightsClient.sellBatch(Mockito.anyList())).thenAnswer { invocation ->
+            buyer.enabled = false
+            userRepository.saveAndFlush(buyer)
+            val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+            items.mapIndexed { index, item -> ExternalFlightSaleDto(30L + index, item.flightId, item.passengerName) }
+        }
+        Mockito.doThrow(EntityNotFoundException("Gone")).`when`(flightsClient).cancelSale(30L)
+        Mockito.doThrow(RuntimeException("Timeout")).`when`(flightsClient).cancelSale(31L)
+
+        assertThrows(org.springframework.security.access.AccessDeniedException::class.java) {
+            purchaseService.purchase(buyer.username, travelPackage.id!!)
+        }
+
+        val pending = outboxRepository.findAll().single()
+        assertEquals(PurchaseOutboxStatus.COMPENSATION_PENDING, pending.status)
+        assertNull(pending.outboundSaleId)
+        assertEquals(31L, pending.returnSaleId)
+    }
+
+    @Test
+    fun `18 - flight change mid-purchase rejects commit and compensates reserved seats`() {
+        val buyer = factory.buyerNamed("buyer")
+        val travelPackage = factory.packageNamed("París Romántico")
+        Mockito.`when`(flightsClient.sellBatch(Mockito.anyList())).thenAnswer { invocation ->
+            travelPackage.outboundFlightId = 999L
+            travelPackageRepository.saveAndFlush(travelPackage)
+            val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+            items.mapIndexed { index, item -> ExternalFlightSaleDto(40L + index, item.flightId, item.passengerName) }
+        }
+
+        assertThrows(IllegalArgumentException::class.java) {
+            purchaseService.purchase(buyer.username, travelPackage.id!!)
+        }
+        Mockito.verify(flightsClient).cancelSale(40L)
+        Mockito.verify(flightsClient).cancelSale(41L)
         assertEquals(0, purchaseRepository.count())
     }
 }
