@@ -146,14 +146,15 @@ class PurchaseController(
         summary = "Comprar paquete",
         description =
             "Única ruta pública que vende asientos.\n\n" +
-                "Vende los dos vuelos en orden determinístico por ID, sin bloquear la fila del paquete durante esas llamadas. " +
-                "Si la vuelta falla, o el paquete se archiva o cambia de vuelos antes de guardar, " +
-                "cancela los asientos y no guarda la compra. " +
-                "El ticket conserva el precio de ese momento.\n\n" +
+                "Vende ambos asientos de forma atómica en una transacción del servicio de vuelos (sin dejar un vuelo agotado " +
+                "mientras se devuelve el otro), sin bloquear la fila del paquete durante esa llamada. " +
+                "Exige unicidad de compra activa por comprador y paquete para evitar duplicados por doble clic, y registra " +
+                "un outbox previo para conciliar o compensar asientos si el proceso falla a mitad de camino.\n\n" +
                 "**Quién:** comprador\n" +
                 "**201** compra creada\n" +
                 "**400** archivado, agencia inactiva o sin lugar\n" +
                 "**404** el paquete no existe\n" +
+                "**409** el comprador ya tiene una compra activa o en proceso para este paquete\n" +
                 "**503** vuelos no responde",
     )
     @PostMapping

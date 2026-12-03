@@ -14,6 +14,7 @@ import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.test.context.bean.override.mockito.MockitoBean
+import unq.pdes.backend.external.flights.ExternalBatchSaleItemDto
 import unq.pdes.backend.external.flights.ExternalFlightDto
 import unq.pdes.backend.external.flights.ExternalFlightSaleDto
 import unq.pdes.backend.external.flights.FlightsClient
@@ -417,11 +418,13 @@ class TravelPackageServiceTest {
 
     private fun stubSales() {
         Mockito
-            .`when`(flightsClient.sell(1L, "Bruno Buyer"))
-            .thenReturn(ExternalFlightSaleDto(10L, 1L, "Bruno Buyer"))
-        Mockito
-            .`when`(flightsClient.sell(2L, "Bruno Buyer"))
-            .thenReturn(ExternalFlightSaleDto(11L, 2L, "Bruno Buyer"))
+            .`when`(flightsClient.sellBatch(Mockito.anyList()))
+            .thenAnswer { invocation ->
+                val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+                items.mapIndexed { index, item ->
+                    ExternalFlightSaleDto(10L + index, item.flightId, item.passengerName)
+                }
+            }
     }
 
     @Test

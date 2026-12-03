@@ -95,19 +95,21 @@ class AdminReportControllerTest {
     fun `all rankings aggregate in descending order and return at most five rows`() {
         for (i in 1..7) {
             val buyer = factory.buyerNamed("buyer$i")
-            val travelPackage =
-                factory.packageNamed(
-                    "Viaje$i",
-                    destinationCode = "D0$i",
-                    destinationCity = "Destino$i",
-                    agencyName = "Agencia$i",
-                )
-            repeat(i) { purchase(buyer, travelPackage) }
+            val packagesForGroup =
+                (1..i).map { index ->
+                    factory.packageNamed(
+                        "Viaje$i-$index",
+                        destinationCode = "D0$i",
+                        destinationCity = "Destino$i",
+                        agencyName = "Agencia$i",
+                    )
+                }
+            packagesForGroup.forEach { purchase(buyer, it) }
             reviews.save(
                 Review
                     .Builder()
                     .buyer(buyer)
-                    .travelPackage(travelPackage)
+                    .travelPackage(packagesForGroup.first())
                     .score(i)
                     .build(),
             )

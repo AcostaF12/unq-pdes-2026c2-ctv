@@ -10,6 +10,14 @@ import unq.pdes.backend.model.user.User
 interface UserRepository : JpaRepository<User, Long> {
     fun findByUsername(username: String): User?
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.username = :username")
+    fun findForUpdateByUsername(username: String): User?
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :id")
+    fun findForUpdateById(id: Long): User?
+
     fun existsByUsername(username: String): Boolean
 
     // Serialize administrative changes, including changes made by another administrator.

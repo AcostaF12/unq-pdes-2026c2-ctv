@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
 import unq.pdes.backend.controller.exceptions.ExceptionControllerAdvice
+import unq.pdes.backend.exception.DuplicatePurchaseException
 import unq.pdes.backend.external.flights.FlightsServiceUnavailableException
 
 @TestInstance(PER_CLASS)
@@ -113,6 +114,16 @@ class ExceptionControllerAdviceTest {
             .andExpect(status().isNotFound)
             .andExpect(jsonPath("$.errorData.description").value("Entity not found."))
     }
+
+    @Test
+    fun `08 - should handle DuplicatePurchaseException with 409 status code`() {
+        mvc
+            .perform(get("/test/duplicate-purchase").contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.httpCode").value(409))
+            .andExpect(jsonPath("$.httpStatus").value("CONFLICT"))
+            .andExpect(jsonPath("$.errorData.description").value("Ya compraste este paquete."))
+    }
 }
 
 @RestController
@@ -144,4 +155,7 @@ private class TestExceptionController {
 
     @GetMapping("/test/entity-not-found-null")
     fun throwEntityNotFoundWithoutMessage(): Unit = throw EntityNotFoundException()
+
+    @GetMapping("/test/duplicate-purchase")
+    fun throwDuplicatePurchase(): Unit = throw DuplicatePurchaseException("Ya compraste este paquete.")
 }

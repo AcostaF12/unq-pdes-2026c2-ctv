@@ -12,16 +12,27 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import unq.pdes.backend.controller.dtos.models.PurchaseDto
+import unq.pdes.backend.exception.DuplicatePurchaseException
+import unq.pdes.backend.external.flights.ExternalBatchSaleItemDto
 import unq.pdes.backend.external.flights.ExternalFlightSaleDto
 import unq.pdes.backend.external.flights.FlightsClient
+import unq.pdes.backend.external.flights.FlightsServiceUnavailableException
 import unq.pdes.backend.helpers.factory.PersistentObjectsFactory
 import unq.pdes.backend.helpers.service.DataServiceH2
 import unq.pdes.backend.metrics.DomainMetrics
 import unq.pdes.backend.metrics.OperationTrail
+import unq.pdes.backend.model.PurchaseOutbox
+import unq.pdes.backend.model.PurchaseOutboxStatus
+import unq.pdes.backend.persistence.jpa.AgencyRepository
+import unq.pdes.backend.persistence.jpa.PurchaseOutboxRepository
 import unq.pdes.backend.persistence.jpa.PurchaseRepository
 import unq.pdes.backend.persistence.jpa.TravelPackageRepository
+import unq.pdes.backend.persistence.jpa.UserRepository
+import unq.pdes.backend.service.PurchaseReconciliationService
 import unq.pdes.backend.service.PurchaseService
+import unq.pdes.backend.service.TravelPackageService
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -45,6 +56,21 @@ class PurchaseServiceTest {
     @Autowired
     private lateinit var purchaseRepository: PurchaseRepository
 
+    @Autowired
+    private lateinit var outboxRepository: PurchaseOutboxRepository
+
+    @Autowired
+    private lateinit var travelPackageService: TravelPackageService
+
+    @Autowired
+    private lateinit var agencyRepository: AgencyRepository
+
+    @Autowired
+    private lateinit var userRepository: UserRepository
+
+    @Autowired
+    private lateinit var reconciliationService: PurchaseReconciliationService
+
     @MockitoBean
     private lateinit var flightsClient: FlightsClient
 
@@ -57,11 +83,13 @@ class PurchaseServiceTest {
     @BeforeEach
     fun setUp() {
         Mockito
-            .`when`(flightsClient.sell(1L, "Bruno Buyer"))
-            .thenReturn(ExternalFlightSaleDto(10L, 1L, "Bruno Buyer"))
-        Mockito
-            .`when`(flightsClient.sell(2L, "Bruno Buyer"))
-            .thenReturn(ExternalFlightSaleDto(11L, 2L, "Bruno Buyer"))
+            .`when`(flightsClient.sellBatch(Mockito.anyList()))
+            .thenAnswer { invocation ->
+                val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+                items.mapIndexed { index, item ->
+                    ExternalFlightSaleDto(10L + index, item.flightId, item.passengerName)
+                }
+            }
     }
 
     @AfterEach
@@ -76,7 +104,7 @@ class PurchaseServiceTest {
         assertThrows(IllegalArgumentException::class.java) {
             purchaseService.purchase(buyer.username, offer.id!!, java.math.BigDecimal("1400.00"))
         }
-        Mockito.verify(flightsClient, Mockito.never()).sell(Mockito.anyLong(), Mockito.anyString())
+        Mockito.verify(flightsClient, Mockito.never()).sellBatch(Mockito.anyList())
         assertEquals(0, purchaseRepository.count())
     }
 
@@ -84,10 +112,11 @@ class PurchaseServiceTest {
     fun `price changes during seat reservation release both seats and do not charge the new price`() {
         val buyer = factory.buyerNamed("buyer")
         val offer = factory.packageNamed("Oferta")
-        Mockito.`when`(flightsClient.sell(2L, "Bruno Buyer")).thenAnswer {
+        Mockito.`when`(flightsClient.sellBatch(Mockito.anyList())).thenAnswer { invocation ->
             offer.price = java.math.BigDecimal("2000.00")
             travelPackageRepository.saveAndFlush(offer)
-            ExternalFlightSaleDto(11L, 2L, "Bruno Buyer")
+            val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+            items.mapIndexed { index, item -> ExternalFlightSaleDto(10L + index, item.flightId, item.passengerName) }
         }
         val error =
             assertThrows(IllegalArgumentException::class.java) {
@@ -104,10 +133,11 @@ class PurchaseServiceTest {
         val buyer = factory.buyerNamed("buyer")
         val offer = factory.packageNamed("Oferta")
         val replacement = factory.packageNamed("Otra oferta", hotelName = "Hotel distinto").hotel
-        Mockito.`when`(flightsClient.sell(2L, "Bruno Buyer")).thenAnswer {
+        Mockito.`when`(flightsClient.sellBatch(Mockito.anyList())).thenAnswer { invocation ->
             offer.hotel = replacement
             travelPackageRepository.saveAndFlush(offer)
-            ExternalFlightSaleDto(11L, 2L, "Bruno Buyer")
+            val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+            items.mapIndexed { index, item -> ExternalFlightSaleDto(10L + index, item.flightId, item.passengerName) }
         }
         assertThrows(IllegalArgumentException::class.java) {
             purchaseService.purchase(buyer.username, offer.id!!)
@@ -121,14 +151,31 @@ class PurchaseServiceTest {
     fun `01 - purchase should freeze price and agency and sell both flights`() {
         val buyer = factory.buyerNamed("buyer")
         val travelPackage = factory.packageNamed("París Romántico")
+        var capturedItems: List<ExternalBatchSaleItemDto> = emptyList()
+        Mockito
+            .`when`(flightsClient.sellBatch(Mockito.anyList()))
+            .thenAnswer { invocation ->
+                val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+                capturedItems = items
+                items.mapIndexed { index, item ->
+                    ExternalFlightSaleDto(10L + index, item.flightId, item.passengerName)
+                }
+            }
 
         val purchase = purchaseService.purchase(buyer.username, travelPackage.id!!)
 
         assertNotNull(purchase.id)
         assertEquals(travelPackage.price, purchase.purchasePrice)
         assertEquals(travelPackage.agency.id, purchase.agency.id)
-        Mockito.verify(flightsClient).sell(1L, "Bruno Buyer")
-        Mockito.verify(flightsClient).sell(2L, "Bruno Buyer")
+        assertEquals(listOf(1L, 2L), capturedItems.map { it.flightId })
+        assertEquals(listOf("Bruno Buyer", "Bruno Buyer"), capturedItems.map { it.passengerName })
+        assertEquals(
+            2,
+            capturedItems
+                .mapNotNull { it.reservationKey }
+                .distinct()
+                .size,
+        )
     }
 
     @Test
@@ -149,11 +196,11 @@ class PurchaseServiceTest {
     }
 
     @Test
-    fun `02 - purchase should compensate outbound sale when return sale fails`() {
+    fun `02 - purchase should abort atomically without needing compensation when flights reject batch sale`() {
         val buyer = factory.buyerNamed("buyer")
         val travelPackage = factory.packageNamed("París Romántico")
         Mockito
-            .`when`(flightsClient.sell(2L, "Bruno Buyer"))
+            .`when`(flightsClient.sellBatch(Mockito.anyList()))
             .thenThrow(IllegalArgumentException("The flight has no availability."))
 
         val exception =
@@ -162,17 +209,19 @@ class PurchaseServiceTest {
             }
 
         assertEquals("The flight has no availability.", exception.message)
-        Mockito.verify(flightsClient).cancelSale(10L)
+        Mockito.verify(flightsClient, Mockito.never()).cancelSale(Mockito.anyLong())
+        assertEquals(PurchaseOutboxStatus.ABORTED, outboxRepository.findAll().single().status)
     }
 
     @Test
     fun `02b - purchase should release both seats when the package is archived while they are sold`() {
         val buyer = factory.buyerNamed("buyer")
         val travelPackage = factory.packageNamed("París Romántico")
-        Mockito.`when`(flightsClient.sell(2L, "Bruno Buyer")).thenAnswer {
+        Mockito.`when`(flightsClient.sellBatch(Mockito.anyList())).thenAnswer { invocation ->
             travelPackage.active = false
             travelPackageRepository.saveAndFlush(travelPackage)
-            ExternalFlightSaleDto(11L, 2L, "Bruno Buyer")
+            val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+            items.mapIndexed { index, item -> ExternalFlightSaleDto(10L + index, item.flightId, item.passengerName) }
         }
 
         val exception =
@@ -184,6 +233,7 @@ class PurchaseServiceTest {
         Mockito.verify(flightsClient).cancelSale(10L)
         Mockito.verify(flightsClient).cancelSale(11L)
         assertEquals(0, purchaseRepository.count())
+        assertEquals(PurchaseOutboxStatus.COMPENSATED, outboxRepository.findAll().single().status)
     }
 
     @Test
@@ -207,11 +257,11 @@ class PurchaseServiceTest {
     }
 
     @Test
-    fun `02d - a sold out flight is counted as no seats and the seat given back as a compensation`() {
+    fun `02d - a sold out flight is counted as no seats without leaving a partial compensation`() {
         val buyer = factory.buyerNamed("buyer")
         val travelPackage = factory.packageNamed("París Romántico")
         Mockito
-            .`when`(flightsClient.sell(2L, "Bruno Buyer"))
+            .`when`(flightsClient.sellBatch(Mockito.anyList()))
             .thenThrow(IllegalArgumentException("The flight has no availability."))
         val soldOutBefore = purchases("no_seats")
         val givenBackBefore = compensations("ok")
@@ -221,7 +271,7 @@ class PurchaseServiceTest {
         }
 
         assertEquals(soldOutBefore + 1, purchases("no_seats"))
-        assertEquals(givenBackBefore + 1, compensations("ok"))
+        assertEquals(givenBackBefore, compensations("ok"))
         assertEquals("no_seats", trail.recent().first().outcome)
         assertEquals(
             listOf("read", "seats"),
@@ -234,13 +284,14 @@ class PurchaseServiceTest {
     }
 
     @Test
-    fun `02e - a package archived while its seats are sold is counted as changed and a failed give back is counted too`() {
+    fun `02e - archived package while seats are sold persists failed compensation in outbox`() {
         val buyer = factory.buyerNamed("buyer")
         val travelPackage = factory.packageNamed("París Romántico")
-        Mockito.`when`(flightsClient.sell(2L, "Bruno Buyer")).thenAnswer {
+        Mockito.`when`(flightsClient.sellBatch(Mockito.anyList())).thenAnswer { invocation ->
             travelPackage.active = false
             travelPackageRepository.saveAndFlush(travelPackage)
-            ExternalFlightSaleDto(11L, 2L, "Bruno Buyer")
+            val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+            items.mapIndexed { index, item -> ExternalFlightSaleDto(10L + index, item.flightId, item.passengerName) }
         }
         Mockito.doThrow(IllegalStateException("flights is down")).`when`(flightsClient).cancelSale(11L)
         val changedBefore = purchases("package_changed")
@@ -254,6 +305,22 @@ class PurchaseServiceTest {
         assertEquals(changedBefore + 1, purchases("package_changed"))
         assertEquals(givenBackBefore + 1, compensations("ok"))
         assertEquals(lostBefore + 1, compensations("failed"))
+        val pending = outboxRepository.findAll().single()
+        assertEquals(PurchaseOutboxStatus.COMPENSATION_PENDING, pending.status)
+        assertEquals(null, pending.outboundSaleId)
+        assertEquals(11L, pending.returnSaleId)
+
+        // Once flights-service recovers, the outbox reconciles only the pending return sale.
+        Mockito.doNothing().`when`(flightsClient).cancelSale(11L)
+        pending.nextAttemptAt = LocalDateTime.now().minusSeconds(1)
+        outboxRepository.saveAndFlush(pending)
+
+        val reconciled = reconciliationService.reconcilePending()
+
+        assertEquals(1, reconciled)
+        Mockito.verify(flightsClient, Mockito.times(1)).cancelSale(10L)
+        Mockito.verify(flightsClient, Mockito.times(2)).cancelSale(11L)
+        assertEquals(PurchaseOutboxStatus.COMPENSATED, outboxRepository.findAll().single().status)
     }
 
     private fun purchases(outcome: String): Double =
@@ -470,20 +537,35 @@ class PurchaseServiceTest {
 
         Mockito.reset(flightsClient)
         Mockito
-            .`when`(flightsClient.sell(Mockito.anyLong(), Mockito.anyString()))
+            .`when`(flightsClient.sellBatch(Mockito.anyList()))
             .thenAnswer { invocation ->
-                val flightId = invocation.getArgument<Long>(0)
-                val passenger = invocation.getArgument<String>(1)
-                val counter = if (flightId == 1L) outboundSeats else returnSeats
-                synchronized(counter) {
-                    if (counter.get() <= 0) {
-                        throw IllegalArgumentException("The flight has no availability.")
+                val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+                val sold = mutableListOf<ExternalFlightSaleDto>()
+                try {
+                    for (item in items) {
+                        val flightId = item.flightId
+                        val passenger = item.passengerName
+                        val counter = if (flightId == 1L) outboundSeats else returnSeats
+                        synchronized(counter) {
+                            if (counter.get() <= 0) {
+                                throw IllegalArgumentException("The flight has no availability.")
+                            }
+                            counter.decrementAndGet()
+                        }
+                        val saleId = saleIds.incrementAndGet()
+                        soldFlightBySaleId[saleId] = flightId
+                        sold += ExternalFlightSaleDto(saleId, flightId, passenger)
                     }
-                    counter.decrementAndGet()
+                    sold
+                } catch (ex: Exception) {
+                    sold.forEach { sale ->
+                        when (soldFlightBySaleId.remove(sale.id)) {
+                            1L -> outboundSeats.incrementAndGet()
+                            2L -> returnSeats.incrementAndGet()
+                        }
+                    }
+                    throw ex
                 }
-                val saleId = saleIds.incrementAndGet()
-                soldFlightBySaleId[saleId] = flightId
-                ExternalFlightSaleDto(saleId, flightId, passenger)
             }
         Mockito
             .doAnswer { invocation ->
@@ -537,19 +619,184 @@ class PurchaseServiceTest {
         travelPackage.returnFlightId = 10L
         travelPackageRepository.saveAndFlush(travelPackage)
 
+        var capturedItems: List<ExternalBatchSaleItemDto> = emptyList()
         Mockito
-            .`when`(flightsClient.sell(10L, "Bruno Buyer"))
-            .thenReturn(ExternalFlightSaleDto(110L, 10L, "Bruno Buyer"))
-        Mockito
-            .`when`(flightsClient.sell(20L, "Bruno Buyer"))
-            .thenReturn(ExternalFlightSaleDto(120L, 20L, "Bruno Buyer"))
+            .`when`(flightsClient.sellBatch(Mockito.anyList()))
+            .thenAnswer { invocation ->
+                val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+                capturedItems = items
+                items.map { item ->
+                    val saleId = if (item.flightId == 10L) 110L else 120L
+                    ExternalFlightSaleDto(saleId, item.flightId, item.passengerName)
+                }
+            }
 
         val purchase = purchaseService.purchase(buyer.username, travelPackage.id!!)
 
-        val order = Mockito.inOrder(flightsClient)
-        order.verify(flightsClient).sell(10L, "Bruno Buyer")
-        order.verify(flightsClient).sell(20L, "Bruno Buyer")
+        assertEquals(listOf(10L, 20L), capturedItems.map { it.flightId })
         assertEquals(120L, purchase.outboundSaleId)
         assertEquals(110L, purchase.returnSaleId)
+    }
+
+    @Test
+    fun `09 - same buyer cannot buy the same active package twice and rejection does not count as technical error`() {
+        val buyer = factory.buyerNamed("buyer")
+        val travelPackage = factory.packageNamed("París Romántico")
+        purchaseService.purchase(buyer.username, travelPackage.id!!)
+        val rejectedBefore = purchases("rejected")
+        val errorBefore = purchases("error")
+
+        assertThrows(DuplicatePurchaseException::class.java) {
+            purchaseService.purchase(buyer.username, travelPackage.id!!)
+        }
+
+        Mockito.verify(flightsClient, Mockito.times(1)).sellBatch(Mockito.anyList())
+        assertEquals(1, purchaseRepository.count())
+        assertEquals(rejectedBefore + 1, purchases("rejected"))
+        assertEquals(errorBefore, purchases("error"))
+    }
+
+    @Test
+    fun `10 - concurrent double click by same buyer on same package creates only one purchase`() {
+        val buyer = factory.buyerNamed("buyer")
+        val travelPackage = factory.packageNamed("París Romántico")
+        val pool = Executors.newFixedThreadPool(2)
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val succeeded = AtomicInteger(0)
+        val duplicates = AtomicInteger(0)
+
+        try {
+            val futures =
+                (1..2).map {
+                    pool.submit {
+                        ready.countDown()
+                        start.await()
+                        try {
+                            purchaseService.purchase(buyer.username, travelPackage.id!!)
+                            succeeded.incrementAndGet()
+                        } catch (_: DuplicatePurchaseException) {
+                            duplicates.incrementAndGet()
+                        }
+                    }
+                }
+            ready.await(5, TimeUnit.SECONDS)
+            start.countDown()
+            futures.forEach { it.get(10, TimeUnit.SECONDS) }
+        } finally {
+            pool.shutdownNow()
+        }
+
+        assertEquals(1, succeeded.get())
+        assertEquals(1, duplicates.get())
+        assertEquals(1, purchaseRepository.count())
+        Mockito.verify(flightsClient, Mockito.times(1)).sellBatch(Mockito.anyList())
+    }
+
+    @Test
+    fun `11 - stale RESERVING outbox left by a backend crash reconciles seats by reservation keys`() {
+        val buyer = factory.buyerNamed("buyer")
+        val travelPackage = factory.packageNamed("París Romántico")
+        val stale =
+            PurchaseOutbox.start(
+                buyerId = buyer.id!!,
+                packageId = travelPackage.id!!,
+                outboundFlightId = travelPackage.outboundFlightId,
+                returnFlightId = travelPackage.returnFlightId,
+                at = LocalDateTime.now().minusMinutes(5),
+            )
+        outboxRepository.saveAndFlush(stale)
+
+        val reconciled = reconciliationService.reconcilePending()
+
+        assertEquals(1, reconciled)
+        Mockito.verify(flightsClient).releaseByKeys(
+            listOf(stale.outboundReservationKey, stale.returnReservationKey),
+        )
+        assertEquals(PurchaseOutboxStatus.COMPENSATED, outboxRepository.findById(stale.id!!).orElseThrow().status)
+        // Buyer can purchase once the crashed attempt is reconciled.
+        val purchase = purchaseService.purchase(buyer.username, travelPackage.id!!)
+        assertNotNull(purchase.id)
+    }
+
+    @Test
+    fun `12 - ambiguous sellBatch outage schedules outbox reconciliation by reservation keys`() {
+        val buyer = factory.buyerNamed("buyer")
+        val travelPackage = factory.packageNamed("París Romántico")
+        Mockito
+            .`when`(flightsClient.sellBatch(Mockito.anyList()))
+            .thenThrow(FlightsServiceUnavailableException("Connection reset"))
+
+        assertThrows(FlightsServiceUnavailableException::class.java) {
+            purchaseService.purchase(buyer.username, travelPackage.id!!)
+        }
+
+        val pending = outboxRepository.findAll().single()
+        assertEquals(PurchaseOutboxStatus.COMPENSATION_PENDING, pending.status)
+        pending.nextAttemptAt = LocalDateTime.now().minusSeconds(1)
+        outboxRepository.saveAndFlush(pending)
+
+        val reconciled = reconciliationService.reconcilePending()
+
+        assertEquals(1, reconciled)
+        Mockito.verify(flightsClient).releaseByKeys(
+            listOf(pending.outboundReservationKey, pending.returnReservationKey),
+        )
+        assertEquals(PurchaseOutboxStatus.COMPENSATED, outboxRepository.findById(pending.id!!).orElseThrow().status)
+    }
+
+    @Test
+    fun `13 - deleting an unpurchased package succeeds even after an aborted purchase attempt`() {
+        val agencyUser = factory.agencyUserNamed("agency")
+        val buyer = factory.buyerNamed("buyer")
+        val travelPackage = factory.packageNamed("Paquete efímero")
+        Mockito
+            .`when`(flightsClient.sellBatch(Mockito.anyList()))
+            .thenThrow(IllegalArgumentException("The flight has no availability."))
+
+        assertThrows(IllegalArgumentException::class.java) {
+            purchaseService.purchase(buyer.username, travelPackage.id!!)
+        }
+        assertEquals(1, outboxRepository.count())
+
+        travelPackageService.deleteById(agencyUser.username, travelPackage.id!!)
+        assertEquals(0, travelPackageRepository.count())
+    }
+
+    @Test
+    fun `14 - buyer disabled or agency deactivated mid-purchase aborts commit and compensates seats`() {
+        val buyer = factory.buyerNamed("buyer")
+        val travelPackage = factory.packageNamed("París Romántico")
+        Mockito.`when`(flightsClient.sellBatch(Mockito.anyList())).thenAnswer { invocation ->
+            buyer.enabled = false
+            userRepository.saveAndFlush(buyer)
+            val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+            items.mapIndexed { index, item -> ExternalFlightSaleDto(10L + index, item.flightId, item.passengerName) }
+        }
+
+        assertThrows(org.springframework.security.access.AccessDeniedException::class.java) {
+            purchaseService.purchase(buyer.username, travelPackage.id!!)
+        }
+        Mockito.verify(flightsClient).cancelSale(10L)
+        Mockito.verify(flightsClient).cancelSale(11L)
+        assertEquals(0, purchaseRepository.count())
+
+        Mockito.reset(flightsClient)
+        buyer.enabled = true
+        userRepository.saveAndFlush(buyer)
+        Mockito.`when`(flightsClient.sellBatch(Mockito.anyList())).thenAnswer { invocation ->
+            val agency = travelPackage.agency
+            agency.active = false
+            agencyRepository.saveAndFlush(agency)
+            val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+            items.mapIndexed { index, item -> ExternalFlightSaleDto(20L + index, item.flightId, item.passengerName) }
+        }
+
+        assertThrows(IllegalArgumentException::class.java) {
+            purchaseService.purchase(buyer.username, travelPackage.id!!)
+        }
+        Mockito.verify(flightsClient).cancelSale(20L)
+        Mockito.verify(flightsClient).cancelSale(21L)
+        assertEquals(0, purchaseRepository.count())
     }
 }

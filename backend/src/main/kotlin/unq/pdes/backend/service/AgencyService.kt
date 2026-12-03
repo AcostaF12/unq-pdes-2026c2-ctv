@@ -23,7 +23,7 @@ class AgencyService(
         lastName: String,
     ): Agency {
         require(password.toByteArray(Charsets.UTF_8).size <= 72) { "La contraseña supera los 72 bytes." }
-        val agency = agencyRepository.save(Agency.Builder().name(validatedName(name)).build())
+        val agency = agencyRepository.saveAndFlush(Agency.Builder().name(validatedName(name)).build())
         userService.createAgencyUser(username.trim(), password, firstName.trim(), lastName.trim(), agency)
         return agency
     }
@@ -34,10 +34,12 @@ class AgencyService(
         name: String,
         active: Boolean,
     ): Agency {
-        val agency = findById(id)
+        val agency =
+            agencyRepository.findForUpdate(id)
+                ?: throw EntityNotFoundException("There is no Agency with id: $id.")
         agency.name = validatedName(name, id)
         agency.active = active
-        return agencyRepository.save(agency)
+        return agencyRepository.saveAndFlush(agency)
     }
 
     private fun validatedName(

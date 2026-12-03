@@ -69,7 +69,9 @@ class UserAdministrationService(
         val actor =
             userRepository.lockAdministrators().find { it.username == actorUsername && it.enabled }
                 ?: throw AccessDeniedException("Solo un administrador activo puede gestionar usuarios.")
-        val target = userRepository.findById(id).orElseThrow { EntityNotFoundException("No existe el usuario $id.") }
+        val target =
+            userRepository.findForUpdateById(id)
+                ?: throw EntityNotFoundException("No existe el usuario $id.")
         require(target.id != actor.id || (enabled && role == Role.ADMIN)) {
             "No podés deshabilitar tu propia cuenta ni quitarte el rol de administrador."
         }

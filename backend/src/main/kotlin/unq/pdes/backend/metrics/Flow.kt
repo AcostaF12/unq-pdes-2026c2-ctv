@@ -3,6 +3,7 @@ package unq.pdes.backend.metrics
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException
 import jakarta.persistence.EntityNotFoundException
 import org.springframework.security.access.AccessDeniedException
+import unq.pdes.backend.exception.DuplicatePurchaseException
 import unq.pdes.backend.external.flights.FlightsServiceUnavailableException
 
 /** A domain operation that is measured step by step. */
@@ -52,6 +53,7 @@ enum class FlowStep(
         when (error) {
             is AccessDeniedException -> FlowOutcome.FORBIDDEN
             is EntityNotFoundException -> FlowOutcome.NOT_FOUND
+            is DuplicatePurchaseException -> FlowOutcome.REJECTED
             is FlightsServiceUnavailableException, is CallNotPermittedException -> FlowOutcome.FLIGHTS_UNAVAILABLE
             is IllegalArgumentException -> rejection
             else -> FlowOutcome.ERROR

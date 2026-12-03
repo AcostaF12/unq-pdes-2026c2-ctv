@@ -1,9 +1,11 @@
 package unq.pdes.backend.service
 
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException
 import jakarta.annotation.PreDestroy
 import jakarta.persistence.EntityManager
 import jakarta.persistence.EntityNotFoundException
 import jakarta.persistence.LockModeType
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -12,6 +14,8 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
+import unq.pdes.backend.exception.DuplicatePurchaseException
+import unq.pdes.backend.external.flights.ExternalBatchSaleItemDto
 import unq.pdes.backend.external.flights.ExternalFlightSaleDto
 import unq.pdes.backend.external.flights.FlightsClient
 import unq.pdes.backend.metrics.DomainMetrics
@@ -19,10 +23,13 @@ import unq.pdes.backend.metrics.Flow
 import unq.pdes.backend.metrics.FlowAttempt
 import unq.pdes.backend.metrics.FlowStep
 import unq.pdes.backend.model.Purchase
+import unq.pdes.backend.model.PurchaseOutbox
+import unq.pdes.backend.model.PurchaseOutboxStatus
 import unq.pdes.backend.model.PurchaseStatus
 import unq.pdes.backend.model.TravelPackage
 import unq.pdes.backend.model.user.AgencyUser
 import unq.pdes.backend.model.user.Role
+import unq.pdes.backend.persistence.jpa.PurchaseOutboxRepository
 import unq.pdes.backend.persistence.jpa.PurchaseRepository
 import unq.pdes.backend.search.PurchaseHistorySearchCriteria
 import unq.pdes.backend.search.PurchaseHistorySearchSpecification
@@ -38,6 +45,7 @@ import java.util.concurrent.Executors
 @Service
 class PurchaseService(
     private val purchaseRepository: PurchaseRepository,
+    private val outboxRepository: PurchaseOutboxRepository,
     private val travelPackageService: TravelPackageService,
     private val userService: UserService,
     private val flightsClient: FlightsClient,
@@ -49,6 +57,7 @@ class PurchaseService(
 
     private companion object {
         const val FLIGHT_CALL_THREADS = 16
+        const val RECONCILIATION_INITIAL_DELAY_SECONDS = 5L
     }
 
     // Ida y vuelta pegan a vuelos distintos: se pueden hacer a la vez. El pool acota los hilos,
@@ -184,12 +193,11 @@ class PurchaseService(
     }
 
     /**
-     * Sells both seats sequentially in ascending flight-id order before taking the package row lock.
-     * Ordering prevents concurrent buyers from splitting seats across outbound and return flights and
-     * leaving seats unsold after compensation. The lock only covers the re-check and the insert, so
-     * concurrent buyers do not hold a package row lock across flight HTTP calls. Oversell is still
-     * prevented by the flight row lock in flights-service. If the package was archived or its flights
-     * changed while the seats were being sold, both sales are cancelled.
+     * Reserves both seats atomically in flights-service using deterministic reservation keys recorded
+     * beforehand in [PurchaseOutbox]. A buyer can hold at most one active (or in-flight) purchase per
+     * package, enforced in the database so double clicks never create duplicate purchases. If the
+     * process crashes between seat reservation and purchase commit, or if immediate compensation fails,
+     * [PurchaseReconciliationService] releases the orphaned seats via the outbox.
      */
     fun purchase(
         username: String,
@@ -215,10 +223,10 @@ class PurchaseService(
         packageId: Long,
         expectedPrice: BigDecimal?,
     ): Purchase {
-        val (buyer, preview) =
+        val (buyer, preview, outbox) =
             attempt.step(FlowStep.PURCHASE_READ) {
                 val buyer = userService.findByUsername(username)
-                if (buyer.role != Role.BUYER) {
+                if (buyer.role != Role.BUYER || !buyer.enabled) {
                     throw AccessDeniedException("Only buyers can purchase packages.")
                 }
                 val preview = travelPackageService.findById(packageId)
@@ -228,7 +236,14 @@ class PurchaseService(
                 require(expectedPrice == null || expectedPrice.compareTo(preview.price) == 0) {
                     "El precio del paquete cambió. Revisá el precio actualizado antes de confirmar."
                 }
-                buyer to preview
+                val outbox =
+                    startOutboxAttempt(
+                        buyerId = buyer.id!!,
+                        packageId = packageId,
+                        outboundFlightId = preview.outboundFlightId,
+                        returnFlightId = preview.returnFlightId,
+                    )
+                Triple(buyer, preview, outbox)
             }
         val offerPrice = preview.price
         val offerHotelId = preview.hotel.id
@@ -238,12 +253,24 @@ class PurchaseService(
         val passengerName = "${buyer.firstName} ${buyer.lastName}"
 
         val (outboundSale, returnSale) =
-            attempt.step(FlowStep.PURCHASE_SEATS) { sellSeats(outboundFlightId, returnFlightId, passengerName) }
+            attempt.step(FlowStep.PURCHASE_SEATS) {
+                sellSeats(outbox, outboundFlightId, returnFlightId, passengerName)
+            }
 
         return attempt.step(FlowStep.PURCHASE_TICKET) {
             try {
                 transactions.execute<Purchase> {
                     val travelPackage = lockedPackage(preview)
+                    val currentBuyer = if (entityManager.contains(buyer)) buyer else userService.findByUsername(username)
+                    refreshOrMissing(currentBuyer, "There is no user with username: $username.", LockModeType.PESSIMISTIC_READ)
+                    if (currentBuyer.role != Role.BUYER || !currentBuyer.enabled) {
+                        throw AccessDeniedException("Only buyers can purchase packages.")
+                    }
+                    refreshOrMissing(
+                        travelPackage.agency,
+                        "There is no Agency with id: ${travelPackage.agency.id}.",
+                        LockModeType.PESSIMISTIC_READ,
+                    )
                     require(travelPackage.agency.active) { "This agency is inactive. The package is not available for purchase." }
                     require(travelPackage.active) { "Este paquete está archivado y no admite nuevas compras." }
                     require(travelPackage.outboundFlightId == outboundFlightId && travelPackage.returnFlightId == returnFlightId) {
@@ -255,21 +282,30 @@ class PurchaseService(
                     require(travelPackage.hotel.id == offerHotelId && travelPackage.agency.id == offerAgencyId) {
                         "La oferta cambió durante la compra. Revisá el hotel y la agencia antes de confirmar."
                     }
-                    val currentBuyer = if (entityManager.contains(buyer)) buyer else userService.findByUsername(username)
-                    purchaseRepository.save(
-                        Purchase
-                            .Builder()
-                            .buyer(currentBuyer)
-                            .travelPackage(travelPackage)
-                            .agency(travelPackage.agency)
-                            .purchasePrice(travelPackage.price)
-                            .purchasedAt(LocalDateTime.now())
-                            .flightSales(outboundSale.id, returnSale.id)
-                            .build(),
-                    )
+                    if (purchaseRepository.existsByBuyerIdAndTravelPackageIdAndStatus(buyer.id!!, packageId, PurchaseStatus.ACTIVE)) {
+                        throw DuplicatePurchaseException("Ya compraste este paquete.")
+                    }
+                    val saved =
+                        purchaseRepository.saveAndFlush(
+                            Purchase
+                                .Builder()
+                                .buyer(currentBuyer)
+                                .travelPackage(travelPackage)
+                                .agency(travelPackage.agency)
+                                .purchasePrice(travelPackage.price)
+                                .purchasedAt(LocalDateTime.now())
+                                .flightSales(outboundSale.id, returnSale.id)
+                                .build(),
+                        )
+                    val lockedOutbox = outboxRepository.findForUpdate(outbox.id!!)
+                    lockedOutbox?.markCompleted(saved.id!!, outboundSale.id, returnSale.id, LocalDateTime.now())
+                    saved
                 }
             } catch (ex: Exception) {
-                compensate(outboundSale.id, returnSale.id)
+                compensateOutbox(outbox.id!!, outboundSale.id, returnSale.id)
+                if (ex is DataIntegrityViolationException) {
+                    throw DuplicatePurchaseException("Ya compraste este paquete.")
+                }
                 throw ex
             }
         }
@@ -336,23 +372,126 @@ class PurchaseService(
         }
     }
 
+    private fun startOutboxAttempt(
+        buyerId: Long,
+        packageId: Long,
+        outboundFlightId: Long,
+        returnFlightId: Long,
+    ): PurchaseOutbox {
+        try {
+            return transactions.execute<PurchaseOutbox> {
+                if (purchaseRepository.existsByBuyerIdAndTravelPackageIdAndStatus(buyerId, packageId, PurchaseStatus.ACTIVE)) {
+                    throw DuplicatePurchaseException("Ya compraste este paquete.")
+                }
+                outboxRepository.saveAndFlush(
+                    PurchaseOutbox.start(
+                        buyerId = buyerId,
+                        packageId = packageId,
+                        outboundFlightId = outboundFlightId,
+                        returnFlightId = returnFlightId,
+                    ),
+                )
+            }
+        } catch (_: DataIntegrityViolationException) {
+            throw DuplicatePurchaseException("Ya tenés una compra confirmada o en proceso para este paquete.")
+        }
+    }
+
     private fun sellSeats(
+        outbox: PurchaseOutbox,
         outboundFlightId: Long,
         returnFlightId: Long,
         passengerName: String,
     ): Pair<ExternalFlightSaleDto, ExternalFlightSaleDto> {
         val outboundFirst = outboundFlightId <= returnFlightId
-        val firstFlightId = if (outboundFirst) outboundFlightId else returnFlightId
-        val secondFlightId = if (outboundFirst) returnFlightId else outboundFlightId
-        val firstSale = flightsClient.sell(firstFlightId, passengerName)
-        val secondSale =
+        val items =
+            if (outboundFirst) {
+                listOf(
+                    ExternalBatchSaleItemDto(outboundFlightId, passengerName, outbox.outboundReservationKey),
+                    ExternalBatchSaleItemDto(returnFlightId, passengerName, outbox.returnReservationKey),
+                )
+            } else {
+                listOf(
+                    ExternalBatchSaleItemDto(returnFlightId, passengerName, outbox.returnReservationKey),
+                    ExternalBatchSaleItemDto(outboundFlightId, passengerName, outbox.outboundReservationKey),
+                )
+            }
+        val sales =
             try {
-                flightsClient.sell(secondFlightId, passengerName)
+                flightsClient.sellBatch(items).also { result ->
+                    check(result.size == 2) { "Unexpected seat sale response size: ${result.size}." }
+                }
             } catch (ex: Exception) {
-                compensate(firstSale.id, null)
+                handleSellFailure(outbox.id!!, ex)
                 throw ex
             }
-        return if (outboundFirst) firstSale to secondSale else secondSale to firstSale
+        return if (outboundFirst) sales[0] to sales[1] else sales[1] to sales[0]
+    }
+
+    private fun handleSellFailure(
+        outboxId: Long,
+        ex: Exception,
+    ) {
+        val now = LocalDateTime.now()
+        transactions.executeWithoutResult {
+            val entry = outboxRepository.findForUpdate(outboxId) ?: return@executeWithoutResult
+            if (entry.status != PurchaseOutboxStatus.RESERVING) {
+                return@executeWithoutResult
+            }
+            if (ex is IllegalArgumentException || ex is EntityNotFoundException || ex is CallNotPermittedException) {
+                entry.markAborted(now, ex.message)
+            } else {
+                entry.markCompensationPending(
+                    outboundSaleId = null,
+                    returnSaleId = null,
+                    nextAttemptAt = now.plusSeconds(RECONCILIATION_INITIAL_DELAY_SECONDS),
+                    error = ex.message,
+                    at = now,
+                )
+            }
+            outboxRepository.save(entry)
+        }
+    }
+
+    private fun compensateOutbox(
+        outboxId: Long,
+        outboundSaleId: Long?,
+        returnSaleId: Long?,
+    ) {
+        val now = LocalDateTime.now()
+        transactions.executeWithoutResult {
+            val entry = outboxRepository.findForUpdate(outboxId) ?: return@executeWithoutResult
+            if (entry.status == PurchaseOutboxStatus.RESERVING) {
+                entry.markCompensationPending(
+                    outboundSaleId = outboundSaleId,
+                    returnSaleId = returnSaleId,
+                    nextAttemptAt = now.plusSeconds(RECONCILIATION_INITIAL_DELAY_SECONDS),
+                    at = now,
+                )
+                outboxRepository.save(entry)
+            }
+        }
+        val (outboundReleased, returnReleased) = compensate(outboundSaleId, returnSaleId)
+        val finishedAt = LocalDateTime.now()
+        transactions.executeWithoutResult {
+            val entry = outboxRepository.findForUpdate(outboxId) ?: return@executeWithoutResult
+            if (entry.status != PurchaseOutboxStatus.COMPENSATION_PENDING) {
+                return@executeWithoutResult
+            }
+            val allDone = (outboundSaleId == null || outboundReleased) && (returnSaleId == null || returnReleased)
+            if (allDone) {
+                entry.markCompensated(finishedAt)
+            } else {
+                entry.recordCompensationFailure(
+                    outboundReleased = outboundReleased,
+                    returnReleased = returnReleased,
+                    nextAttemptAt = finishedAt.plusSeconds(RECONCILIATION_INITIAL_DELAY_SECONDS),
+                    error = "Immediate seat compensation failed.",
+                    at = finishedAt,
+                )
+            }
+            outboxRepository.save(entry)
+        }
     }
 
     /**
@@ -382,9 +521,10 @@ class PurchaseService(
     private fun refreshOrMissing(
         entity: Any,
         missingMessage: String,
+        lockMode: LockModeType = LockModeType.PESSIMISTIC_WRITE,
     ) {
         try {
-            entityManager.refresh(entity, LockModeType.PESSIMISTIC_WRITE)
+            entityManager.refresh(entity, lockMode)
         } catch (_: EntityNotFoundException) {
             throw EntityNotFoundException(missingMessage)
         }
@@ -392,23 +532,32 @@ class PurchaseService(
 
     /** Both compensations run together. A failure here must not replace the original error. */
     private fun compensate(
-        firstSaleId: Long?,
-        secondSaleId: Long?,
-    ) {
-        val ids = listOfNotNull(firstSaleId, secondSaleId)
-        if (ids.size < 2) {
-            ids.forEach(::giveBack)
-            return
+        outboundSaleId: Long?,
+        returnSaleId: Long?,
+    ): Pair<Boolean, Boolean> {
+        if (outboundSaleId != null && returnSaleId != null) {
+            val outboundFuture = CompletableFuture.supplyAsync({ giveBack(outboundSaleId) }, flightCalls)
+            val returnFuture = CompletableFuture.supplyAsync({ giveBack(returnSaleId) }, flightCalls)
+            return outboundFuture.join() to returnFuture.join()
         }
-        val first = CompletableFuture.runAsync({ giveBack(ids[0]) }, flightCalls)
-        val second = CompletableFuture.runAsync({ giveBack(ids[1]) }, flightCalls)
-        first.join()
-        second.join()
+        val outboundReleased = outboundSaleId?.let(::giveBack) ?: false
+        val returnReleased = returnSaleId?.let(::giveBack) ?: false
+        return outboundReleased to returnReleased
     }
 
-    /** A compensation that fails leaves a seat sold without a purchase: it is counted, never thrown. */
-    private fun giveBack(saleId: Long) {
-        metrics.compensation(runCatching { flightsClient.cancelSale(saleId) }.isSuccess)
+    /** A compensation that fails leaves a seat sold without a purchase: it is counted and retried by outbox. */
+    private fun giveBack(saleId: Long): Boolean {
+        val succeeded =
+            try {
+                flightsClient.cancelSale(saleId)
+                true
+            } catch (_: EntityNotFoundException) {
+                true
+            } catch (_: Exception) {
+                false
+            }
+        metrics.compensation(succeeded)
+        return succeeded
     }
 
     private fun releaseSeats(saleIds: List<Long>) {

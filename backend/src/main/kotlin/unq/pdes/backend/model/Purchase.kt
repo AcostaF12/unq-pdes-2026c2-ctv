@@ -66,6 +66,10 @@ class Purchase private constructor(
     var cancelledAt: LocalDateTime? = null
         protected set
 
+    @Column(name = "active_lock")
+    var activeLock: Boolean? = true
+        protected set
+
     val isActive: Boolean
         get() = status == PurchaseStatus.ACTIVE
 
@@ -74,6 +78,7 @@ class Purchase private constructor(
         require(isActive) { "La compra ya fue cancelada." }
         status = PurchaseStatus.CANCELLED
         cancelledAt = at
+        activeLock = null
     }
 
     override fun equals(other: Any?): Boolean = (other is Purchase) && id == other.id

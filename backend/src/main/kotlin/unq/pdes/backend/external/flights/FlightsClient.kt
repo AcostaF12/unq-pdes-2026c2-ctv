@@ -107,6 +107,31 @@ class FlightsClient(
 
     @Retry(name = "flightsService")
     @CircuitBreaker(name = "flightsService")
+    fun sellBatch(items: List<ExternalBatchSaleItemDto>): List<ExternalFlightSaleDto> =
+        execute("Could not sell seats.") {
+            restClient
+                .post()
+                .uri("$flightsServiceUrl/flights/sales/batch")
+                .body(mapOf("items" to items))
+                .retrieve()
+                .body<ExternalBatchSaleResultDto>()
+        }?.sales ?: throw FlightsServiceUnavailableException("Could not sell seats.")
+
+    @Retry(name = "flightsService")
+    @CircuitBreaker(name = "flightsService")
+    fun releaseByKeys(reservationKeys: List<String>) {
+        execute("Could not release seats by reservation keys.") {
+            restClient
+                .post()
+                .uri("$flightsServiceUrl/flights/sales/release-by-keys")
+                .body(mapOf("reservationKeys" to reservationKeys))
+                .retrieve()
+                .toBodilessEntity()
+        }
+    }
+
+    @Retry(name = "flightsService")
+    @CircuitBreaker(name = "flightsService")
     fun cancelSale(saleId: Long) {
         execute("There is no FlightSale with id: $saleId.") {
             restClient

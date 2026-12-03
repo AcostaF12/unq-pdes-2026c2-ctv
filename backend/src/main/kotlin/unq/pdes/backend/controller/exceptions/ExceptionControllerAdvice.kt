@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 import unq.pdes.backend.controller.dtos.responses.ErrorDto
+import unq.pdes.backend.exception.DuplicatePurchaseException
 import unq.pdes.backend.external.flights.FlightsServiceUnavailableException
 
 @ControllerAdvice
@@ -20,6 +21,10 @@ class ExceptionControllerAdvice {
     @ExceptionHandler(DataIntegrityViolationException::class)
     fun handleConflict(ex: DataIntegrityViolationException): ResponseEntity<ErrorDto> =
         buildResponse(HttpStatus.CONFLICT, "La operación entra en conflicto con los datos existentes.")
+
+    @ExceptionHandler(DuplicatePurchaseException::class)
+    fun handleDuplicatePurchase(ex: DuplicatePurchaseException): ResponseEntity<ErrorDto> =
+        buildResponse(HttpStatus.CONFLICT, ex.message ?: "Ya compraste este paquete.")
 
     @ExceptionHandler(IllegalArgumentException::class)
     fun handleIllegalArgumentException(ex: IllegalArgumentException): ResponseEntity<ErrorDto> =
