@@ -141,7 +141,7 @@ jobs:
     needs: [tests, publish]
     if: inputs.action != 'stop'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Azure login
         uses: azure/login@v3
@@ -238,8 +238,9 @@ jobs:
               docker compose -f docker-compose.yml -f docker-compose.prod.yml "$@"
             }
             release_compose --profile monitoring pull
-            # --wait checks readiness of both APIs and the actual frontend index.
-            if ! release_compose --profile monitoring up -d --no-build --remove-orphans --wait --wait-timeout 240; then
+            # --wait checks readiness of both APIs and the actual frontend index. On a cold start the whole
+            # stack boots at once and Elasticsearch alone needs about 5 minutes on the VM.
+            if ! release_compose --profile monitoring up -d --no-build --remove-orphans --wait --wait-timeout 480; then
               release_compose --profile monitoring ps
               release_compose --profile monitoring logs --no-color --tail=80 backend flights-service frontend
               exit 1
