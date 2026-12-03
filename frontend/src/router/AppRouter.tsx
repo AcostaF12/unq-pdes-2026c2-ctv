@@ -5,6 +5,7 @@ import { NotFound } from '../pages/NotFound/NotFound'
 import { ErrorPage } from '../pages/Error/ErrorPage'
 import { PackageList } from '../pages/Packages/PackageList'
 import { PackageDetail } from '../pages/Packages/PackageDetail'
+import { Flights } from '../pages/Flights/Flights'
 import { Hotels } from '../pages/Hotels/Hotels'
 import { HotelDetail } from '../pages/HotelDetail/HotelDetail'
 import { AppShell } from '../components/AppShell/AppShell'
@@ -51,6 +52,7 @@ const router = createBrowserRouter([
         children: [
           { path: 'trips', element: <PackageList /> },
           { path: 'trips/:id', element: <PackageDetail /> },
+          { path: 'flights', element: <Flights /> },
           {
             path: 'favorites',
             element: (

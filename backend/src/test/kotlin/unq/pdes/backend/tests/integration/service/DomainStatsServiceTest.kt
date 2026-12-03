@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.transaction.PlatformTransactionManager
+import unq.pdes.backend.external.flights.ExternalBatchSaleItemDto
 import unq.pdes.backend.external.flights.ExternalFlightDto
 import unq.pdes.backend.external.flights.ExternalFlightSaleDto
 import unq.pdes.backend.external.flights.FlightsClient
@@ -62,11 +63,13 @@ class DomainStatsServiceTest {
     @BeforeEach
     fun setUp() {
         Mockito
-            .`when`(flightsClient.sell(1L, "Bruno Buyer"))
-            .thenReturn(ExternalFlightSaleDto(10L, 1L, "Bruno Buyer"))
-        Mockito
-            .`when`(flightsClient.sell(2L, "Bruno Buyer"))
-            .thenReturn(ExternalFlightSaleDto(11L, 2L, "Bruno Buyer"))
+            .`when`(flightsClient.sellBatch(Mockito.anyList()))
+            .thenAnswer { invocation ->
+                val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+                items.mapIndexed { index, item ->
+                    ExternalFlightSaleDto(10L + index, item.flightId, item.passengerName)
+                }
+            }
         Mockito
             .`when`(flightsClient.findById(1L))
             .thenReturn(ExternalFlightDto(1L, "Demo", LocalDate.now().plusDays(15), LocalTime.of(8, 0), "BUE", "PAR", 180, 100))

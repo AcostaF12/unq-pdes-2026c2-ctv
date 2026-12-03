@@ -22,12 +22,12 @@
   margin: -72px var(--space-3) 0;
   padding: 22px 24px;
   background: var(--color-surface);
-  border: 1px solid color-mix(in srgb, var(--color-brand) 20%, var(--color-line));
+  border: 1px solid color-mix(in srgb, var(--color-primary) 16%, var(--color-line));
   border-radius: 24px;
   box-shadow:
     var(--shadow-hard),
     inset 0 1px 0 rgb(255 255 255 / 0.8);
-  overflow: hidden;
+  overflow: visible;
   transition: border-color var(--dur-base) var(--ease-out);
   animation: fade-up var(--dur-slow) var(--ease-out) backwards;
 }
@@ -35,10 +35,11 @@
 .catalog__search::before {
   content: '';
   position: absolute;
-  inset: 0 0 auto;
+  inset: 0 22px auto;
   height: 3px;
-  background: linear-gradient(90deg, var(--color-ink), var(--color-brand), var(--color-ink));
-  opacity: 0.85;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-brand), var(--color-primary));
+  opacity: 0.9;
 }
 
 .catalog__search--loading::after {
@@ -533,6 +534,176 @@
   gap: var(--space-2);
 }
 
+.package-detail__workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.package-booking-panel {
+  order: -1;
+}
+
+.package-detail__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.package-detail__hotel-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--color-line);
+  background: var(--color-bg);
+}
+
+.package-detail__hotel-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--color-secondary);
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.package-detail__hotel-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+
+.package-detail__hotel-box strong {
+  display: block;
+  font-size: 16px;
+  color: var(--color-ink);
+  margin: 2px 0;
+}
+
+.package-detail__hotel-box p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--color-muted);
+}
+
+.package-booking-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 18%, var(--color-line));
+  background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-bg) 100%);
+  box-shadow: var(--shadow-sm);
+}
+
+.package-booking-panel__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.package-booking-panel__label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+  margin-bottom: 4px;
+}
+
+.package-booking-panel__badge {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-warm-tint);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 30%, transparent);
+  color: var(--color-brand-dark);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.package-booking-panel__inclusions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--color-ink);
+}
+
+.package-booking-panel__inclusions li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.package-booking-panel__inclusions li::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-success);
+  flex-shrink: 0;
+}
+
+.catalog__actions--panel {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.catalog__actions--panel .btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.package-booking-panel__guarantee {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-line);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+.package-booking-panel__guarantee svg {
+  color: var(--color-success);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+@media (min-width: 1024px) {
+  .package-detail__workspace {
+    grid-template-columns: minmax(0, 1fr) 348px;
+    gap: var(--space-5);
+  }
+
+  .package-booking-panel {
+    order: 0;
+    position: sticky;
+    top: 86px;
+  }
+}
+
 .package-detail__heading .page__title {
   font-size: clamp(26px, 3vw, 34px);
 }
@@ -541,6 +712,19 @@
   font-family: var(--font-body);
   font-size: 14.5px;
   color: var(--color-muted);
+}
+
+.package-detail__rating-link {
+  display: inline-flex;
+  width: fit-content;
+  text-decoration: none;
+  border-radius: var(--radius-pill);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+.package-detail__rating-link:hover {
+  opacity: 0.85;
+  transform: translateY(-1px);
 }
 
 .package-detail__price {
@@ -970,8 +1154,8 @@
 
 .score-picker__option input:checked + span {
   color: #fff;
-  background: var(--color-ink);
-  border-color: var(--color-ink);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
   transform: scale(1.06);
 }
 
@@ -1142,10 +1326,12 @@
 .chip--active,
 .chip--active:hover,
 .catalog__quick .chip--toggle.chip--active,
-.catalog__quick .chip--toggle.chip--active:hover {
+.catalog__quick .chip--toggle.chip--active:hover,
+.catalog__budget-pills .chip--toggle.chip--active,
+.catalog__budget-pills .chip--toggle.chip--active:hover {
   color: #fff;
-  background: var(--color-ink);
-  border-color: var(--color-ink);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 .chip--removable {
@@ -1290,6 +1476,12 @@
 
 .catalog__count-value {
   animation: pop-in 280ms var(--ease-spring) backwards;
+}
+
+.catalog__updating {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-brand-dark);
 }
 
 .catalog__chips {
@@ -1483,6 +1675,48 @@ li.catalog__card h2 {
   }
 }
 
+@media (max-width: 719px) {
+  .catalog__filters {
+    grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+    gap: 10px 8px;
+  }
+
+  .catalog__filters > :nth-child(1),
+  .catalog__filters > :nth-child(7) {
+    grid-column: 1 / -1;
+  }
+
+  .catalog__filters > :nth-child(2),
+  .catalog__filters > :nth-child(5) {
+    grid-column: 1 / 2;
+  }
+
+  .catalog__filters > :nth-child(3) {
+    grid-column: 2 / 3;
+    align-self: end;
+    margin-bottom: 5px;
+  }
+
+  .catalog__filters > :nth-child(4),
+  .catalog__filters > :nth-child(6) {
+    grid-column: 3 / 4;
+  }
+}
+
+@media (max-width: 359px) {
+  .catalog__filters {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog__filters > * {
+    grid-column: 1 / -1 !important;
+  }
+
+  .catalog__filters > :nth-child(3) {
+    margin-bottom: 0;
+  }
+}
+
 @media (max-width: 640px) {
   .catalog__search {
     margin: -52px 0 0;
@@ -1492,5 +1726,172 @@ li.catalog__card h2 {
 
   .package-detail__body {
     padding: var(--space-4);
+  }
+}
+
+/* ---- Trust Strip & Destination Discovery ---- */
+
+.trust-strip {
+  list-style: none;
+  margin: 0;
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 28px;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-line);
+  background: rgb(255 255 255 / 0.8);
+}
+
+.trust-strip li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.trust-strip li svg {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.destinations-discovery {
+  margin-top: var(--space-4);
+  padding: 24px;
+  border-radius: 22px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.destinations-discovery__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 18px;
+}
+
+.destinations-discovery__eyebrow {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-brand-dark);
+}
+
+.destinations-discovery__head h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.destinations-discovery__head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.destinations-discovery__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.destination-tile {
+  position: relative;
+  height: 158px;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  background: #0b192e;
+  transition: transform 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out);
+}
+
+.destination-tile:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-hard);
+}
+
+.destination-tile:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.destination-tile__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s var(--ease-out);
+}
+
+.destination-tile:hover .destination-tile__img {
+  transform: scale(1.06);
+}
+
+.destination-tile__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(9 21 41 / 0.12) 15%, rgb(9 21 41 / 0.84) 100%);
+}
+
+.destination-tile__body {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  color: #fff;
+}
+
+.destination-tile__code {
+  align-self: flex-start;
+  margin-bottom: auto;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.16);
+  backdrop-filter: blur(4px);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #f5c98c;
+}
+
+.destination-tile__name {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.destination-tile__meta {
+  font-size: 12.5px;
+  color: rgb(255 255 255 / 0.86);
+}
+
+@media (max-width: 640px) {
+  .trust-strip {
+    justify-content: flex-start;
+    padding: 10px 14px;
+    gap: 8px 16px;
+  }
+
+  .destinations-discovery {
+    padding: 16px;
   }
 }

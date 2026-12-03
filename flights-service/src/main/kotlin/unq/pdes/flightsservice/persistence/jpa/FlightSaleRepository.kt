@@ -9,6 +9,12 @@ import unq.pdes.flightsservice.model.FlightSale
 interface FlightSaleRepository : JpaRepository<FlightSale, Long> {
     fun findBySeedKey(seedKey: String): FlightSale?
 
+    fun findByReservationKey(reservationKey: String): FlightSale?
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from FlightSale s where s.reservationKey in :reservationKeys order by s.id")
+    fun findAllForUpdateByReservationKeyIn(reservationKeys: Collection<String>): List<FlightSale>
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from FlightSale s where s.id = :id")
     fun findForUpdate(id: Long): FlightSale?

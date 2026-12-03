@@ -20,7 +20,7 @@ import unq.pdes.backend.service.ReviewService
 @Tag(
     name = "Review Services",
     description =
-        "Puntaje y comentario de un paquete. Leerlas puede cualquier usuario autenticado. " +
+        "Puntaje y comentario de un paquete. Leerlas es público. " +
             "Publicar es solo un comprador que ya lo compró.",
 )
 @RestController
@@ -33,7 +33,7 @@ class ReviewController(
         description =
             "Lista las reseñas de un paquete, sin paginar.\n\n" +
                 "El detalle del paquete también las trae.\n\n" +
-                "**Quién:** cualquier usuario autenticado",
+                "**Quién:** público",
     )
     @GetMapping("/package/{packageId}")
     fun byPackage(

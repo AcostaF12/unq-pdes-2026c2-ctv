@@ -139,6 +139,8 @@ describe('AdminHome page', () => {
     expect(screen.getByTestId('admin-card-system')).toHaveTextContent(/Ingresos: .*27\.000/)
     expect(screen.getByTestId('admin-card-system')).toHaveTextContent('Compras en 24 h: 5')
     expect(screen.getByTestId('admin-card-system')).toHaveTextContent('Compras en curso: 3')
+    expect(screen.getByLabelText('Indicadores ejecutivos')).toHaveTextContent('Ingresos acumulados')
+    expect(screen.getByLabelText('Indicadores ejecutivos')).toHaveTextContent('Calificación media')
     expect(getAdminUsers).toHaveBeenCalledWith(0, 1)
   })
 

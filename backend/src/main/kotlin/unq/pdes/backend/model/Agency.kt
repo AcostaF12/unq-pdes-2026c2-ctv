@@ -18,6 +18,14 @@ class Agency private constructor(
 
     @Column(nullable = false, length = 160)
     var name: String = builder.name!!
+        set(value) {
+            field = value
+            normalizedName = normalizeName(value)
+        }
+
+    @Column(name = "normalized_name", nullable = false, unique = true, length = 160)
+    var normalizedName: String = normalizeName(builder.name!!)
+        protected set
 
     @Column(nullable = false)
     var active: Boolean = true
@@ -27,6 +35,10 @@ class Agency private constructor(
     override fun hashCode(): Int = id.hashCode()
 
     override fun toString(): String = "Agency(id=$id, name='$name')"
+
+    private companion object {
+        fun normalizeName(name: String): String = name.trim().lowercase()
+    }
 
     class Builder {
         var id: Long? = null

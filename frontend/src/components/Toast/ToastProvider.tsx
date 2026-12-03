@@ -62,6 +62,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             >
               <CloseIcon size={14} />
             </button>
+            <span className="toast__progress" aria-hidden="true" />
           </div>
         ))}
       </div>

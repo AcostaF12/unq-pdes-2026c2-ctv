@@ -79,10 +79,33 @@
 
 .btn--ghost:hover:not(:disabled) {
   background: var(--color-secondary);
-  border-color: color-mix(in srgb, var(--color-brand) 35%, var(--color-line));
+  color: var(--color-primary);
+  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-line));
   box-shadow: none;
 }
 
 .btn--ghost:active:not(:disabled) {
   box-shadow: none;
+}
+
+.btn__spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: btn-spin 650ms linear infinite;
+  flex: none;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn__spinner {
+    animation: none;
+  }
 }

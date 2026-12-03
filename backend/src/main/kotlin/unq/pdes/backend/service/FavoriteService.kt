@@ -33,7 +33,7 @@ class FavoriteService(
             "The package is already in favorites."
         }
         val favorite =
-            favoriteRepository.save(
+            favoriteRepository.saveAndFlush(
                 Favorite
                     .Builder()
                     .buyer(buyer)
@@ -54,6 +54,7 @@ class FavoriteService(
             favoriteRepository.findByBuyerIdAndTravelPackageId(buyer.id!!, packageId)
                 ?: throw EntityNotFoundException("The package is not in favorites.")
         favoriteRepository.delete(favorite)
+        favoriteRepository.flush()
         metrics.favorite(added = false)
     }
 

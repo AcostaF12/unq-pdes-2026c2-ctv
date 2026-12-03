@@ -75,7 +75,25 @@ export function AdminFavorites() {
 export function AdminReviews() {
   return <ReadPage title="Reseñas" resource="reviews" singular="reseña" plural="reseñas" load={getAdminReviews}
     headings={['Comprador', 'Paquete', 'Puntaje', 'Comentario']}
-    cells={(row) => [row.buyerUsername, row.packageName, `${row.score} / 10`, row.comment || 'Sin comentario']} />
+    cells={(row) => [
+      <strong className="admin-table__name" key={`u-${row.id}`}>{row.buyerUsername}</strong>,
+      <Link className="admin-query-link" key={`p-${row.id}`} to={`/trips/${row.packageId}`} viewTransition>{row.packageName}</Link>,
+      <span
+        key={`s-${row.id}`}
+        className={`admin-score-pill ${
+          row.score >= 9
+            ? 'admin-score-pill--great'
+            : row.score >= 7
+              ? 'admin-score-pill--ok'
+              : row.score >= 5
+                ? 'admin-score-pill--wait'
+                : 'admin-score-pill--bad'
+        }`}
+      >
+        {row.score} / 10
+      </span>,
+      row.comment || <span className="admin-table__muted" key={`c-${row.id}`}>Sin comentario</span>,
+    ]} />
 }
 
 export function AdminPurchases() {

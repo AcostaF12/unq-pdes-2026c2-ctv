@@ -2,6 +2,7 @@ package unq.pdes.backend.tests.integration.postgres
 
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -9,6 +10,7 @@ import org.mockito.Mockito
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
 import org.springframework.jdbc.core.ConnectionCallback
@@ -18,11 +20,18 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
+import unq.pdes.backend.exception.DuplicatePurchaseException
+import unq.pdes.backend.external.flights.ExternalBatchSaleItemDto
+import unq.pdes.backend.external.flights.ExternalFlightDto
 import unq.pdes.backend.external.flights.ExternalFlightSaleDto
 import unq.pdes.backend.external.flights.FlightsClient
 import unq.pdes.backend.helpers.factory.PersistentObjectsFactory
+import unq.pdes.backend.model.Purchase
+import unq.pdes.backend.model.PurchaseOutbox
 import unq.pdes.backend.model.user.AgencyUser
 import unq.pdes.backend.model.user.Role
+import unq.pdes.backend.persistence.jpa.PurchaseOutboxRepository
+import unq.pdes.backend.persistence.jpa.PurchaseRepository
 import unq.pdes.backend.search.TravelPackageSearchCriteria
 import unq.pdes.backend.service.DomainStatsService
 import unq.pdes.backend.service.PurchaseService
@@ -31,6 +40,8 @@ import unq.pdes.backend.service.UserAdministrationService
 import unq.pdes.backend.service.UserService
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 @SpringBootTest
 @Testcontainers(disabledWithoutDocker = true)
@@ -69,17 +80,25 @@ class PostgresQueriesTest {
     @Autowired
     private lateinit var domainStats: DomainStatsService
 
+    @Autowired
+    private lateinit var purchaseRepository: PurchaseRepository
+
+    @Autowired
+    private lateinit var outboxRepository: PurchaseOutboxRepository
+
     @MockitoBean
     private lateinit var flightsClient: FlightsClient
 
     @BeforeEach
     fun setUp() {
         Mockito
-            .`when`(flightsClient.sell(1L, "Bruno Buyer"))
-            .thenReturn(ExternalFlightSaleDto(10L, 1L, "Bruno Buyer"))
-        Mockito
-            .`when`(flightsClient.sell(2L, "Bruno Buyer"))
-            .thenReturn(ExternalFlightSaleDto(11L, 2L, "Bruno Buyer"))
+            .`when`(flightsClient.sellBatch(Mockito.anyList()))
+            .thenAnswer { invocation ->
+                val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+                items.mapIndexed { index, item ->
+                    ExternalFlightSaleDto(10L + index, item.flightId, item.passengerName)
+                }
+            }
     }
 
     @AfterEach
@@ -263,6 +282,42 @@ class PostgresQueriesTest {
         assertEquals(listOf(1L), totals.topAgencies.map { it.sales })
         assertEquals(listOf(1L), totals.topDestinations.map { it.sales })
         assertEquals(0, trip.price.compareTo(totals.topDestinations.first().revenue))
+    }
+
+    @Test
+    fun `09 - postgres enforces active purchase and outbox uniqueness while permitting re-purchase after cancel`() {
+        val buyer = factory.buyerNamed("buyer")
+        val trip = factory.packageNamed("París Romántico")
+        Mockito.`when`(flightsClient.findById(1L)).thenReturn(
+            ExternalFlightDto(1L, "Demo", LocalDate.now().plusDays(15), LocalTime.of(8, 0), "BUE", "PAR", 180, 100),
+        )
+
+        val first = purchaseService.purchase(buyer.username, trip.id!!)
+        assertThrows(DuplicatePurchaseException::class.java) {
+            purchaseService.purchase(buyer.username, trip.id!!)
+        }
+        assertThrows(DataIntegrityViolationException::class.java) {
+            purchaseRepository.saveAndFlush(
+                Purchase
+                    .Builder()
+                    .buyer(buyer)
+                    .travelPackage(trip)
+                    .agency(trip.agency)
+                    .purchasePrice(trip.price)
+                    .purchasedAt(LocalDateTime.now())
+                    .build(),
+            )
+        }
+
+        purchaseService.cancel(buyer.username, first.id!!)
+        val second = purchaseService.purchase(buyer.username, trip.id!!)
+        purchaseService.cancel(buyer.username, second.id!!)
+        assertEquals(2, purchaseRepository.count())
+
+        outboxRepository.saveAndFlush(PurchaseOutbox.start(buyer.id!!, trip.id!!, 1L, 2L))
+        assertThrows(DataIntegrityViolationException::class.java) {
+            outboxRepository.saveAndFlush(PurchaseOutbox.start(buyer.id!!, trip.id!!, 1L, 2L))
+        }
     }
 
     private fun criteria(

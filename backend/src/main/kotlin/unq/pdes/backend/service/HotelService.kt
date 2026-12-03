@@ -44,9 +44,9 @@ class HotelService(
         cityCode: String,
         photoUrl: String,
     ): Hotel {
-        findById(id)
+        val existing = findForUpdate(id)
         val city = cityService.findByCode(cityCode)
-        val hotel =
+        val validated =
             Hotel
                 .Builder()
                 .id(id)
@@ -54,14 +54,21 @@ class HotelService(
                 .city(city)
                 .photoUrl(photoUrl)
                 .build()
-        return hotelRepository.save(hotel)
+        existing.name = validated.name
+        existing.city = validated.city
+        existing.photoUrl = validated.photoUrl
+        return hotelRepository.save(existing)
     }
 
     @Transactional
     fun deleteById(id: Long) {
-        val hotel = findById(id)
+        val hotel = findForUpdate(id)
         hotelRepository.delete(hotel)
     }
+
+    private fun findForUpdate(id: Long): Hotel =
+        hotelRepository.findForUpdate(id)
+            ?: throw EntityNotFoundException("There is no Hotel with id: $id.")
 
     @Transactional
     fun save(hotel: Hotel): Hotel = hotelRepository.save(hotel)

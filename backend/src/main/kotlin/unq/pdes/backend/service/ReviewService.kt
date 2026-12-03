@@ -53,7 +53,11 @@ class ReviewService(
         }
         val travelPackage = travelPackageService.findById(packageId)
         require(
-            purchaseRepository.existsByBuyerIdAndTravelPackageIdAndStatus(buyer.id!!, packageId, PurchaseStatus.ACTIVE),
+            purchaseRepository.findByBuyerAndPackageAndStatusForShare(
+                buyer.id!!,
+                packageId,
+                PurchaseStatus.ACTIVE,
+            ) != null,
         ) {
             "You can only review packages you purchased."
         }
@@ -61,7 +65,7 @@ class ReviewService(
             "You already reviewed this package."
         }
         val review =
-            reviewRepository.save(
+            reviewRepository.saveAndFlush(
                 Review
                     .Builder()
                     .buyer(buyer)

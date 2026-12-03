@@ -255,3 +255,47 @@ export function LogOutIcon({ size = 15, ...rest }: IconProps) {
     </Svg>
   )
 }
+
+export function CalendarIcon({ size = 16, ...rest }: IconProps) {
+  return (
+    <Svg size={size} {...rest}>
+      <rect x="3" y="4.5" width="18" height="16.5" rx="2.5" />
+      <path d="M8 2.5v4" />
+      <path d="M16 2.5v4" />
+      <path d="M3 9.5h18" />
+    </Svg>
+  )
+}
+
+export function BuildingIcon({ size = 16, ...rest }: IconProps) {
+  return (
+    <Svg size={size} {...rest}>
+      <path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
+      <path d="M16 10h2a2 2 0 0 1 2 2v9" />
+      <path d="M2 21h20" />
+      <path d="M8 7h2" />
+      <path d="M12 7h2" />
+      <path d="M8 11h2" />
+      <path d="M12 11h2" />
+      <path d="M9 21v-5h4v5" />
+    </Svg>
+  )
+}
+
+export function ClockIcon({ size = 15, ...rest }: IconProps) {
+  return (
+    <Svg size={size} {...rest}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.2 2" />
+    </Svg>
+  )
+}
+
+export function ShieldCheckIcon({ size = 16, ...rest }: IconProps) {
+  return (
+    <Svg size={size} {...rest}>
+      <path d="M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3z" />
+      <path d="M9 12l2 2 4-4" />
+    </Svg>
+  )
+}

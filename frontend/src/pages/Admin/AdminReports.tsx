@@ -73,20 +73,56 @@ export function AdminReports() {
       {query.isPending ? <ListSkeleton variant="rows" count={4} label="Cargando reportes" /> : query.isError ? (
         <EmptyState tone="error" title="No se pudieron cargar los reportes" message={getApiErrorMessage(query.error) ?? 'Intentá de nuevo.'}
           action={<Button onClick={() => void query.refetch()}>Reintentar</Button>} />
-      ) : data ? <div className="admin-report-list">
-        <Ranking title="Compradores con más compras" headings={['Comprador', 'Compras']}
-          rows={data.topBuyers.map((row) => [row.name, row.total])}
-          bars={data.topBuyers.map((row) => ({ label: row.name, value: row.total, display: String(row.total) }))} />
-        <Ranking title="Destinos mejor puntuados" headings={['Destino', 'Código', 'Promedio / 10', 'Reseñas']}
-          rows={data.topRatedDestinations.map((row) => [row.name, row.code, rating.format(row.average), row.reviewCount])}
-          bars={data.topRatedDestinations.map((row) => ({ label: row.name, value: row.average, display: rating.format(row.average) }))} />
-        <Ranking title="Agencias con más ventas" headings={['Agencia', 'Ventas']}
-          rows={data.topAgencies.map((row) => [row.name, row.total])}
-          bars={data.topAgencies.map((row) => ({ label: row.name, value: row.total, display: String(row.total) }))} />
-        <Ranking title="Destinos más vendidos" headings={['Destino', 'Código', 'Ventas']}
-          rows={data.topDestinations.map((row) => [row.name, row.code, row.total])}
-          bars={data.topDestinations.map((row) => ({ label: row.name, value: row.total, display: String(row.total) }))} />
-      </div> : null}
+      ) : data ? (
+        <>
+          {(data.topBuyers[0] || data.topRatedDestinations[0] || data.topAgencies[0] || data.topDestinations[0]) ? (
+            <dl className="admin-reports__leaders" aria-label="Líderes del catálogo">
+              {data.topBuyers[0] ? (
+                <div className="admin-reports__leader reveal" style={{ ['--i' as string]: 0 }}>
+                  <dt>Comprador destacado</dt>
+                  <dd>{data.topBuyers[0].name}</dd>
+                  <span>{data.topBuyers[0].total} compras acumuladas</span>
+                </div>
+              ) : null}
+              {data.topRatedDestinations[0] ? (
+                <div className="admin-reports__leader admin-reports__leader--gold reveal" style={{ ['--i' as string]: 1 }}>
+                  <dt>Mejor calificación</dt>
+                  <dd>{data.topRatedDestinations[0].name}</dd>
+                  <span>{rating.format(data.topRatedDestinations[0].average)} / 10 · {data.topRatedDestinations[0].reviewCount} reseñas</span>
+                </div>
+              ) : null}
+              {data.topAgencies[0] ? (
+                <div className="admin-reports__leader reveal" style={{ ['--i' as string]: 2 }}>
+                  <dt>Agencia líder</dt>
+                  <dd>{data.topAgencies[0].name}</dd>
+                  <span>{data.topAgencies[0].total} ventas registradas</span>
+                </div>
+              ) : null}
+              {data.topDestinations[0] ? (
+                <div className="admin-reports__leader reveal" style={{ ['--i' as string]: 3 }}>
+                  <dt>Destino más elegido</dt>
+                  <dd>{data.topDestinations[0].name}</dd>
+                  <span>{data.topDestinations[0].total} viajes vendidos</span>
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
+          <div className="admin-report-list">
+            <Ranking title="Compradores con más compras" headings={['Comprador', 'Compras']}
+              rows={data.topBuyers.map((row) => [row.name, row.total])}
+              bars={data.topBuyers.map((row) => ({ label: row.name, value: row.total, display: String(row.total) }))} />
+            <Ranking title="Destinos mejor puntuados" headings={['Destino', 'Código', 'Promedio / 10', 'Reseñas']}
+              rows={data.topRatedDestinations.map((row) => [row.name, row.code, rating.format(row.average), row.reviewCount])}
+              bars={data.topRatedDestinations.map((row) => ({ label: row.name, value: row.average, display: rating.format(row.average) }))} />
+            <Ranking title="Agencias con más ventas" headings={['Agencia', 'Ventas']}
+              rows={data.topAgencies.map((row) => [row.name, row.total])}
+              bars={data.topAgencies.map((row) => ({ label: row.name, value: row.total, display: String(row.total) }))} />
+            <Ranking title="Destinos más vendidos" headings={['Destino', 'Código', 'Ventas']}
+              rows={data.topDestinations.map((row) => [row.name, row.code, row.total])}
+              bars={data.topDestinations.map((row) => ({ label: row.name, value: row.total, display: String(row.total) }))} />
+          </div>
+        </>
+      ) : null}
     </section>
   )
 }

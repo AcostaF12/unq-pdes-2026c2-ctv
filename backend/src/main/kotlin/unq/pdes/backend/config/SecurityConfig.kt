@@ -51,6 +51,8 @@ class SecurityConfig(
             it.requestMatchers(HttpMethod.GET, "/packages/agency").hasRole(AGENCY_ROLE)
             it.requestMatchers(HttpMethod.GET, "/packages", "/packages/*").permitAll()
             it.requestMatchers(HttpMethod.GET, "/hotels", "/hotels/*").permitAll()
+            it.requestMatchers(HttpMethod.GET, "/flights", "/flights/*").permitAll()
+            it.requestMatchers(HttpMethod.GET, "/reviews/package/*").permitAll()
             it.requestMatchers(HttpMethod.GET, "/cities", "/agencies").permitAll()
 
             it.requestMatchers(HttpMethod.POST, "/flights").hasRole(ADMIN_ROLE)

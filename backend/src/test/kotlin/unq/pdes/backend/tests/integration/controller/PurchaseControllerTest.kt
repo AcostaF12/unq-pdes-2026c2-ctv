@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
 import tools.jackson.databind.ObjectMapper
 import unq.pdes.backend.controller.dtos.requests.PurchaseRequestDto
+import unq.pdes.backend.external.flights.ExternalBatchSaleItemDto
 import unq.pdes.backend.external.flights.ExternalFlightSaleDto
 import unq.pdes.backend.external.flights.FlightsClient
 import unq.pdes.backend.helpers.factory.PersistentObjectsFactory
@@ -56,11 +57,13 @@ class PurchaseControllerTest {
                 .apply<DefaultMockMvcBuilder>(springSecurity())
                 .build()
         Mockito
-            .`when`(flightsClient.sell(1L, "Bruno Buyer"))
-            .thenReturn(ExternalFlightSaleDto(10L, 1L, "Bruno Buyer"))
-        Mockito
-            .`when`(flightsClient.sell(2L, "Bruno Buyer"))
-            .thenReturn(ExternalFlightSaleDto(11L, 2L, "Bruno Buyer"))
+            .`when`(flightsClient.sellBatch(Mockito.anyList()))
+            .thenAnswer { invocation ->
+                val items = invocation.getArgument<List<ExternalBatchSaleItemDto>>(0)
+                items.mapIndexed { index, item ->
+                    ExternalFlightSaleDto(10L + index, item.flightId, item.passengerName)
+                }
+            }
     }
 
     @AfterEach
@@ -82,7 +85,7 @@ class PurchaseControllerTest {
             .andExpect(
                 jsonPath("$.errorData.description").value("El precio del paquete cambió. Revisá el precio actualizado antes de confirmar."),
             )
-        Mockito.verify(flightsClient, Mockito.never()).sell(Mockito.anyLong(), Mockito.anyString())
+        Mockito.verify(flightsClient, Mockito.never()).sellBatch(Mockito.anyList())
         mvc
             .perform(
                 post("/purchases")
@@ -228,5 +231,25 @@ class PurchaseControllerTest {
         mvc
             .perform(get("/purchases/agency"))
             .andExpect(status().isForbidden)
+    }
+
+    @Test
+    @WithMockUser(username = "buyer", roles = ["BUYER"])
+    fun `07 - POST purchases twice by the same buyer on the same package returns 409 conflict`() {
+        factory.buyerNamed("buyer")
+        val travelPackage = factory.packageNamed("París Romántico")
+        val body = objectMapper.writeValueAsString(PurchaseRequestDto(travelPackage.id!!))
+
+        mvc
+            .perform(post("/purchases").contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated)
+
+        mvc
+            .perform(post("/purchases").contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isConflict)
+            .andExpect(jsonPath("$.httpCode").value(409))
+            .andExpect(jsonPath("$.httpStatus").value("CONFLICT"))
+
+        Mockito.verify(flightsClient, Mockito.times(1)).sellBatch(Mockito.anyList())
     }
 }

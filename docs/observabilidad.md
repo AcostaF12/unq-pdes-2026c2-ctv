@@ -1,6 +1,8 @@
 # Observabilidad del dominio
 
-`npm run start:metrics` levanta la aplicación, Prometheus y Grafana. Abrir [CTV - Negocio](http://localhost:3001/d/ctv-domain); los paneles Overview y Carga permiten continuar el diagnóstico de infraestructura. Los archivos de `monitoring/grafana/` se provisionan al iniciar Grafana.
+`npm run start:metrics` levanta la aplicación, Prometheus y Grafana. Abrir [CTV - Negocio](http://localhost:3001/d/ctv-domain) para ver actividad del rango, resultados de compra, dinero y tiempos. Las secciones de concurrencia, uso y auditoría quedan plegadas para consultar sus detalles cuando haga falta. Los rankings reúnen compras e ingresos en una tabla por agencia y otra por destino.
+
+[CTV - Sistema y rendimiento](http://localhost:3001/d/ctv-overview) reúne los anteriores Overview y Carga: disponibilidad, tráfico, memoria, latencia, errores, conexiones y circuit breaker. Conserva la dirección de Overview y sigue como página inicial. Los archivos de `monitoring/grafana/` se provisionan automáticamente. Las tarjetas del rango usan incrementos estimados de Prometheus, que pueden mostrar fracciones; no son conteos exactos del historial.
 
 ## Qué responde cada señal
 

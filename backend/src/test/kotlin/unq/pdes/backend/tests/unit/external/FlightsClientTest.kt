@@ -20,6 +20,7 @@ import org.springframework.test.web.client.response.MockRestResponseCreators.wit
 import org.springframework.test.web.client.response.MockRestResponseCreators.withStatus
 import org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess
 import org.springframework.web.client.RestClient
+import unq.pdes.backend.external.flights.ExternalBatchSaleItemDto
 import unq.pdes.backend.external.flights.ExternalDemoReservationDto
 import unq.pdes.backend.external.flights.ExternalDemoReservationResultDto
 import unq.pdes.backend.external.flights.ExternalFlightRequestDto
@@ -432,6 +433,52 @@ class FlightsClientTest {
         val exception = assertThrows(FlightsServiceUnavailableException::class.java) { client.create(newFlight()) }
 
         assertEquals("Flights service is unavailable.", exception.message)
+    }
+
+    @Test
+    fun `24 - sellBatch posts items with reservation keys and maps all created sales`() {
+        server
+            .expect(requestTo("http://flights/flights/sales/batch"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(
+                content().json(
+                    """
+                    {"items":[
+                      {"flightId":1,"passengerName":"Bruno Buyer","reservationKey":"k1"},
+                      {"flightId":2,"passengerName":"Bruno Buyer","reservationKey":"k2"}
+                    ]}
+                    """.trimIndent(),
+                ),
+            ).andRespond(
+                withSuccess(
+                    """{"sales":[{"id":10,"flightId":1,"passengerName":"Bruno Buyer"},{"id":11,"flightId":2,"passengerName":"Bruno Buyer"}]}""",
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        val sales =
+            client.sellBatch(
+                listOf(
+                    ExternalBatchSaleItemDto(1L, "Bruno Buyer", "k1"),
+                    ExternalBatchSaleItemDto(2L, "Bruno Buyer", "k2"),
+                ),
+            )
+
+        assertEquals(listOf(10L, 11L), sales.map { it.id })
+        server.verify()
+    }
+
+    @Test
+    fun `25 - releaseByKeys posts reservation keys and completes on 204`() {
+        server
+            .expect(requestTo("http://flights/flights/sales/release-by-keys"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().json("""{"reservationKeys":["k1","k2"]}"""))
+            .andRespond(withStatus(HttpStatus.NO_CONTENT))
+
+        client.releaseByKeys(listOf("k1", "k2"))
+
+        server.verify()
     }
 
     private fun newFlight() =

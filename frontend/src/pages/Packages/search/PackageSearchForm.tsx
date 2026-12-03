@@ -13,6 +13,7 @@ import {
 } from '../../../components/Icons/Icons'
 import { Input } from '../../../components/Input/Input'
 import { Select } from '../../../components/Select/Select'
+import { ServiceTabs } from '../../../components/ServiceTabs/ServiceTabs'
 import {
   hasAdvancedValues,
   type PackageSearchField,
@@ -147,9 +148,11 @@ export function PackageSearchForm({
         onSubmit()
       }}
     >
+      <ServiceTabs active="packages" />
+
       <div className="catalog__search-head">
         <div className="catalog__search-copy">
-          <span className="catalog__search-kicker">Vuelo + Hotel · Paquetes a medida</span>
+          <span className="catalog__search-kicker">Vuelo + Hotel · Reserva en un paso</span>
           <h2>Buscá tu viaje</h2>
           <p>Combiná origen, destino, presupuesto, agencia, hotel y puntaje en segundos.</p>
         </div>

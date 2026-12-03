@@ -22,22 +22,37 @@ import './AdminSystem.css'
 const REFRESH_MS = 5_000
 const SERIES_LIMIT = 30
 
-function purchaseSample(snapshot: AdminSystemSnapshot): number | null {
+function purchaseSample(snapshot: AdminSystemSnapshot): { value: number; kind: 'purchase' | 'http' } | null {
   const purchase = snapshot.http.endpoints.find(
     (endpoint) => endpoint.method === 'POST' && endpoint.uri === '/purchases',
   )
-  return purchase?.p95Millis ?? null
+  if (purchase?.p95Millis != null) {
+    return { value: purchase.p95Millis, kind: 'purchase' }
+  }
+  if (snapshot.http.meanMillis != null) {
+    return { value: snapshot.http.meanMillis, kind: 'http' }
+  }
+  return null
 }
 
-function usePurchaseSeries(snapshot: AdminSystemSnapshot | undefined): number[] {
-  const [stored, setStored] = useState<{ at: string | null; values: number[] }>({ at: null, values: [] })
+function useLatencySeries(snapshot: AdminSystemSnapshot | undefined): { values: number[]; kind: 'purchase' | 'http' } {
+  const [stored, setStored] = useState<{ at: string | null; values: number[]; kind: 'purchase' | 'http' }>({
+    at: null,
+    values: [],
+    kind: 'purchase',
+  })
   if (!snapshot || stored.at === snapshot.capturedAt) {
-    return stored.values
+    return { values: stored.values, kind: stored.kind }
   }
   const sample = purchaseSample(snapshot)
-  const values = sample == null ? stored.values : [...stored.values, sample].slice(-SERIES_LIMIT)
-  setStored({ at: snapshot.capturedAt, values })
-  return values
+  if (!sample) {
+    setStored({ at: snapshot.capturedAt, values: stored.values, kind: stored.kind })
+    return { values: stored.values, kind: stored.kind }
+  }
+  const resetOnKindChange = sample.kind !== stored.kind
+  const values = resetOnKindChange ? [sample.value] : [...stored.values, sample.value].slice(-SERIES_LIMIT)
+  setStored({ at: snapshot.capturedAt, values, kind: sample.kind })
+  return { values, kind: sample.kind }
 }
 
 function FailureRing({ percent }: { percent: number | null }) {
@@ -146,6 +161,14 @@ function healthReading(snapshot: AdminSystemSnapshot): { tone: 'ok' | 'wait' | '
 }
 
 function ConcurrencyBoard({ concurrency }: { concurrency: AdminConcurrency }) {
+  const poolPct =
+    concurrency.poolActive != null && concurrency.poolMax != null && concurrency.poolMax > 0
+      ? Math.round((concurrency.poolActive / concurrency.poolMax) * 100)
+      : null
+  const threadPct =
+    concurrency.threadsBusy != null && concurrency.threadsMax != null && concurrency.threadsMax > 0
+      ? Math.round((concurrency.threadsBusy / concurrency.threadsMax) * 100)
+      : null
   return (
     <section className="admin-ops__panel" aria-labelledby="admin-ops-concurrency">
       <h2 id="admin-ops-concurrency">Concurrencia</h2>
@@ -153,7 +176,7 @@ function ConcurrencyBoard({ concurrency }: { concurrency: AdminConcurrency }) {
         Pool de la base y hilos que atienden pedidos ahora. Si pendientes se separa de cero, el pool corto
         es el límite. El último asiento sigue protegido por el lock del vuelo.
       </p>
-      <Meter label="Conexiones activas" value={concurrency.poolActive} max={concurrency.poolMax} />
+      <Meter label={`Conexiones activas${poolPct !== null ? ` (${poolPct}%)` : ''}`} value={concurrency.poolActive} max={concurrency.poolMax} />
       <dl className="admin-ops__stats">
         <div>
           <dt>Libres</dt>
@@ -172,16 +195,42 @@ function ConcurrencyBoard({ concurrency }: { concurrency: AdminConcurrency }) {
           <dd>{formatMetric(concurrency.threadsCurrent)}</dd>
         </div>
       </dl>
-      <Meter label="Tope de hilos" value={concurrency.threadsBusy} max={concurrency.threadsMax} />
+      <Meter label={`Tope de hilos${threadPct !== null ? ` (${threadPct}%)` : ''}`} value={concurrency.threadsBusy} max={concurrency.threadsMax} />
     </section>
   )
 }
 
 function TrafficBoard({ http }: { http: AdminHttpTraffic }) {
+  const okCount = Math.max(0, http.requestCount - http.clientErrors - http.serverErrors)
+  const total = http.requestCount
+  const okPct = total > 0 ? Math.round((okCount / total) * 100) : 0
+  const cErrPct = total > 0 ? (http.clientErrors / total) * 100 : 0
+  const sErrPct = total > 0 ? (http.serverErrors / total) * 100 : 0
+
   return (
     <section className="admin-ops__panel admin-ops__span" aria-labelledby="admin-ops-http">
-      <h2 id="admin-ops-http">Tráfico desde el arranque</h2>
-      <p>Acumulado del proceso, sin contar los chequeos de salud.</p>
+      <div className="admin-ops__status-top">
+        <div>
+          <h2 id="admin-ops-http">Tráfico HTTP desde el arranque</h2>
+          <p>Acumulado del proceso, sin contar los chequeos de salud.</p>
+        </div>
+        {total > 0 ? (
+          <span className="admin-badge admin-badge--ok">
+            {okPct}% respuestas 2xx/3xx
+          </span>
+        ) : null}
+      </div>
+      {total > 0 ? (
+        <div className="admin-ops__split-bar" aria-hidden="true" title={`2xx/3xx: ${okCount} · 4xx: ${http.clientErrors} · 5xx: ${http.serverErrors}`}>
+          <span className="admin-ops__split-ok" style={{ width: `${(okCount / total) * 100}%` }} />
+          {http.clientErrors > 0 ? (
+            <span className="admin-ops__split-wait" style={{ width: `${cErrPct}%` }} />
+          ) : null}
+          {http.serverErrors > 0 ? (
+            <span className="admin-ops__split-bad" style={{ width: `${sErrPct}%` }} />
+          ) : null}
+        </div>
+      ) : null}
       <dl className="admin-ops__stats">
         <div>
           <dt>Requests</dt>
@@ -191,7 +240,7 @@ function TrafficBoard({ http }: { http: AdminHttpTraffic }) {
           <dt>Errores 4xx</dt>
           <dd>{formatMetric(http.clientErrors)}</dd>
         </div>
-        <div>
+        <div className={http.serverErrors > 0 ? 'admin-ops__stat--hot' : undefined}>
           <dt>Errores 5xx</dt>
           <dd>{formatMetric(http.serverErrors)}</dd>
         </div>
@@ -220,8 +269,8 @@ function TrafficBoard({ http }: { http: AdminHttpTraffic }) {
             <tbody>
               {http.endpoints.map((endpoint) => (
                 <tr key={`${endpoint.method} ${endpoint.uri}`}>
-                  <td>{endpoint.method}</td>
-                  <td>{endpoint.uri}</td>
+                  <td><span className="admin-ops__verb">{endpoint.method}</span></td>
+                  <td><code>{endpoint.uri}</code></td>
                   <td>{formatMetric(endpoint.requestCount)}</td>
                   <td>{formatMetric(endpoint.serverErrors)}</td>
                   <td>{endpoint.p95Millis === null ? '—' : `${formatMetric(endpoint.p95Millis)} ms`}</td>
@@ -255,11 +304,57 @@ function EndpointBars({ endpoints }: { endpoints: AdminHttpTraffic['endpoints'] 
   )
 }
 
+function TelemetryStrip({ snapshot }: { snapshot: AdminSystemSnapshot }) {
+  const upCount = snapshot.systems.filter((s) => statusTone(s.status) === 'ok').length
+  const totalSys = snapshot.systems.length
+  const errCount = snapshot.http.clientErrors + snapshot.http.serverErrors
+  const errPct = snapshot.http.requestCount > 0 ? ((errCount / snapshot.http.requestCount) * 100).toFixed(1) : '0.0'
+  const poolPct =
+    snapshot.concurrency.poolActive != null && snapshot.concurrency.poolMax
+      ? Math.round((snapshot.concurrency.poolActive / snapshot.concurrency.poolMax) * 100)
+      : null
+
+  return (
+    <dl className="admin-ops__kpi-strip" aria-label="Resumen operativo en vivo">
+      <div className="admin-ops__kpi-card reveal" style={{ ['--i' as string]: 0 } as CSSProperties}>
+        <dt>Servicios en línea</dt>
+        <dd>{upCount} / {totalSys}</dd>
+        <span>Corte vuelos: {statusLabel(snapshot.circuitBreaker.state)}</span>
+      </div>
+      <div className="admin-ops__kpi-card reveal" style={{ ['--i' as string]: 1 } as CSSProperties}>
+        <dt>Tráfico HTTP</dt>
+        <dd>{formatMetric(snapshot.http.requestCount)}</dd>
+        <span>
+          {snapshot.http.meanMillis !== null ? `${formatMetric(snapshot.http.meanMillis)} ms media` : 'Sin latencia'} · {errPct}% errores
+        </span>
+      </div>
+      <div className="admin-ops__kpi-card reveal" style={{ ['--i' as string]: 2 } as CSSProperties}>
+        <dt>Pool de base de datos</dt>
+        <dd>
+          {formatMetric(snapshot.concurrency.poolActive)}
+          {snapshot.concurrency.poolMax != null ? ` / ${formatMetric(snapshot.concurrency.poolMax)}` : ''}
+        </dd>
+        <span>
+          {poolPct !== null ? `${poolPct}% ocupado` : 'Sin dato'} · {formatMetric(snapshot.concurrency.poolPending)} en espera
+        </span>
+      </div>
+      <div className="admin-ops__kpi-card reveal" style={{ ['--i' as string]: 3 } as CSSProperties}>
+        <dt>Búsquedas del catálogo</dt>
+        <dd>{formatMetric(snapshot.domain.searches.total)}</dd>
+        <span>
+          p95 {snapshot.domain.searches.p95Millis != null ? `${formatMetric(snapshot.domain.searches.p95Millis)} ms` : '—'} ·{' '}
+          {formatMetric(snapshot.domain.purchasesInFlight)} compras en curso
+        </span>
+      </div>
+    </dl>
+  )
+}
+
 function SnapshotBoard({ snapshot }: { snapshot: AdminSystemSnapshot }) {
   const { circuitBreaker } = snapshot
   const reading = healthReading(snapshot)
   return (
-    <div className="admin-ops__board">
+    <div id="salud-trafico" className="admin-ops__board">
       <section className="admin-ops__hero" aria-label="Salud">
         <div className="admin-ops__status-top">
           <h2>Salud del proceso</h2>
@@ -285,18 +380,22 @@ function SnapshotBoard({ snapshot }: { snapshot: AdminSystemSnapshot }) {
           ))}
         </ul>
         <div className="admin-ops__breaker">
-          <span className="admin-ops__kicker">{systemName(circuitBreaker.name)}</span>
-          <StatusPill status={circuitBreaker.state} />
-          <p className="admin-ops__rate">
-            {circuitBreaker.failureRate === null
-              ? 'Sin muestras suficientes'
-              : `${formatMetric(circuitBreaker.failureRate)} % de fallos`}
-          </p>
-          <FailureRing percent={circuitBreaker.failureRate} />
+          <div className="admin-ops__breaker-info">
+            <span className="admin-ops__kicker">{systemName(circuitBreaker.name)}</span>
+            <StatusPill status={circuitBreaker.state} />
+          </div>
+          <div className="admin-ops__breaker-meter">
+            <p className="admin-ops__rate">
+              {circuitBreaker.failureRate === null
+                ? 'Sin muestras suficientes'
+                : `${formatMetric(circuitBreaker.failureRate)} % de fallos`}
+            </p>
+            <FailureRing percent={circuitBreaker.failureRate} />
+          </div>
         </div>
       </section>
 
-      <details className="admin-ops__more">
+      <details className="admin-ops__more" open>
         <summary>Pool, hilos y tráfico</summary>
         <div className="admin-ops__more-body">
           <ConcurrencyBoard concurrency={snapshot.concurrency} />
@@ -316,7 +415,7 @@ export function AdminSystem() {
     staleTime: REFRESH_MS,
     refetchOnWindowFocus: false,
   })
-  const series = usePurchaseSeries(query.data)
+  const latency = useLatencySeries(query.data)
 
   return (
     <section className="page admin-ops" data-testid="admin-system">
@@ -332,16 +431,20 @@ export function AdminSystem() {
         </Button>
         </div>
       </div>
-      {query.data ? <p className="catalog__muted" role="status">Última lectura: {capturedAtLabel(query.data.capturedAt)} · {live ? 'Actualización cada 5 segundos' : 'Actualización pausada'}</p> : null}
-
-      <OperationFlow
-        http={query.data?.http}
-        concurrency={query.data?.concurrency}
-        domain={query.data?.domain}
-        series={series}
-      />
-
-      <ScenarioWorkbench onRefreshSnapshot={() => void query.refetch()} />
+      <div className="admin-ops__subbar">
+        {query.data ? (
+          <p className="catalog__muted" role="status">
+            Última lectura: {capturedAtLabel(query.data.capturedAt)} · {live ? 'Actualización cada 5 segundos' : 'Actualización pausada'}
+          </p>
+        ) : <span />}
+        <nav className="admin-ops__anchors" aria-label="Secciones de monitoreo">
+          <a href="#salud-trafico">Salud y tráfico</a>
+          <a href="#negocio-flujos">Negocio y flujos</a>
+          <a href="#flujo-compra">Flujo de compra</a>
+          <a href="#escenarios-prueba">Escenarios</a>
+          <a href="#consolas-externas">Consolas</a>
+        </nav>
+      </div>
 
       {query.isPending ? <ListSkeleton variant="rows" count={3} label="Cargando el estado del sistema" /> : null}
       {query.isError ? (
@@ -351,10 +454,30 @@ export function AdminSystem() {
           message={(getApiErrorMessage(query.error) ?? 'Intentá de nuevo.') + (query.data ? ' Se conserva la última lectura disponible.' : '')}
         />
       ) : null}
-      {query.data ? <DomainBoard domain={query.data.domain} /> : null}
-      {query.data ? <SnapshotBoard snapshot={query.data} /> : null}
 
-      <section className="admin-ops__panel" aria-labelledby="admin-ops-consoles">
+      {query.data ? <TelemetryStrip snapshot={query.data} /> : null}
+      {query.data ? <SnapshotBoard snapshot={query.data} /> : null}
+      {query.data ? (
+        <div id="negocio-flujos">
+          <DomainBoard domain={query.data.domain} />
+        </div>
+      ) : null}
+
+      <div id="flujo-compra">
+        <OperationFlow
+          http={query.data?.http}
+          concurrency={query.data?.concurrency}
+          domain={query.data?.domain}
+          series={latency.values}
+          seriesKind={latency.kind}
+        />
+      </div>
+
+      <div id="escenarios-prueba">
+        <ScenarioWorkbench onRefreshSnapshot={() => void query.refetch()} />
+      </div>
+
+      <section id="consolas-externas" className="admin-ops__panel" aria-labelledby="admin-ops-consoles">
         <h2 id="admin-ops-consoles">Consolas</h2>
         <ul className="admin-ops__consoles">
           {observabilityConsoles().map((item, index) => (

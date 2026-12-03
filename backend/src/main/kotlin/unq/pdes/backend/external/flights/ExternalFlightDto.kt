@@ -31,6 +31,16 @@ data class ExternalFlightSaleDto(
     val passengerName: String,
 )
 
+data class ExternalBatchSaleItemDto(
+    val flightId: Long,
+    val passengerName: String,
+    val reservationKey: String? = null,
+)
+
+data class ExternalBatchSaleResultDto(
+    val sales: List<ExternalFlightSaleDto> = emptyList(),
+)
+
 data class ExternalErrorDto(
     val httpCode: Int? = null,
     val httpStatus: String? = null,

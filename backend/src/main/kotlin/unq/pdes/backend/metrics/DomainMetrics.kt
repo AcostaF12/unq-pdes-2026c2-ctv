@@ -53,6 +53,7 @@ class DomainMetrics(
         // event already counted reads as no increase at all.
         listOf(true, false).forEach {
             compensationCounter(it)
+            reconciliationCounter(it)
             favoriteCounter(it)
             loginCounter(it)
         }
@@ -74,6 +75,11 @@ class DomainMetrics(
         if (!succeeded) {
             logger.error("Seat compensation failed: a seat may stay sold without a purchase")
         }
+    }
+
+    /** Background outbox reconciliation of a failed or interrupted purchase attempt. */
+    fun outboxReconciliation(succeeded: Boolean) {
+        reconciliationCounter(succeeded).increment()
     }
 
     fun review(score: Int) {
@@ -204,6 +210,14 @@ class DomainMetrics(
     private fun compensationCounter(succeeded: Boolean): Counter =
         counter(COMPENSATIONS, "Seats given back after a purchase failed halfway", RESULT, if (succeeded) "ok" else "failed")
 
+    private fun reconciliationCounter(succeeded: Boolean): Counter =
+        counter(
+            OUTBOX_RECONCILIATIONS,
+            "Purchase outbox reconciliation attempts",
+            RESULT,
+            if (succeeded) "ok" else "failed",
+        )
+
     private fun counter(
         name: String,
         description: String,
@@ -218,6 +232,7 @@ class DomainMetrics(
     companion object {
         const val PURCHASES_IN_FLIGHT = "ctv.purchases.in.flight"
         const val COMPENSATIONS = "ctv.seat.compensations"
+        const val OUTBOX_RECONCILIATIONS = "ctv.purchase.outbox.reconciliations"
         const val REVENUE = "ctv.revenue"
         const val REFUNDS = "ctv.refunds"
         const val REVIEW_SCORE = "ctv.review.score"

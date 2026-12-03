@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import unq.pdes.flightsservice.helpers.factory.PersistentObjectsFactory
 import unq.pdes.flightsservice.helpers.service.DataServiceH2
 import unq.pdes.flightsservice.metrics.FlightMetrics
+import unq.pdes.flightsservice.model.BatchSeatSale
 import unq.pdes.flightsservice.service.FlightInventoryService
 import unq.pdes.flightsservice.service.FlightService
 import java.time.LocalDate
@@ -240,6 +241,89 @@ class FlightServiceTest {
 
         assertEquals(0, inventoryService.current()!!.flights)
         assertEquals(0.0, seats("available"))
+    }
+
+    @Test
+    fun `17 - sellBatch atomically sells all seats and does not leave first flight sold out when second lacks availability`() {
+        val outbound = factory.flightWithAvailability(1)
+        val inbound = factory.flightWithAvailability(0)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.sellBatch(
+                listOf(
+                    BatchSeatSale(outbound.id!!, "Bruno Buyer", "k1"),
+                    BatchSeatSale(inbound.id!!, "Bruno Buyer", "k2"),
+                ),
+            )
+        }
+
+        // First flight must never have been decremented to 0.
+        assertEquals(1, flightService.findById(outbound.id!!).availability)
+        assertEquals(0, flightService.findById(inbound.id!!).availability)
+    }
+
+    @Test
+    fun `18 - sellBatch is idempotent by reservationKey and releaseByKeys restores seats idempotently`() {
+        val outbound = factory.flightWithAvailability(2)
+        val inbound = factory.flightWithAvailability(2)
+        val batch =
+            listOf(
+                BatchSeatSale(outbound.id!!, "Bruno Buyer", "saga-1:out"),
+                BatchSeatSale(inbound.id!!, "Bruno Buyer", "saga-1:in"),
+            )
+
+        val first = flightService.sellBatch(batch)
+        val second = flightService.sellBatch(batch)
+
+        assertEquals(first.map { it.id }, second.map { it.id })
+        assertEquals(1, flightService.findById(outbound.id!!).availability)
+        assertEquals(1, flightService.findById(inbound.id!!).availability)
+
+        flightService.releaseByKeys(listOf("saga-1:out", "saga-1:in", "unknown-key"))
+        flightService.releaseByKeys(listOf("saga-1:out", "saga-1:in"))
+
+        assertEquals(2, flightService.findById(outbound.id!!).availability)
+        assertEquals(2, flightService.findById(inbound.id!!).availability)
+    }
+
+    @Test
+    fun `19 - sellBatch validates batch input, missing flights and conflicting key reuse`() {
+        val flight = factory.flightWithAvailability(2)
+        val otherFlight = factory.flightWithAvailability(2)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.sellBatch(emptyList())
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.sellBatch(listOf(BatchSeatSale(flight.id!!, "Bruno Buyer", "   ")))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.sellBatch(
+                listOf(
+                    BatchSeatSale(flight.id!!, "Bruno Buyer", "dup-key"),
+                    BatchSeatSale(otherFlight.id!!, "Bruno Buyer", "dup-key"),
+                ),
+            )
+        }
+        assertThrows(EntityNotFoundException::class.java) {
+            flightService.sellBatch(listOf(BatchSeatSale(99999L, "Bruno Buyer", "missing-flight")))
+        }
+
+        flightService.sellBatch(listOf(BatchSeatSale(flight.id!!, "Bruno Buyer", "locked-key")))
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.sellBatch(listOf(BatchSeatSale(otherFlight.id!!, "Bruno Buyer", "locked-key")))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.sellBatch(listOf(BatchSeatSale(flight.id!!, "Other Person", "locked-key")))
+        }
+
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.releaseByKeys(emptyList())
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            flightService.releaseByKeys(listOf("   "))
+        }
+        assertEquals(1, flightService.findById(flight.id!!).availability)
     }
 
     private fun sales(outcome: String): Double = counter(FlightMetrics.SEAT_SALES, outcome)

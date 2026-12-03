@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { getApiErrorMessage } from '../../api/errors'
-import { getPackage, type Flight, type PagedResult, type Review, type TravelPackage, type TravelPackageDetail } from '../../api/packages'
+import { getPackage, type Flight, type PagedResult, type TravelPackage, type TravelPackageDetail } from '../../api/packages'
 import { buyPackage, hasPurchasedPackage } from '../../api/purchases'
 import { createReview } from '../../api/reviews'
 import { useAuth } from '../../auth/AuthContext'
@@ -11,24 +11,17 @@ import { Button } from '../../components/Button/Button'
 import { CheckoutDialog } from '../../components/CheckoutDialog/CheckoutDialog'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { FavoriteButton } from '../../components/FavoriteButton/FavoriteButton'
-import { ArrowLeftIcon, PlaneIcon } from '../../components/Icons/Icons'
-import { Input } from '../../components/Input/Input'
+import { ArrowLeftIcon, BuildingIcon, PlaneIcon, ShieldCheckIcon } from '../../components/Icons/Icons'
 import { ListSkeleton } from '../../components/ListSkeleton/ListSkeleton'
 import { PhotoCarousel } from '../../components/PhotoCarousel/PhotoCarousel'
 import { RelatedPackages } from '../../components/RelatedPackages/RelatedPackages'
 import { Rating } from '../../components/Rating/Rating'
+import { ReviewSection } from '../../components/Reviews/ReviewSection'
 import { useToast } from '../../components/Toast/ToastProvider'
 import { useFavorites } from '../../hooks/useFavorites'
-import { flightNumber, formatFlightWhen, formatScore, seatsLabel, tripNights } from '../../lib/format'
+import { flightNumber, formatFlightWhen, seatsLabel, tripNights } from '../../lib/format'
 import { queryKeys } from '../../query/keys'
 import './packages.css'
-
-const SCORE_BUCKETS = [
-  { label: 'Excelente (9-10)', min: 9, max: 10 },
-  { label: 'Muy bueno (7-8)', min: 7, max: 8 },
-  { label: 'Regular (5-6)', min: 5, max: 6 },
-  { label: 'Malo (0-4)', min: 0, max: 4 },
-]
 
 function FlightCard({ label, flight, index }: { label: string; flight: Flight; index: number }) {
   const seats = seatsLabel(flight.availability)
@@ -52,40 +45,6 @@ function FlightCard({ label, flight, index }: { label: string; flight: Flight; i
   )
 }
 
-function ReviewSummary({ reviews, average }: { reviews: Review[]; average: number | null }) {
-  if (reviews.length === 0 || average == null) {
-    return null
-  }
-  return (
-    <div className="review-summary">
-      <div className="review-summary__score">
-        <strong>{formatScore(average)}</strong>
-        <span>de 10</span>
-        <Rating score={average} count={reviews.length} size="md" />
-      </div>
-      <ul className="review-summary__bars">
-        {SCORE_BUCKETS.map((bucket) => {
-          const count = reviews.filter(
-            (review) => review.score >= bucket.min && review.score <= bucket.max,
-          ).length
-          return (
-            <li key={bucket.label}>
-              <span>{bucket.label}</span>
-              <span className="review-summary__track" aria-hidden="true">
-                <span
-                  className="review-summary__fill"
-                  style={{ width: `${(count / reviews.length) * 100}%` }}
-                />
-              </span>
-              <span>{count}</span>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
-  )
-}
-
 export function PackageDetail() {
   const { id } = useParams()
   const location = useLocation()
@@ -95,12 +54,11 @@ export function PackageDetail() {
   const queryClient = useQueryClient()
   const toast = useToast()
   const favorites = useFavorites({ enabled: !invalidId && isBuyer })
-  const [score, setScore] = useState(8)
-  const [comment, setComment] = useState('')
   const [error, setError] = useState<string | null>(invalidId ? 'Paquete inválido.' : null)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [stickyVisible, setStickyVisible] = useState(false)
   const actionsRef = useRef<HTMLDivElement>(null)
+  const confirmLockRef = useRef(false)
 
   const previewFromState = (location.state as { previewPackage?: TravelPackage } | null)?.previewPackage
   const placeholderDetail = (): TravelPackageDetail | undefined => {
@@ -167,6 +125,7 @@ export function PackageDetail() {
   const buyMutation = useMutation({
     mutationFn: (expectedPrice: number) => buyPackage(packageId, expectedPrice),
     onSuccess: async () => {
+      confirmLockRef.current = false
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.purchases.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.packages.all }),
@@ -176,15 +135,19 @@ export function PackageDetail() {
       ])
     },
     onError: async () => {
-      // Seats may have just run out: refresh the flights so the dialog shows the real numbers.
-      await queryClient.invalidateQueries({ queryKey: queryKeys.packages.detail(packageId) })
+      confirmLockRef.current = false
+      // Seats may have just run out or another tab already bought it: refresh detail and ownership.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.packages.detail(packageId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchases.ownsPackage(packageId) }),
+      ])
     },
   })
 
   const reviewMutation = useMutation({
-    mutationFn: () => createReview(packageId, score, comment || undefined),
+    mutationFn: ({ score, comment }: { score: number; comment?: string }) =>
+      createReview(packageId, score, comment),
     onSuccess: async () => {
-      setComment('')
       toast.show('Reseña publicada. ¡Gracias por contar tu experiencia!')
       await queryClient.invalidateQueries({ queryKey: queryKeys.packages.detail(packageId) })
       await queryClient.invalidateQueries({ queryKey: queryKeys.packages.all })
@@ -195,19 +158,16 @@ export function PackageDetail() {
 
   const openCheckout = () => {
     setError(null)
+    confirmLockRef.current = false
     buyMutation.reset()
     setCheckoutOpen(true)
     void detailQuery.refetch()
   }
 
   const closeCheckout = () => {
+    confirmLockRef.current = false
     setCheckoutOpen(false)
     buyMutation.reset()
-  }
-
-  const onReview = (event: FormEvent) => {
-    event.preventDefault()
-    reviewMutation.mutate()
   }
 
   const loading = !detail && (detailQuery.isPending || (isBuyer && purchasesQuery.isPending))
@@ -277,7 +237,9 @@ export function PackageDetail() {
               <p className="package-detail__meta">
                 {detail.agency.name} · {detail.hotel.name}
               </p>
-              <Rating score={detail.averageScore} count={detail.reviews.length} size="md" />
+              <a className="package-detail__rating-link" href="#reviews">
+                <Rating score={detail.averageScore} count={detail.reviews.length} size="md" />
+              </a>
               <ul className="package-detail__facts">
                 {nights != null ? (
                   <li className="chip reveal" style={{ ['--i' as string]: 0 }}>
@@ -292,164 +254,151 @@ export function PackageDetail() {
                 </li>
               </ul>
             </div>
-            <p className="package-detail__price">USD {detail.price}</p>
           </header>
 
-          <div className="package-detail__arc-banner" aria-hidden="true">
-            <span className="package-detail__iata">{detail.origin.code}</span>
-            <div className="package-detail__arc-track-wrap">
-              <svg className="package-detail__arc-svg" viewBox="0 0 320 44" fill="none">
-                <path className="package-detail__arc-track" d="M 10 34 Q 160 2 310 34" />
-                <path className="package-detail__arc-flow" d="M 10 34 Q 160 2 310 34" />
-                <circle className="package-detail__arc-dot" cx="10" cy="34" r="3.5" />
-                <circle className="package-detail__arc-dot" cx="310" cy="34" r="3.5" />
-              </svg>
-              <span className="package-detail__arc-plane">
-                <PlaneIcon size={15} />
-              </span>
+          <div className="package-detail__workspace">
+            <div className="package-detail__main">
+              <div className="package-detail__arc-banner" aria-hidden="true">
+                <span className="package-detail__iata">{detail.origin.code}</span>
+                <div className="package-detail__arc-track-wrap">
+                  <svg className="package-detail__arc-svg" viewBox="0 0 320 44" fill="none">
+                    <path className="package-detail__arc-track" d="M 10 34 Q 160 2 310 34" />
+                    <path className="package-detail__arc-flow" d="M 10 34 Q 160 2 310 34" />
+                    <circle className="package-detail__arc-dot" cx="10" cy="34" r="3.5" />
+                    <circle className="package-detail__arc-dot" cx="310" cy="34" r="3.5" />
+                  </svg>
+                  <span className="package-detail__arc-plane">
+                    <PlaneIcon size={15} />
+                  </span>
+                </div>
+                <span className="package-detail__iata">{detail.destination.code}</span>
+              </div>
+
+              <div className="package-detail__flights">
+                {detail.outboundFlight ? (
+                  <FlightCard label="Ida" flight={detail.outboundFlight} index={0} />
+                ) : null}
+                {detail.returnFlight ? (
+                  <FlightCard
+                    label="Vuelta"
+                    flight={detail.returnFlight}
+                    index={detail.outboundFlight ? 1 : 0}
+                  />
+                ) : null}
+              </div>
+
+              <section className="package-detail__hotel-box" aria-label="Alojamiento incluido">
+                <span className="package-detail__hotel-icon" aria-hidden="true">
+                  <BuildingIcon size={18} />
+                </span>
+                <div>
+                  <span className="package-detail__hotel-kicker">Alojamiento incluido</span>
+                  <strong>{detail.hotel.name}</strong>
+                  <p>
+                    {detail.hotel.city.name} · Operado por {detail.agency.name}
+                    {nights != null ? ` · ${nights} ${nights === 1 ? 'noche' : 'noches'}` : ''}
+                  </p>
+                </div>
+              </section>
             </div>
-            <span className="package-detail__iata">{detail.destination.code}</span>
-          </div>
 
-          <div className="package-detail__flights">
-            {detail.outboundFlight ? (
-              <FlightCard label="Ida" flight={detail.outboundFlight} index={0} />
-            ) : null}
-            {detail.returnFlight ? (
-              <FlightCard
-                label="Vuelta"
-                flight={detail.returnFlight}
-                index={detail.outboundFlight ? 1 : 0}
-              />
-            ) : null}
-          </div>
+            <aside className="package-booking-panel" aria-label="Resumen de reserva" ref={actionsRef}>
+              <div className="package-booking-panel__top">
+                <div>
+                  <span className="package-booking-panel__label">Precio final del paquete</span>
+                  <p className="package-detail__price">USD {detail.price}</p>
+                </div>
+                {nights != null ? (
+                  <span className="package-booking-panel__badge">
+                    {nights} {nights === 1 ? 'noche' : 'noches'}
+                  </span>
+                ) : null}
+              </div>
 
-          {error || favoriteError ? (
-            <p className="catalog__error" role="alert">
-              {error ?? favoriteError}
-            </p>
-          ) : null}
-          {isBuyer ? (
-            <div className="catalog__actions" ref={actionsRef}>
-              <Button
-                type="button"
-                onClick={openCheckout}
-                disabled={purchased || detail.active === false || detail.agency.active === false}
-              >
-                {detail.active === false
-                  ? 'Paquete archivado'
-                  : detail.agency.active === false
-                    ? 'Agencia inactiva'
-                    : purchased
-                      ? 'Ya comprado'
-                      : 'Comprar'}
-              </Button>
-              <FavoriteButton
-                variant="labeled"
-                active={favorited}
-                activeLabel="Quitar favorito"
-                inactiveLabel="Favorito"
-                disabled={!favorites.ready || favorites.isToggling(packageId)}
-                onClick={() => favorites.toggle(detail)}
-              />
-              {purchased ? (
-                <Link className="package-detail__link" to="/purchases" viewTransition>
-                  Ver mis compras →
-                </Link>
+              <ul className="package-booking-panel__inclusions">
+                <li>Vuelos ida y vuelta incluidos</li>
+                <li>Estadía en {detail.hotel.name}</li>
+                <li>Operado por {detail.agency.name}</li>
+              </ul>
+
+              {error || favoriteError ? (
+                <p className="catalog__error" role="alert">
+                  {error ?? favoriteError}
+                </p>
               ) : null}
-            </div>
-          ) : !user && detail.active !== false && detail.agency.active !== false ? (
-            <div className="catalog__actions catalog__actions--guest" ref={actionsRef}>
-              <Link
-                className="btn package-detail__guest-cta"
-                to={LOGIN_PATH}
-                state={{ from: location }}
-                viewTransition
-              >
-                Ingresar para comprar
-              </Link>
-              <Link
-                className="btn btn--ghost package-detail__guest-register"
-                to="/register"
-                state={{ from: location }}
-                viewTransition
-              >
-                Crear cuenta
-              </Link>
-              <span className="catalog__muted">Guardá favoritos y reservá en un paso.</span>
-            </div>
-          ) : null}
+
+              {isBuyer ? (
+                <div className="catalog__actions catalog__actions--panel">
+                  <Button
+                    type="button"
+                    onClick={openCheckout}
+                    disabled={purchased || detail.active === false || detail.agency.active === false}
+                  >
+                    {detail.active === false
+                      ? 'Paquete archivado'
+                      : detail.agency.active === false
+                        ? 'Agencia inactiva'
+                        : purchased
+                          ? 'Ya comprado'
+                          : 'Comprar'}
+                  </Button>
+                  <FavoriteButton
+                    variant="labeled"
+                    active={favorited}
+                    activeLabel="Quitar favorito"
+                    inactiveLabel="Favorito"
+                    disabled={!favorites.ready || favorites.isToggling(packageId)}
+                    onClick={() => favorites.toggle(detail)}
+                  />
+                  {purchased ? (
+                    <Link className="package-detail__link" to="/purchases" viewTransition>
+                      Ver mis compras →
+                    </Link>
+                  ) : null}
+                </div>
+              ) : !user && detail.active !== false && detail.agency.active !== false ? (
+                <div className="catalog__actions catalog__actions--panel catalog__actions--guest">
+                  <Link
+                    className="btn package-detail__guest-cta"
+                    to={LOGIN_PATH}
+                    state={{ from: location }}
+                    viewTransition
+                  >
+                    Ingresar para comprar
+                  </Link>
+                  <Link
+                    className="btn btn--ghost package-detail__guest-register"
+                    to="/register"
+                    state={{ from: location }}
+                    viewTransition
+                  >
+                    Crear cuenta
+                  </Link>
+                  <span className="catalog__muted">Guardá favoritos y reservá en un paso.</span>
+                </div>
+              ) : null}
+
+              <p className="package-booking-panel__guarantee">
+                <ShieldCheckIcon size={14} aria-hidden="true" />
+                <span>Confirmación inmediata de asientos sin cargos adicionales</span>
+              </p>
+            </aside>
+          </div>
         </div>
       </article>
 
-      <section className="package-reviews" aria-labelledby="package-reviews-title">
-        <header className="package-reviews__head">
-          <h2 id="package-reviews-title">Reseñas</h2>
-          <p className="package-reviews__meta">
-            {detail.reviews.length === 0
-              ? 'Sin opiniones'
-              : `${detail.reviews.length} ${detail.reviews.length === 1 ? 'opinión' : 'opiniones'}`}
-          </p>
-        </header>
-        <ReviewSummary reviews={detail.reviews} average={detail.averageScore} />
-        {detail.reviews.length === 0 ? (
-          <p className="package-reviews__empty">Todavía no hay reseñas.</p>
-        ) : (
-          <ul className="package-reviews__list">
-            {detail.reviews.map((review, index) => (
-              <li
-                className="review-item reveal"
-                key={review.id}
-                style={{ ['--i' as string]: index }}
-              >
-                <span className="review-item__avatar" aria-hidden="true">
-                  {review.buyerUsername.slice(0, 1).toUpperCase()}
-                </span>
-                <div className="review-item__content">
-                  <p className="review-item__head">
-                    <strong>{review.buyerUsername}</strong>
-                    <span className="review-item__score">{review.score}/10</span>
-                  </p>
-                  {review.comment ? <p className="review-item__comment">{review.comment}</p> : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {isBuyer && purchased && alreadyReviewed ? (
-          <p className="package-reviews__note">Ya dejaste tu reseña para este viaje.</p>
-        ) : null}
-        {isBuyer && purchased && !alreadyReviewed ? (
-          <form className="catalog__form package-reviews__form" onSubmit={onReview}>
-            <fieldset className="score-picker">
-              <legend>Puntaje (0-10)</legend>
-              <div className="score-picker__options">
-                {Array.from({ length: 11 }, (_, value) => (
-                  <label key={value} className="score-picker__option">
-                    <input
-                      type="radio"
-                      name="review-score"
-                      value={value}
-                      checked={score === value}
-                      onChange={() => setScore(value)}
-                    />
-                    <span>{value}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <Input label="Comentario" value={comment} onChange={(event) => setComment(event.target.value)} />
-            {reviewMutation.isError ? (
-              <p className="catalog__error" role="alert">
-                {getApiErrorMessage(reviewMutation.error) ?? 'No se pudo publicar la reseña.'}
-              </p>
-            ) : null}
-            <Button type="submit" loading={reviewMutation.isPending}>
-              Publicar reseña
-            </Button>
-          </form>
-        ) : null}
-      </section>
+      <ReviewSection
+        reviews={detail.reviews}
+        averageScore={detail.averageScore}
+        currentUsername={user?.username}
+        isGuest={!user}
+        isBuyer={isBuyer}
+        purchased={purchased}
+        alreadyReviewed={alreadyReviewed}
+        onPublishReview={(score, comment) => reviewMutation.mutateAsync({ score, comment }).catch(() => undefined)}
+        isPublishing={reviewMutation.isPending}
+        publishError={reviewMutation.isError ? reviewMutation.error : undefined}
+      />
 
       <RelatedPackages
         title={`Más viajes a ${detail.destination.name}`}
@@ -510,7 +459,10 @@ export function PackageDetail() {
                   : null}
           onRetry={() => void detailQuery.refetch()}
           onConfirm={() => {
-            if (!buyMutation.isPending && !detailQuery.isFetching && !detailQuery.isError && detail.active !== false && detail.agency.active !== false && detail.outboundFlight && detail.returnFlight) buyMutation.mutate(detail.price)
+            if (!confirmLockRef.current && !buyMutation.isPending && !detailQuery.isFetching && !detailQuery.isError && detail.active !== false && detail.agency.active !== false && detail.outboundFlight && detail.returnFlight) {
+              confirmLockRef.current = true
+              buyMutation.mutate(detail.price)
+            }
           }}
           onClose={closeCheckout}
         />

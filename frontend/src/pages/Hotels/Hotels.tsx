@@ -12,6 +12,7 @@ import { HotelCard } from '../../components/HotelCard/HotelCard'
 import { ListSkeleton } from '../../components/ListSkeleton/ListSkeleton'
 import { Input } from '../../components/Input/Input'
 import { Select } from '../../components/Select/Select'
+import { ServiceTabs } from '../../components/ServiceTabs/ServiceTabs'
 import { queryKeys } from '../../query/keys'
 import '../Packages/packages.css'
 import './Hotels.css'
@@ -101,29 +102,40 @@ export function Hotels() {
         ) : null}
       </HeroScene>
 
-      <div className="hotels__filters">
-        <Input
-          label="Buscar por nombre"
-          value={nameQuery}
-          onChange={(event) => setNameQuery(event.target.value)}
-        />
-        <Select
-          label="Filtrar por ciudad"
-          value={cityCode}
-          onChange={(event) => {
-            setCityCode(event.target.value)
-          }}
-        >
-          <option value="">Todos</option>
-          {cities.map((city) => (
-            <option key={city.code} value={city.code}>
-              {city.name} ({city.code})
-            </option>
-          ))}
-        </Select>
-        <p className="catalog__count" aria-live="polite">
-          <strong>{visibleHotels.length}</strong> {visibleHotels.length === 1 ? 'hotel' : 'hoteles'}
-        </p>
+      <div className="catalog__search hotels__search">
+        <ServiceTabs active="hotels" />
+        <div className="catalog__search-head">
+          <div className="catalog__search-copy">
+            <span className="catalog__search-kicker">Alojamientos seleccionados · Sin comisión</span>
+            <h2>Explorá hoteles por ciudad</h2>
+            <p>Buscá por nombre o filtrá por destino para ver los paquetes disponibles en cada propiedad.</p>
+          </div>
+        </div>
+        <div className="hotels__filters">
+          <Input
+            label="Buscar por nombre"
+            placeholder="Ej. Lumière, Palacio..."
+            value={nameQuery}
+            onChange={(event) => setNameQuery(event.target.value)}
+          />
+          <Select
+            label="Filtrar por ciudad"
+            value={cityCode}
+            onChange={(event) => {
+              setCityCode(event.target.value)
+            }}
+          >
+            <option value="">Todos</option>
+            {cities.map((city) => (
+              <option key={city.code} value={city.code}>
+                {city.name} ({city.code})
+              </option>
+            ))}
+          </Select>
+          <p className="catalog__count" aria-live="polite">
+            <strong>{visibleHotels.length}</strong> {visibleHotels.length === 1 ? 'hotel' : 'hoteles'}
+          </p>
+        </div>
       </div>
 
       {visibleHotels.length === 0 ? (

@@ -83,7 +83,7 @@ class UserService(
         firstName: String,
         lastName: String,
     ): User {
-        val user = findByUsername(username)
+        val user = findForUpdateByUsername(username)
         user.updateProfile(firstName, lastName)
         return userRepository.save(user)
     }
@@ -96,13 +96,17 @@ class UserService(
     ) {
         require(newPassword.isNotBlank()) { "The user must have a password." }
         require(newPassword.length >= 6) { "The password must be at least 6 characters." }
-        val user = findByUsername(username)
+        val user = findForUpdateByUsername(username)
         require(passwordEncoder.matches(currentPassword, user.password)) {
             "The current password is incorrect."
         }
         user.changePassword(passwordEncoder.encode(newPassword)!!)
         userRepository.save(user)
     }
+
+    private fun findForUpdateByUsername(username: String): User =
+        userRepository.findForUpdateByUsername(username)
+            ?: throw EntityNotFoundException("There is no user with username: $username.")
 
     private fun requireUsernameAvailable(username: String) {
         require(!userRepository.existsByUsername(username)) {

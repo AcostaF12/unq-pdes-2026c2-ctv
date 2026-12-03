@@ -19,8 +19,15 @@ export function Button({
   const classes = ['btn', `btn--${variant}`, className].filter(Boolean).join(' ')
 
   return (
-    <button className={classes} disabled={disabled || loading} {...rest}>
-      {loading ? 'CARGANDO…' : children}
+    <button className={classes} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+      {loading ? (
+        <>
+          <span className="btn__spinner" aria-hidden="true" />
+          <span>Cargando…</span>
+        </>
+      ) : (
+        children
+      )}
     </button>
   )
 }

@@ -49,5 +49,15 @@ interface PurchaseRepository :
         status: PurchaseStatus,
     ): Boolean
 
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query(
+        "select p from Purchase p where p.buyer.id = :buyerId and p.travelPackage.id = :packageId and p.status = :status",
+    )
+    fun findByBuyerAndPackageAndStatusForShare(
+        @Param("buyerId") buyerId: Long,
+        @Param("packageId") packageId: Long,
+        @Param("status") status: PurchaseStatus,
+    ): Purchase?
+
     fun existsByTravelPackageId(travelPackageId: Long): Boolean
 }

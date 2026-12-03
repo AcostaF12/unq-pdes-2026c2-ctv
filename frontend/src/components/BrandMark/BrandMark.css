@@ -72,7 +72,30 @@
   font-size: 15.5px;
   letter-spacing: -0.025em;
   line-height: 1.08;
+  white-space: nowrap;
   color: var(--color-ink);
+}
+
+@media (max-width: 640px) {
+  .brand-mark {
+    gap: 8px;
+  }
+
+  .brand-mark__mark {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+    border-radius: 9px;
+  }
+
+  .brand-mark__code {
+    font-size: 8.5px;
+    letter-spacing: 0.2em;
+  }
+
+  .brand-mark__name {
+    font-size: 14px;
+  }
 }
 
 .brand-mark--auth {

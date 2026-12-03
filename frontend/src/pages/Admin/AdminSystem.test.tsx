@@ -140,4 +140,22 @@ describe('AdminSystem page', () => {
 
     expect(getAdminSystem).toHaveBeenCalledTimes(2)
   })
+
+  it('shows live telemetry summary, open pool/traffic details and fallback HTTP latency sparkline', async () => {
+    vi.mocked(getAdminSystem).mockResolvedValue({
+      ...snapshot,
+      http: {
+        ...snapshot.http,
+        endpoints: [{ method: 'GET', uri: '/packages', requestCount: 40, serverErrors: 0, p95Millis: 14 }],
+      },
+    })
+    renderPage()
+
+    const strip = await screen.findByLabelText('Resumen operativo en vivo')
+    expect(strip).toHaveTextContent('2 / 3')
+    expect(strip).toHaveTextContent('40')
+    expect(screen.getByText('90% respuestas 2xx/3xx')).toBeInTheDocument()
+    expect(screen.getByText('Pool, hilos y tráfico').closest('details')).toHaveAttribute('open')
+    expect(screen.getByText('Latencia HTTP media de esta sesión')).toBeInTheDocument()
+  })
 })
