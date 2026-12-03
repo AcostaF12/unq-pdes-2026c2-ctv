@@ -38,7 +38,7 @@
 }
 
 .login-card__footer a {
-  color: var(--color-primary);
+  color: var(--color-focus);
   font-weight: 700;
 }
 

@@ -1,9 +1,11 @@
 :root {
+  color-scheme: light;
   /* Modern Aviation + Editorial Warmth: Surfaces & Ink */
   --color-bg: #f7f9fc; /* crisp sky-alabaster canvas */
   --color-surface: #ffffff; /* luminous elevated cards & panels */
   --color-surface-subtle: #eef2f7; /* soft slate mist */
   --color-ink: #0f172a; /* deep aviation midnight navy */
+  --color-on-ink: #ffffff;
   --color-muted: #475569; /* accessible slate 600 */
   --color-line: #e2e8f0; /* crisp architectural hairline */
 
@@ -52,4 +54,25 @@
   --radius: 16px;
   --radius-sm: 10px;
   --radius-pill: 999px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #0b1220;
+  --color-surface: #141f32;
+  --color-surface-subtle: #1c2a40;
+  --color-ink: #edf2fa;
+  --color-on-ink: #0b1220;
+  --color-muted: #b0bfd2;
+  --color-line: #34445c;
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-brand: #e5ae68;
+  --color-brand-dark: #f2c58b;
+  --color-secondary: #20334e;
+  --color-warm-tint: #30291f;
+  --color-focus: #93c5fd;
+  --color-error: #fca5a5;
+  --color-error-bg: #3b1c29;
+  --color-success: #5eead4;
 }

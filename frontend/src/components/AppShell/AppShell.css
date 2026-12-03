@@ -14,7 +14,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: 12px var(--space-4);
-  background: rgb(255 255 255 / 0.9);
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
   backdrop-filter: saturate(170%) blur(18px);
   -webkit-backdrop-filter: saturate(170%) blur(18px);
   border-bottom: 1px solid var(--color-line);
@@ -150,6 +150,8 @@
 
 .app-shell__session {
   display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   min-width: 0;
@@ -197,7 +199,7 @@
 }
 
 .app-shell__guest-cta {
-  color: #fff;
+  color: var(--color-on-ink);
   background: var(--color-ink);
   border: 1px solid var(--color-ink);
   box-shadow: 0 3px 12px rgb(18 20 23 / 0.14);
@@ -311,7 +313,7 @@
   padding: var(--space-2) var(--space-3);
   font-size: 13px;
   font-weight: 700;
-  color: #fff;
+  color: var(--color-on-ink);
   background: var(--color-ink);
   border-radius: var(--radius-pill);
   transform: translateY(-140%);
