@@ -95,26 +95,29 @@ scenarios.each do |scenario|
   check(step['if'].include?("!cancelled() && steps.ready.outcome == 'success'"), "#{scenario} must run after earlier failures")
 end
 
+deploy_events = deploy['on'] || deploy[true]
+check(deploy_events.dig('push', 'branches') == ['main'], 'A push to main must run the release pipeline')
+check(deploy_events.dig('workflow_dispatch', 'inputs', 'action', 'options') == %w[deploy stop], 'Deploy must keep the manual deploy and stop actions')
 jobs = deploy.fetch('jobs')
 check(jobs.fetch('tests')['uses'] == './.github/workflows/e2e.yml', 'Deploy must reuse test workflow')
-check(jobs.fetch('tests')['if'] == "inputs.action == 'deploy'", 'Stop must skip tests')
+check(jobs.fetch('tests')['if'] == "inputs.action != 'stop'", 'Stop must skip tests')
 check(jobs.fetch('stop')['needs'].nil?, 'Stop must remain independent')
 %w[backend flights-service frontend].each do |mod|
   job = jobs.fetch(mod)
   check(job['uses'] == "./.github/workflows/#{mod}.yml", "Deploy must reuse #{mod} checks")
-  check(job['if'] == "inputs.action == 'deploy'", "Stop must skip #{mod}")
+  check(job['if'] == "inputs.action != 'stop'", "Stop must skip #{mod}")
   check(job.dig('with', 'checks-only') == true, "#{mod} must not publish during validation")
   check(!job['continue-on-error'], "#{mod} must propagate failures")
   workflow = YAML.load_file(File.join(ROOT, ".github/workflows/#{mod}.yml"))
   check(workflow.dig('jobs', 'build', 'permissions') == { 'contents' => 'read' }, "#{mod} checks must use a read-only token")
 end
 check(jobs.fetch('workflow-validation')['uses'] == './.github/workflows/workflow-validation.yml', 'Deploy must reuse workflow validation')
-check(jobs.fetch('workflow-validation')['if'] == "inputs.action == 'deploy'", 'Stop must skip workflow validation')
+check(jobs.fetch('workflow-validation')['if'] == "inputs.action != 'stop'", 'Stop must skip workflow validation')
 check(Array(jobs.fetch('publish')['needs']).sort == %w[backend flights-service frontend preflight tests workflow-validation], 'Publishing must require all passing checks')
-check(jobs.fetch('preflight')['if'] == "inputs.action == 'deploy'", 'Stop must skip the deploy preflight')
+check(jobs.fetch('preflight')['if'] == "inputs.action != 'stop'", 'Stop must skip the deploy preflight')
 check(jobs.fetch('publish')['if'].nil?, 'Publishing must not bypass failed checks')
 check(Array(jobs.fetch('deploy')['needs']).sort == %w[publish tests], 'Deploy must require tests and publishing')
-check(jobs.fetch('deploy')['if'] == "inputs.action == 'deploy'", 'Deploy must not bypass failure gating')
+check(jobs.fetch('deploy')['if'] == "inputs.action != 'stop'", 'Deploy must not bypass failure gating')
 publish = jobs.fetch('publish')
 check(publish.dig('strategy', 'matrix', 'service').sort == %w[backend flights-service frontend], 'Publish all three images')
 build = publish['steps'].find { |step| step['uses'].to_s.start_with?('docker/build-push-action@') }
@@ -130,6 +133,14 @@ check(script.include?('set -eu'), 'Remote deploy must stop if image pull fails')
 check(!script.include?('secrets.'), 'Remote deploy script must not embed secrets')
 check(ssh.dig('env', 'JWT_SECRET') == '${{ secrets.JWT_SECRET }}' && ssh.dig('with', 'envs').to_s.split(',').include?('JWT_SECRET'), 'Deploy must pass JWT_SECRET to the VM')
 check(ssh.dig('env', 'VM_HOST') == '${{ secrets.VM_HOST }}' && ssh.dig('with', 'envs').to_s.split(',').include?('VM_HOST'), 'Deploy must pass VM_HOST to the VM for CORS')
+# A push must never start the VM: every step that touches it waits for the power-state check.
+deploy_steps = jobs.fetch('deploy')['steps']
+vm_check = deploy_steps.find { |step| step['id'] == 'vm' }.to_h['run'].to_s
+check(vm_check.include?('PowerState/running') && vm_check.include?('GITHUB_EVENT_NAME'), 'A push must only update a running VM')
+['Start VM', 'Wait for SSH', 'Deploy via SSH', 'Health check'].each do |name|
+  step = deploy_steps.find { |s| s['name'] == name }
+  check(step && step['if'] == "steps.vm.outputs.deploy == 'true'", "#{name} must wait for the VM power-state check")
+end
 health = jobs.fetch('deploy')['steps'].find { |step| step['name'] == 'Health check' }.to_h['run'].to_s
 check(health.include?('Origin: $origin') && health.include?('access-control-allow-origin: $origin') && health.include?('exit 1'), 'Deploy must fail when the API rejects the VM frontend origin')
 preflight = jobs.fetch('preflight').fetch('steps').map { |step| step['run'].to_s }.join("\n")
