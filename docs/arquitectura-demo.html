@@ -617,10 +617,10 @@ footer{max-width:1040px;margin:60px auto 0;padding:24px;border-top:1px solid var
       <rect class="bl" x="195" y="25" width="150" height="60" rx="12"/><text class="b" x="270" y="51" text-anchor="middle">Controles</text><text class="s" x="270" y="69" text-anchor="middle">tests · Sonar · E2E</text>
       <rect class="bx" x="395" y="25" width="130" height="60" rx="12"/><text class="b" x="460" y="51" text-anchor="middle">Merge a main</text><text class="s" x="460" y="69" text-anchor="middle">Quality Gate</text>
       <rect class="gr" x="575" y="25" width="140" height="60" rx="12"/><text class="b" x="645" y="51" text-anchor="middle">Imágenes</text><text class="s" x="645" y="69" text-anchor="middle">GHCR · SHA</text>
-      <rect class="vi" x="765" y="25" width="110" height="60" rx="12"/><text class="b" x="820" y="51" text-anchor="middle">VM Azure</text><text class="s" x="820" y="69" text-anchor="middle">deploy manual</text>
+      <rect class="vi" x="765" y="25" width="110" height="60" rx="12"/><text class="b" x="820" y="51" text-anchor="middle">VM Azure</text><text class="s" x="820" y="69" text-anchor="middle">prender: manual</text>
       <path class="ar" d="M145 55H193" marker-end="url(#p)"/><path class="ar" d="M345 55H393" marker-end="url(#p)"/><path class="ar" d="M525 55H573" marker-end="url(#p)"/><path class="ar" d="M715 55H763" marker-end="url(#p)"/>
     </svg>
-    <figcaption>Un PR nunca despliega. El deploy manual repite todos los controles antes de publicar las imágenes y prender la VM; al final verifica la salud, la SPA y un preflight de CORS.</figcaption>
+    <figcaption>Un PR nunca despliega. Cada push a <code>main</code> repite todos los controles, publica las imágenes y actualiza la VM si ya está prendida; prenderla sigue siendo manual, desde GitHub Actions. Al final verifica la salud, la SPA y un preflight de CORS.</figcaption>
   </figure>
 </section>
 

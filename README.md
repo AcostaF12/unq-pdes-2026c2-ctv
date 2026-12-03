@@ -406,7 +406,7 @@ En la CI, los jobs de aceptación y e2e construyen las imágenes con `scripts/ci
 | Acceptance and E2E CI | PR y push a `dev` o `main` | Cucumber y Cypress contra la aplicación en Docker |
 | Workflow Validation CI | PR y push a `dev` o `main` | actionlint y `scripts/check-ci.rb` |
 | Kubernetes CI | PR y push a `dev` o `main`, si cambia `k8s/`, las imágenes, `load-tests/`, los scripts del cluster o su workflow; también manual | Cluster kind con las imágenes del commit: aplica `k8s/`, smoke test, la suite corta de concurrencia contra las 2 réplicas y borra un pod del backend para comprobar que el otro sigue atendiendo |
-| Deploy Demo (Azure VM) | Manual | Repite todos los controles, publica las imágenes del commit y despliega en la VM |
+| Deploy Demo (Azure VM) | Push a `main` y manual | Repite todos los controles y publica las imágenes del commit. Manual: prende la VM y despliega. En un push: actualiza la VM solo si ya está prendida |
 | Load Tests | Manual | Corre los escenarios de k6 contra la aplicación en el runner o en la VM |
 
 Backend CI y Flights Service CI guardan la caché de dependencias de Gradle solo en `main` y `dev` (las demás ramas y los PR la leen sin escribirla). El build corre con `scripts/ci-gradle.sh`, que reintenta hasta 3 veces solo ante errores transitorios del repositorio (429, 5xx, timeouts); una falla de compilación, de tests o de ktlint corta en el primer intento. Además, `gradle.properties` le da a Gradle más reintentos por request antes de descartar Maven Central.
@@ -431,6 +431,8 @@ El overlay `docker-compose.prod.yml` le pone techo de memoria a cada contenedor 
 Actions → `Deploy Demo (Azure VM)` → Run workflow → elegir la rama → `action: deploy`
 
 El workflow valida el secreto `JWT_SECRET` (job `preflight`) y, en paralelo, repite los controles (backend, flights-service, frontend, aceptación, e2e y validación de workflows); si todo pasa, publica las imágenes con el SHA del commit y prende la VM. En la VM sincroniza `docker-compose.yml`, `docker-compose.prod.yml` y `monitoring/` desde el commit desplegado (con permisos de lectura para todos, así Grafana puede leer el provisioning), actualiza `JWT_SECRET` y `CORS_ALLOWED_ORIGIN_PATTERNS=http://<VM_HOST>:8090` en `/opt/ctv/.env` (sin tocar el resto de las líneas), levanta esa versión con el perfil `monitoring` y verifica la salud del backend. El frontend de la VM (`:8090`) llama a la API (`:8080`) desde otro origen, así que el health check también hace un preflight CORS con ese `Origin` y falla el deploy si el backend no lo acepta. Si cambió `monitoring/`, reinicia Prometheus, Grafana y Logstash.
+
+**Actualización automática:** cada push a `main` corre el mismo workflow. Si la VM está prendida, la actualiza a ese commit; si está apagada, publica las imágenes y no la prende, para cuidar el crédito de Azure.
 
 **Apagar al terminar la demo:**
 Actions → `Deploy Demo (Azure VM)` → Run workflow → `action: stop`
