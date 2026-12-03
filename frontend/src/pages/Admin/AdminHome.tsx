@@ -140,6 +140,56 @@ function listPreview(label: string, total: number | undefined, failed: boolean):
   return `${label}: ${total}`
 }
 
+function KpiStrip({ snapshot }: { snapshot: AdminSystemSnapshot | undefined }) {
+  const business = snapshot?.domain.business
+  if (!business) {
+    return null
+  }
+  const totalPurchases = business.activePurchases + business.cancelledPurchases
+  const cancelRate = totalPurchases > 0 ? Math.round((business.cancelledPurchases / totalPurchases) * 100) : 0
+  const items = [
+    {
+      label: 'Ingresos acumulados',
+      value: formatMoney(business.revenue),
+      sub: `${formatMoney(business.revenueLastDay)} en las últimas 24 h`,
+      tone: 'gold',
+    },
+    {
+      label: 'Compras activas',
+      value: formatMetric(business.activePurchases),
+      sub: `${formatMetric(business.purchasesLastDay)} hoy · ${cancelRate}% cancelación`,
+      tone: 'ok',
+    },
+    {
+      label: 'Catálogo publicado',
+      value: formatMetric(business.publishedPackages),
+      sub: `${formatMetric(business.activeAgencies)} agencias · ${formatMetric(business.hotels)} hoteles`,
+      tone: 'ink',
+    },
+    {
+      label: 'Calificación media',
+      value: business.averageScore === null ? '—' : `${ratingFormat.format(business.averageScore)} / 10`,
+      sub: `${formatMetric(business.reviews)} reseñas · ${formatMetric(business.favorites)} favoritos`,
+      tone: 'brand',
+    },
+  ]
+  return (
+    <dl className="admin-kpi-strip" aria-label="Indicadores ejecutivos">
+      {items.map((item, index) => (
+        <div
+          key={item.label}
+          className={`admin-kpi-tile admin-kpi-tile--${item.tone} reveal`}
+          style={{ ['--i' as string]: index } as CSSProperties}
+        >
+          <dt>{item.label}</dt>
+          <dd>{item.value}</dd>
+          <span>{item.sub}</span>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 function OpsRibbon({
   snapshot,
   failed,
@@ -158,7 +208,15 @@ function OpsRibbon({
           `Compras en 24 h: ${formatMetric(business.purchasesLastDay)}`,
         ]
       : []),
-    ...(snapshot ? [`Compras en curso: ${formatMetric(snapshot.domain.purchasesInFlight)}`] : []),
+    ...(snapshot
+      ? [
+          `Compras en curso: ${formatMetric(snapshot.domain.purchasesInFlight)}`,
+          `Tráfico HTTP: ${formatMetric(snapshot.http.requestCount)} req`,
+          ...(snapshot.http.meanMillis !== null
+            ? [`Latencia media: ${formatMetric(snapshot.http.meanMillis)} ms`]
+            : []),
+        ]
+      : []),
     ...(snapshot?.systems.map((system) => `${systemName(system.name)}: ${statusLabel(system.status)}`) ?? []),
   ]
   const breaker = snapshot
@@ -267,16 +325,22 @@ export function AdminHome() {
 
   return (
     <section className="page" data-testid="admin-hub">
-      <div className="catalog__intro">
-        <p className="catalog__eyebrow">Panel de control</p>
-        <h1 className="page__title">Administración</h1>
-        <p className="catalog__muted">Cargá el catálogo, mirá la operación y consultá la actividad desde acá.</p>
-      </div>
-
-      <div className="admin-hub__refresh">
-        <p>{systemQuery.data ? `Última lectura operativa: ${new Date(systemQuery.data.capturedAt).toLocaleString('es-AR')}` : 'Leyendo la actividad del sistema…'}</p>
-        <Button type="button" variant="ghost" disabled={readings.some((query) => query.isFetching)} onClick={() => { void Promise.all(readings.map((query) => query.refetch())) }}>Actualizar panel</Button>
-      </div>
+      <header className="admin-hero-intro">
+        <div className="catalog__intro">
+          <p className="catalog__eyebrow">Panel de control</p>
+          <h1 className="page__title">Administración</h1>
+          <p className="catalog__muted">Cargá el catálogo, mirá la operación y consultá la actividad desde acá.</p>
+        </div>
+        <div className="admin-hub__refresh">
+          <p>
+            <span className="admin-ops__live-dot" aria-hidden="true" />{' '}
+            {systemQuery.data
+              ? `Última lectura operativa: ${new Date(systemQuery.data.capturedAt).toLocaleString('es-AR')}`
+              : 'Leyendo la actividad del sistema…'}
+          </p>
+          <Button type="button" variant="ghost" disabled={readings.some((query) => query.isFetching)} onClick={() => { void Promise.all(readings.map((query) => query.refetch())) }}>Actualizar panel</Button>
+        </div>
+      </header>
       {readings.some((query) => query.isError) ? <p className="catalog__error" role="alert">Algunas lecturas no pudieron actualizarse. Los datos disponibles conservan su última lectura; podés reintentar con Actualizar panel.</p> : null}
       <div className="admin-hub">
         <AdminAttention snapshot={systemQuery.data} />
@@ -285,6 +349,7 @@ export function AdminHome() {
           failed={systemQuery.isError}
           pending={systemQuery.isPending}
         />
+        <KpiStrip snapshot={systemQuery.data} />
         <AdminHubSection title="Catálogo">
           <AdminCard
             id="packages"
@@ -383,8 +448,10 @@ export function AdminHome() {
             count={undefined}
             countLabel="Exploración de datos"
             preview={[
+              listPreview('Usuarios', usersQuery.data?.totalElements, usersQuery.isError),
               listPreview('Favoritos', favoritesQuery.data?.totalElements, favoritesQuery.isError),
               listPreview('Reseñas', reviewsQuery.data?.totalElements, reviewsQuery.isError),
+              listPreview('Compras', purchasesQuery.data?.totalElements, purchasesQuery.isError),
             ]}
             links={[
               { to: '/admin/queries/users', label: 'Usuarios' },

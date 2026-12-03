@@ -168,19 +168,31 @@ function FlowPanel({ id, title, flow }: { id: string; title: string; flow: Admin
       {seen.length === 0 ? (
         <p className="admin-ops__empty">Sin intentos desde que arrancó el proceso.</p>
       ) : (
-        <ul className="admin-ops__bars admin-domain__outcomes" aria-label={`${title}: cómo terminaron`}>
-          {seen.map((item) => (
-            <li key={item.outcome} data-tone={outcomeTone(item.outcome)}>
-              <span>{outcomeLabel(item.outcome)}</span>
-              <span className="admin-ops__bars-track" aria-hidden="true">
-                <span style={{ width: barWidth(item.count, flow.total) }} />
-              </span>
-              <strong>
-                {formatMetric(item.count)} · {formatShare(item.count, flow.total)}
-              </strong>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className="admin-domain__stacked" aria-hidden="true">
+            {seen.map((item) => (
+              <span
+                key={item.outcome}
+                className={`admin-domain__stacked-seg admin-domain__stacked-seg--${outcomeTone(item.outcome)}`}
+                style={{ width: barWidth(item.count, flow.total) }}
+                title={`${outcomeLabel(item.outcome)}: ${formatShare(item.count, flow.total)}`}
+              />
+            ))}
+          </div>
+          <ul className="admin-ops__bars admin-domain__outcomes" aria-label={`${title}: cómo terminaron`}>
+            {seen.map((item) => (
+              <li key={item.outcome} data-tone={outcomeTone(item.outcome)}>
+                <span>{outcomeLabel(item.outcome)}</span>
+                <span className="admin-ops__bars-track" aria-hidden="true">
+                  <span style={{ width: barWidth(item.count, flow.total) }} />
+                </span>
+                <strong>
+                  {formatMetric(item.count)} · {formatShare(item.count, flow.total)}
+                </strong>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <h4>Tiempo por paso (p95)</h4>
       <ol className="admin-ops__bars" aria-label={`${title}: tiempo por paso`}>
@@ -222,7 +234,11 @@ function ConcurrencyPanel({ domain }: { domain: AdminDomainSnapshot }) {
           <dd>
             {formatMetric(flightCalls.active)}
             {flightCalls.max === null ? '' : ` / ${formatMetric(flightCalls.max)}`}
-            <small>hilos ocupados</small>
+            <small>
+              {flightCalls.active != null && flightCalls.max
+                ? `${Math.round((flightCalls.active / flightCalls.max) * 100)}% de capacidad ocupada`
+                : 'hilos ocupados'}
+            </small>
           </dd>
         </div>
         <div className={queued > 0 ? 'admin-ops__stat--hot' : undefined}>

@@ -4,9 +4,11 @@
 .audit-filters { padding: 22px; border: 1px solid var(--color-line); border-radius: 20px; background: var(--color-surface); display: grid; gap: 18px; }
 .audit-filters__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
 .audit-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0; gap: 12px; }
-.audit-metrics > div { min-width: 0; padding: 18px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-surface); }
-.audit-metrics dt { color: var(--color-muted); font-size: 12px; }
-.audit-metrics dd { margin: 8px 0 0; font-size: 28px; font-weight: 700; letter-spacing: -.03em; }
+.audit-metrics > div { position: relative; overflow: hidden; min-width: 0; padding: 18px; border: 1px solid var(--color-line); border-radius: 18px; background: var(--color-surface); box-shadow: var(--shadow-sm); transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
+.audit-metrics > div::before { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, var(--color-brand), var(--color-ink)); opacity: 0.7; }
+.audit-metrics > div:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-brand) 34%, var(--color-line)); }
+.audit-metrics dt { color: var(--color-muted); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.audit-metrics dd { margin: 8px 0 0; font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .audit-reading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--color-muted); }
 .audit-reading p { margin: 0; }
 .audit-warning { padding: 14px 18px; border: 1px solid var(--color-brand); border-radius: 14px; background: var(--color-secondary); }

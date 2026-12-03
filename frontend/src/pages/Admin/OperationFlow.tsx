@@ -241,30 +241,50 @@ function WeightChart({ millis }: { millis: number | null }) {
   )
 }
 
-function Sparkline({ values }: { values: number[] }) {
+function Sparkline({ values, kind = 'purchase' }: { values: number[]; kind?: 'purchase' | 'http' }) {
   const width = 320
-  const height = 72
+  const height = 76
+  const ref200Y = height - 10 - (Math.min(200, P95_SCALE_MS) / P95_SCALE_MS) * (height - 20)
   const points = values.map((value, index) => {
     const x = values.length === 1 ? width / 2 : (index / (values.length - 1)) * width
     const y = height - 10 - (Math.min(value, P95_SCALE_MS) / P95_SCALE_MS) * (height - 20)
-    return { x, y }
+    return { x, y, value }
   })
   const line =
     points.length === 1
       ? `M 0 ${points[0].y} L ${width} ${points[0].y}`
       : points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ')
   const area = points.length === 0 ? '' : `${line} L ${width} ${height} L 0 ${height} Z`
+  const latest = values[values.length - 1]
   return (
     <figure className="ops-spark">
       <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+        <defs>
+          <linearGradient id="ops-spark-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#987035" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#987035" stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
         <line className="ops-spark__base" x1="0" y1={height - 10} x2={width} y2={height - 10} />
-        {area === '' ? null : <path className="ops-spark__area" d={area} />}
+        <line className="ops-spark__ref" x1="0" y1={ref200Y} x2={width} y2={ref200Y} />
+        {area === '' ? null : <path className="ops-spark__area" d={area} fill="url(#ops-spark-grad)" />}
         {points.length === 0 ? null : <path className="ops-spark__line" d={line} />}
-        {points.map((point) => (
-          <circle key={`${point.x}-${point.y}`} className="ops-spark__dot" cx={point.x} cy={point.y} r="3.5" />
+        {points.map((point, idx) => (
+          <circle
+            key={`${idx}-${point.x}-${point.y}`}
+            className={idx === points.length - 1 ? 'ops-spark__dot ops-spark__dot--latest' : 'ops-spark__dot'}
+            cx={point.x}
+            cy={point.y}
+            r={idx === points.length - 1 ? 4.5 : 3}
+          >
+            <title>{Math.round(point.value)} ms</title>
+          </circle>
         ))}
       </svg>
-      <figcaption>p95 de esta sesión</figcaption>
+      <figcaption>
+        <span>{kind === 'purchase' ? 'p95 de esta sesión' : 'Latencia HTTP media de esta sesión'}</span>
+        {latest !== undefined ? <strong className="ops-spark__latest">{Math.round(latest)} ms actual</strong> : null}
+      </figcaption>
     </figure>
   )
 }
@@ -384,11 +404,13 @@ export function OperationFlow({
   concurrency,
   domain,
   series = [],
+  seriesKind = 'purchase',
 }: {
   http?: AdminHttpTraffic
   concurrency?: AdminConcurrency
   domain?: AdminDomainSnapshot
   series?: number[]
+  seriesKind?: 'purchase' | 'http'
 }) {
   const purchase = purchaseEndpoint(http)
   const p95 = purchase ? `${formatMetric(purchase.p95Millis)} ms` : null
@@ -437,7 +459,7 @@ export function OperationFlow({
               <strong>{reading.title}</strong>
               <span>{reading.body}</span>
             </p>
-            {series.length === 0 ? null : <Sparkline values={series} />}
+            {series.length === 0 ? null : <Sparkline values={series} kind={seriesKind} />}
           </div>
         </div>
       ) : (
