@@ -143,6 +143,51 @@ details[open] summary::after{content:"–"}
 summary::-webkit-details-marker{display:none}
 details p,details ul{padding:0 18px 14px;margin:0;color:var(--mute);font-size:.96rem}
 details ul{padding-left:36px}
+
+/* agenda 40-60 min & swagger & glosario */
+.agenda{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0 24px}
+@media(max-width:800px){.agenda{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.agenda{grid-template-columns:1fr}}
+.ag-slot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.ag-slot small{display:block;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.ag-slot b{display:block;font-size:.95rem;margin:2px 0 3px}
+.ag-slot span{font-size:.82rem;color:var(--mute)}
+.act .note{background:var(--accent-soft);border-radius:10px;padding:10px 14px;font-size:.88rem;color:var(--ink);margin:0 0 12px}
+
+.sw-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}
+.sw-search{flex:1;min-width:220px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font:inherit;font-size:.92rem;color:var(--ink)}
+.sw-filter-bar{display:flex;flex-wrap:wrap;gap:6px}
+.sw-fbtn{border:1px solid var(--line);background:var(--card);color:var(--mute);padding:6px 12px;border-radius:99px;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
+.sw-fbtn:hover{border-color:var(--accent);color:var(--ink)}
+.sw-fbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.sw-tag{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:16px;overflow:hidden}
+.sw-tag-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:#f7f5ef;border-bottom:1px solid var(--line)}
+.sw-tag-head h3{margin:0;font-size:1.05rem}
+.sw-tag-head span{font-size:.82rem;color:var(--mute)}
+.sw-list{display:grid}
+.sw-ep{display:grid;grid-template-columns:74px minmax(200px,1.1fr) 115px minmax(220px,1.5fr) auto;gap:10px 14px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);font-size:.88rem}
+.sw-ep:first-child{border-top:0}
+.sw-ep[hidden]{display:none}
+.sw-tag[hidden]{display:none}
+.meth{display:inline-block;text-align:center;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.75rem;font-weight:800;padding:3px 8px;border-radius:7px;letter-spacing:.03em}
+.m-get{background:#e6f0ff;color:#1554b3}
+.m-post{background:#e4f4ee;color:#0e6d4e}
+.m-put,.m-patch{background:#fcf1dc;color:#995d00}
+.m-del{background:#fdebe9;color:#b82a24}
+.sw-path{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-weight:700;font-size:.86rem;color:var(--ink);overflow-wrap:anywhere}
+.sw-desc{color:var(--mute)}
+.sw-desc small{display:block;color:var(--ink);margin-top:2px;font-size:.8rem}
+.sw-codes{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.sw-codes code{font-size:.74rem;padding:1px 6px;background:#f1efe8;color:var(--mute)}
+@media(max-width:860px){.sw-ep{grid-template-columns:68px 1fr;gap:6px 10px}.sw-codes{justify-content:flex-start;grid-column:1 / -1}}
+
+.gloss-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.gloss-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.gloss-card[hidden]{display:none}
+.gloss-card h3{margin:0 0 6px;font-size:1rem}
+.gloss-card p{margin:0;color:var(--mute);font-size:.92rem}
+
 footer{max-width:1040px;margin:60px auto 0;padding:24px;border-top:1px solid var(--line);color:var(--mute);font-size:.85rem}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{header{display:none}section{padding-top:36px}.act,.card,figure{break-inside:avoid}}
@@ -154,7 +199,7 @@ footer{max-width:1040px;margin:60px auto 0;padding:24px;border-top:1px solid var
 <div class="navwrap" id="navwrap">
 <button class="navbtn" id="navL" type="button" aria-label="Ver secciones anteriores" hidden>‹</button>
 <nav id="nav" aria-label="Secciones">
-<a href="#resumen">Resumen</a><a href="#arq">Arquitectura</a><a href="#recorrido">Recorrido</a><a href="#venta">La venta</a><a href="#consistencia">Consistencia</a><a href="#sync">Sincronización</a><a href="#testing">Testing</a><a href="#estres">Estrés</a><a href="#obs">Observabilidad</a><a href="#admin">Administración</a><a href="#infra">Infraestructura</a><a href="#guion">Guion</a><a href="#faq">Preguntas</a>
+<a href="#resumen">Resumen</a><a href="#arq">Arquitectura</a><a href="#recorrido">Recorrido</a><a href="#venta">La venta</a><a href="#consistencia">Consistencia</a><a href="#sync">Sincronización</a><a href="#testing">Testing</a><a href="#estres">Estrés</a><a href="#obs">Observabilidad</a><a href="#admin">Administración</a><a href="#infra">Infraestructura</a><a href="#guion">Guion (45–60 min)</a><a href="#swagger">Swagger / API</a><a href="#glosario">Glosario</a><a href="#faq">Preguntas</a>
 </nav>
 <button class="navbtn" id="navR" type="button" aria-label="Ver más secciones">›</button>
 </div></div></header>
@@ -681,147 +726,283 @@ footer{max-width:1040px;margin:60px auto 0;padding:24px;border-top:1px solid var
 
 <!-- ================= GUION ================= -->
 <section id="guion">
-  <p class="eyebrow">Guion</p>
+  <p class="eyebrow">Guion completo · 45 a 60 minutos</p>
   <h2>La demo completa, de punta a punta</h2>
-  <p class="sub">Seis actos que recorren todo el producto. Cada paso dice <b style="color:var(--teal)">qué mostrar</b> y <b style="color:var(--violet)">qué decir</b>. Duración total: unos 25 minutos; los pasos marcados <span class="opt">opcional</span> se pueden saltear para una versión de 12 minutos.</p>
+  <p class="sub">Guion cronometrado para defender el proyecto en <b>45–55 minutos</b> (más espacio de preguntas hasta completar la hora). Cada bloque indica <b style="color:var(--teal)">qué mostrar</b> y un <b style="color:var(--violet)">speech literal listo para decir</b>. Los beats marcados <span class="opt">opcional</span> permiten ajustar a una versión de 40 minutos.</p>
 
-  <h3 class="sec" style="margin-top:20px">Antes de empezar</h3>
+  <div class="agenda" aria-label="Distribución de tiempos de la demo">
+    <div class="ag-slot"><small>00:00 – 04:00</small><b>0 · Apertura</b><span>Arquitectura y problema central</span></div>
+    <div class="ag-slot"><small>04:00 – 10:00</small><b>1 · Visitante</b><span>Paquetes y Vuelos sin login</span></div>
+    <div class="ag-slot"><small>10:00 – 20:00</small><b>2 · Comprador</b><span>Checkout, reseñas y cancelación</span></div>
+    <div class="ag-slot"><small>20:00 – 26:00</small><b>3 · Agencia</b><span>Gestión, ventas y permisos</span></div>
+    <div class="ag-slot"><small>26:00 – 34:00</small><b>4 · Admin</b><span>Catálogo, métricas y auditoría</span></div>
+    <div class="ag-slot"><small>34:00 – 40:00</small><b>5 · Swagger</b><span>Contrato vivo y seguridad API</span></div>
+    <div class="ag-slot"><small>40:00 – 52:00</small><b>6 · Técnico</b><span>Trazas, estrés k6 y CI/CD</span></div>
+    <div class="ag-slot"><small>52:00 – 60:00</small><b>Q &amp; A</b><span>Defensa de decisiones y cierre</span></div>
+  </div>
+
+  <h3 class="sec" style="margin-top:20px">Antes de empezar (5 min previos)</h3>
   <ul class="check">
-    <li><span>Levantar todo: <code>npm run start:monitoring</code> (o prender la VM con “Deploy Demo”). Esperar a que todos los contenedores estén <i>healthy</i>.</span></li>
-    <li><span>Abrir pestañas: app <code>:8090</code>, Swagger <code>:8080/swagger-ui/index.html</code>, Grafana <code>:3001</code> (admin/admin), Zipkin <code>:9411</code> y Kibana <code>:5601</code>.</span></li>
-    <li><span>En Grafana, dejar abierto <i>CTV - Negocio</i>. En una terminal, tener listo <code>npm run test:stress -- last-seat-stress</code>.</span></li>
-    <li><span>Entre ensayos, volver al dataset inicial: <code>docker compose --profile monitoring down -v</code> y levantar de nuevo.</span></li>
-    <li><span>Credenciales: <code>buyer/buyer123</code> · <code>agency/agency123</code> · <code>vferreyra/vferreyra</code>.</span></li>
+    <li><span>Levantar todo: <code>npm run start:monitoring</code> (o prender la VM desde Actions → <i>Deploy Demo</i>). Confirmar contenedores <i>healthy</i>.</span></li>
+    <li><span>Abrir 5 pestañas en orden: App <code>:8090</code>, Swagger <code>:8080/swagger-ui/index.html</code>, Grafana <code>:3001</code> (<code>admin/admin</code>, tablero <i>CTV - Negocio</i>), Zipkin <code>:9411</code> y Kibana <code>:5601</code>.</span></li>
+    <li><span>Abrir una terminal posicionada en el repo con el comando listo: <code>npm run test:stress -- last-seat-stress</code>.</span></li>
+    <li><span>Si se ensayó antes, reiniciar al dataset limpio con <code>docker compose --profile monitoring down -v</code> y volver a levantar.</span></li>
+    <li><span>Credenciales de demo: comprador <code>buyer/buyer123</code> · agencia <code>agency/agency123</code> · admin <code>vferreyra/vferreyra</code>.</span></li>
   </ul>
 
-  <!-- ACTO 1 -->
+  <!-- BLOQUE 0 -->
   <div class="act">
-    <header><span class="n">1</span><h3>Presentación y arquitectura</h3><span class="t">≈ 2 min</span></header>
-    <p>Poner el marco antes de tocar la app.</p>
-    <div class="beat"><b>1</b><div><h4>Qué es y cómo está armada</h4><dl>
-      <dt>Mostrar</dt><dd>Secciones <a href="#resumen">Resumen</a> y <a href="#arq">Arquitectura</a> de esta guía.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Es una plataforma de paquetes turísticos con tres roles. La pantalla habla solo con la API; la API llama por adentro a un servicio de vuelos; cada uno tiene su propia base. El desafío es comprar sin sobrevender.”</dd></dl></div></div>
+    <header><span class="n">0</span><h3>Apertura: propuesta de valor y arquitectura</h3><span class="t">Min 00–04 · ≈ 4 min</span></header>
+    <p>Arrancar con el contexto de negocio y el desafío técnico antes de navegar por la app.</p>
+    <div class="beat"><b>1</b><div><h4>Pitch inicial y mapa del sistema</h4><dl>
+      <dt>Mostrar</dt><dd>Secciones <a href="#resumen">Resumen</a> y el diagrama general de <a href="#arq">Arquitectura</a> de esta guía (o la pantalla principal en <code>/trips</code> en una ventana al lado).</dd>
+      <dt class="d">Decir</dt><dd class="say">“Buenas. Hoy vamos a presentar <b>Compra Tu Viaje</b>, una plataforma web para buscar, comparar y reservar paquetes turísticos integrados —vuelo de ida, vuelo de vuelta y hotel— pensada para tres actores: el comprador que viaja, la agencia que arma las ofertas y el administrador que opera el negocio. Lo interesante desde ingeniería no es solo la interfaz, sino lo que pasa detrás de cada clic en Comprar: nuestro sistema separa el backend comercial del servicio de inventario de vuelos en <b>dos bases PostgreSQL independientes</b>. Vamos a recorrer primero toda la experiencia del usuario final, luego gestión y métricas, después probamos la API en Swagger y cerramos demostrando en vivo cómo evitamos sobreventas y fallas parciales bajo concurrencia.”</dd></dl></div></div>
   </div>
 
-  <!-- ACTO 2 -->
+  <!-- BLOQUE 1 -->
   <div class="act">
-    <header><span class="n">2</span><h3>El comprador: el recorrido completo</h3><span class="t">≈ 8 min</span></header>
-    <p>Usuario <code>buyer</code> / <code>buyer123</code>. Es el acto más importante.</p>
-    <div class="beat"><b>1</b><div><h4>Login y navegación por rol</h4><dl>
-      <dt>Mostrar</dt><dd>Iniciar sesión. El menú solo muestra lo que el comprador puede usar.</dd>
-      <dt class="d">Decir</dt><dd class="say">“El menú esconde pantallas, pero quien realmente autoriza es la API. Lo vamos a comprobar más adelante.”</dd></dl></div></div>
-    <div class="beat"><b>2</b><div><h4>Buscar paquetes</h4><dl>
-      <dt>Mostrar</dt><dd><code>/trips</code>: filtrar por destino, rango de precio, puntaje y ordenar por precio. Cambiar de página.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Filtros, orden y paginación se resuelven en el servidor, con índices en PostgreSQL. Con 20 usuarios simultáneos, el p95 es de 177 ms.”</dd></dl></div></div>
-    <div class="beat"><b>3</b><div><h4>Detalle y reseñas de otros</h4><dl>
-      <dt>Mostrar</dt><dd>Abrir un paquete con reseñas: hotel, fotos, vuelo de ida y de vuelta, promedio y distribución de puntajes.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Las reseñas solo las escriben quienes compraron, y el promedio alimenta el filtro por puntaje y el reporte de destinos mejor puntuados.”</dd></dl></div></div>
-    <div class="beat"><b>4</b><div><h4>Favoritos</h4><dl>
-      <dt>Mostrar</dt><dd>Marcar un paquete y verlo en <code>/favorites</code>.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Un favorito por comprador y paquete.”</dd></dl></div></div>
-    <div class="beat"><b>5</b><div><h4>Comprar (el momento clave)</h4><dl>
-      <dt>Mostrar</dt><dd>Abrir un paquete que no diga “Ya comprado”, revisar la confirmación y comprar.</dd>
-      <dt class="d">Decir</dt><dd class="say">“La pantalla vuelve a consultar el precio antes de confirmar y lo manda con el pedido. El servidor reserva el asiento de ida y el de vuelta en el servicio de vuelos, bloqueando cada vuelo. Si falla la segunda reserva, devuelve la primera.”</dd></dl></div></div>
-    <div class="beat"><b>6</b><div><h4>Mis compras</h4><dl>
-      <dt>Mostrar</dt><dd><code>/purchases</code>: la compra con el precio abonado. Filtrar el historial por destino o fechas.</dd>
-      <dt class="d">Decir</dt><dd class="say">“El ticket guarda una copia de los datos y el precio de ese momento: si la agencia edita el paquete, no cambia.”</dd></dl></div></div>
-    <div class="beat"><b>7</b><div><h4>Dejar una reseña</h4><dl>
-      <dt>Mostrar</dt><dd>En el detalle del paquete recién comprado, puntuar de 0 a 10 y comentar. Intentar reseñar de nuevo: se rechaza.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Una reseña por comprador y paquete, y solo con compra vigente. Si probamos reseñar algo que no compramos, también se rechaza.”</dd></dl></div></div>
-    <div class="beat"><b>8</b><div><h4>Cancelar otra compra</h4><dl>
-      <dt>Mostrar</dt><dd>Desde el detalle de una compra, cancelarla. Queda “Cancelada” en el historial.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Es una baja lógica: se conserva el historial y los dos asientos vuelven al stock. Solo se puede antes de que salga el vuelo de ida.”</dd></dl></div></div>
+    <header><span class="n">1</span><h3>Visitante anónimo: descubrimiento, paquetes y vuelos en vivo</h3><span class="t">Min 04–10 · ≈ 6 min</span></header>
+    <p>Empezar <b>sin iniciar sesión</b> en <code>/trips</code> para mostrar el alcance público del catálogo.</p>
+    <div class="beat"><b>1</b><div><h4>Navegación y selector unificado de servicios</h4><dl>
+      <dt>Mostrar</dt><dd>En <code>/trips</code>, señalar el switcher <b>Paquetes · Vuelos · Hoteles</b>, las píldoras rápidas de destinos, la barra principal (Nombre, Origen ⇄ Destino, Precio mínimo/máximo), la franja de garantías y el bloque inferior <i>Explorá según tu próximo destino</i>.</dd>
+      <dt class="d">Decir</dt><dd class="say">“Entramos como cualquier viajero sin cuenta: el catálogo no te frena con un login. Desde un único buscador podés alternar entre paquetes, vuelos y hoteles. Fíjense en los filtros: origen, intercambio rápido de ruta, rango de precios y filtros avanzados por agencia o puntaje mínimo. Toda esa consulta, junto con el ordenamiento y la paginación, corre en PostgreSQL con índices dedicados —sin traernos la base al navegador— y debajo mostramos las tarifas mínimas reales calculadas sobre los paquetes publicados.”</dd></dl></div></div>
+    <div class="beat"><b>2</b><div><h4>Catálogo público de vuelos y calendario interactivo</h4><dl>
+      <dt>Mostrar</dt><dd>Cambiar a la pestaña <b>Vuelos</b> (<code>/flights</code>). Abrir el selector de <b>Fecha</b> (<code>DateCalendarPopover</code>) para mostrar los días marcados con vuelos programados. Aplicar filtros por franja horaria (Mañana / Tarde / Noche) y disponibilidad (<i>Últimos lugares</i>).</dd>
+      <dt class="d">Decir</dt><dd class="say">“Si el usuario todavía está explorando fechas o rutas aéreas, puede entrar a <code>/flights</code> sin autenticarse. El backend consulta en tiempo real al servicio de vuelos y exponemos un calendario accesible que destaca únicamente los días que tienen salidas reales cargadas —no inventamos fechas ni precios ficticios— junto con etiquetas honestas como ‘Salida más próxima’ o ‘Mayor disponibilidad’ cuando existen múltiples opciones.”</dd></dl></div></div>
+    <div class="beat"><b>3</b><div><h4>Modal de detalle e integración directa con paquetes</h4><dl>
+      <dt>Mostrar</dt><dd>Hacer clic en <b>Detalle e itinerario</b> en cualquier vuelo para abrir el modal; mostrar ocupación de cabina y la lista automática de paquetes compatibles en esa ruta. Luego usar <b>Ver paquetes con este vuelo →</b>.</dd>
+      <dt class="d">Decir</dt><dd class="say">“En el modal mostramos el tramo completo, ocupación real de cabina y con un clic conectamos ese vuelo con los paquetes disponibles en la misma ruta, evitando callejones sin salida para el viajero.”</dd></dl></div></div>
   </div>
 
-  <!-- ACTO 3 -->
+  <!-- BLOQUE 2 -->
   <div class="act">
-    <header><span class="n">3</span><h3>La agencia</h3><span class="t">≈ 3 min</span></header>
-    <p>Usuario <code>agency</code> / <code>agency123</code> (Despegar).</p>
-    <div class="beat"><b>1</b><div><h4>Gestionar sus paquetes</h4><dl>
-      <dt>Mostrar</dt><dd><code>/agency</code>: crear un paquete eligiendo hotel y vuelos de una lista (la vuelta se filtra por ruta inversa y fecha posterior). Probar <b>Duplicar</b>.</dd>
-      <dt class="d">Decir</dt><dd class="say">“El servidor valida el itinerario: ruta inversa, regreso posterior, hotel del destino y lugares disponibles. La agencia no manda su id: se toma de la sesión.”</dd></dl></div></div>
-    <div class="beat"><b>2</b><div><h4>Ver sus ventas</h4><dl>
-      <dt>Mostrar</dt><dd><code>/agency/sales</code>: la compra que hizo el comprador recién.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Solo ve las ventas de su agencia.”</dd></dl></div></div>
-    <div class="beat"><b>3</b><div><h4>Probar los permisos <span class="opt">opcional</span></h4><dl>
-      <dt>Mostrar</dt><dd>Con <code>buyer</code>, abrir <code>/agency</code> o <code>/admin</code>: “Sin permiso”.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Y si llama igual a la API, responde 403. La API autoriza.”</dd></dl></div></div>
+    <header><span class="n">2</span><h3>El comprador: compra en 3 pasos, historial, reseña y cancelación</h3><span class="t">Min 10–20 · ≈ 10 min</span></header>
+    <p>Iniciar sesión con <code>buyer</code> / <code>buyer123</code>. Es el flujo principal del producto.</p>
+    <div class="beat"><b>1</b><div><h4>Autenticación y detalle de paquete</h4><dl>
+      <dt>Mostrar</dt><dd>Ingresar desde <b>Ingresar</b> (el redirect vuelve automáticamente a donde estaba el usuario). Entrar a un paquete que aún no diga <i>Ya comprado</i> y mostrar el layout de dos columnas: galería, arco de ruta, tarjetas de ida/vuelta, reseñas existentes y panel lateral sticky de precio final.</dd>
+      <dt class="d">Decir</dt><dd class="say">“Al iniciar sesión recibimos un JWT firmado y el menú habilita solo las vistas del comprador, aunque el control real siempre lo aplica el servidor. En el detalle del paquete el viajero tiene toda la información de ida, vuelta, hotel, reseñas verificadas y el precio final cerrado visible por encima del pliegue.”</dd></dl></div></div>
+    <div class="beat"><b>2</b><div><h4>Favoritos y comparación rápida</h4><dl>
+      <dt>Mostrar</dt><dd>Marcar el paquete como <b>Favorito</b>, abrir <code>/favorites</code> en el menú de cuenta y volver al detalle.</dd>
+      <dt class="d">Decir</dt><dd class="say">“El usuario puede guardar viajes para compararlos después; la base garantiza unicidad por comprador y paquete.”</dd></dl></div></div>
+    <div class="beat"><b>3</b><div><h4>Confirmar la compra (el momento crítico)</h4><dl>
+      <dt>Mostrar</dt><dd>Clic en <b>Comprar</b>: recorrer el modal por pasos (<i>1. Revisión → 2. Reserva → 3. Confirmación</i>) hasta ver el boarding pass con código <code>CTV-XXXXXX</code>.</dd>
+      <dt class="d">Decir</dt><dd class="say">“Acá ocurre la operación más delicada de toda la plataforma. Antes de enviar la compra, el frontend revalida precio y disponibilidad y manda ese precio confirmado. Por detrás, el backend registra la intención en nuestra tabla <code>purchase_outbox</code>, reserva <b>ida y vuelta en un lote atómico</b> en el servicio de vuelos con bloqueo de fila (<code>SELECT FOR UPDATE</code>), revalida bajo bloqueo que el paquete ni su precio hayan cambiado, y guarda la compra confirmada. Si la vuelta no tiene asientos, el servicio de vuelos revierte todo en la misma transacción sin descontar la ida.”</dd></dl></div></div>
+    <div class="beat"><b>4</b><div><h4>Historial inmutable y calificación inline</h4><dl>
+      <dt>Mostrar</dt><dd>Hacer clic en <b>Ver detalle de mi compra</b> (<code>/purchases/{id}</code>). Explicar el ticket y completar la sección inline <b>Calificar ahora</b> (puntaje 0–10 + comentario). Volver al paquete y ver la reseña reflejada en el promedio; probar en Swagger o cuenta sin compra que no se puede reseñar dos veces ni sin haber comprado.</dd>
+      <dt class="d">Decir</dt><dd class="say">“El comprobante guarda una foto histórica de los datos y el precio pagado: si mañana la agencia sube la tarifa o cambia el hotel, tu ticket nunca se altera. Además, solo quien tiene una compra vigente puede reseñar el paquete una vez, alimentando en tiempo real el promedio del catálogo y los rankings del administrador.”</dd></dl></div></div>
+    <div class="beat"><b>5</b><div><h4>Cancelación lógica y devolución de stock</h4><dl>
+      <dt>Mostrar</dt><dd>En <code>/purchases</code>, entrar a otra compra vigente y presionar <b>Cancelar compra</b> con su confirmación. Verificar el estado <i>Cancelada</i> en el listado.</dd>
+      <dt class="d">Decir</dt><dd class="say">“La cancelación es una baja lógica: preservamos la compra en historial y reportes, y en paralelo devolvemos ambos asientos al stock del servicio de vuelos siempre que el vuelo de ida todavía no haya despegado.”</dd></dl></div></div>
   </div>
 
-  <!-- ACTO 4 -->
+  <!-- BLOQUE 3 -->
   <div class="act">
-    <header><span class="n">4</span><h3>El administrador: gestión</h3><span class="t">≈ 3 min</span></header>
-    <p>Usuario <code>vferreyra</code> / <code>vferreyra</code>.</p>
-    <div class="beat"><b>1</b><div><h4>Inicio del panel</h4><dl>
-      <dt>Mostrar</dt><dd><code>/admin</code>: Catálogo, Acceso y organización, Operación e Inteligencia.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Todo el negocio se gestiona desde acá. El orden de armado es Hotel, Vuelos y Paquete.”</dd></dl></div></div>
-    <div class="beat"><b>2</b><div><h4>Archivar un paquete vendido</h4><dl>
-      <dt>Mostrar</dt><dd><code>/admin/packages</code>: archivar el paquete que acabamos de vender. Desaparece del catálogo del comprador; sus compras siguen en el historial. Volver a publicarlo.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Un paquete vendido no se borra: se archiva. Conserva compras, precios, favoritos y reseñas.”</dd></dl></div></div>
-    <div class="beat"><b>3</b><div><h4>Usuarios y agencias <span class="opt">opcional</span></h4><dl>
-      <dt>Mostrar</dt><dd><code>/admin/users</code>: deshabilitar a un vendedor. Su sesión se corta en la siguiente petición.</dd>
-      <dt class="d">Decir</dt><dd class="say">“El backend relee el usuario en cada pedido: no hay que esperar a que venza el token.”</dd></dl></div></div>
+    <header><span class="n">3</span><h3>La agencia: armado inteligente y control de acceso</h3><span class="t">Min 20–26 · ≈ 6 min</span></header>
+    <p>Cerrar sesión e ingresar como <code>agency</code> / <code>agency123</code> (Despegar).</p>
+    <div class="beat"><b>1</b><div><h4>Publicación guiada de paquetes y duplicación</h4><dl>
+      <dt>Mostrar</dt><dd>Abrir <code>/agency</code>: iniciar creación de un paquete eligiendo hotel y mostrando cómo al elegir el vuelo de ida, el selector de vuelta filtra automáticamente la ruta inversa con fecha posterior. Probar <b>Duplicar</b> sobre un paquete existente.</dd>
+      <dt class="d">Decir</dt><dd class="say">“La interfaz ayuda a la agencia a no equivocarse filtrando tramos coherentes, pero todas esas reglas —ruta inversa, regreso posterior a la ida, hotel en destino y disponibilidad— también se validan en el backend. Además, la agencia jamás envía su ID por formulario: el servidor lo resuelve desde el usuario autenticado.”</dd></dl></div></div>
+    <div class="beat"><b>2</b><div><h4>Ventas propias y frontera de permisos</h4><dl>
+      <dt>Mostrar</dt><dd>Entrar a <code>/agency/sales</code> y ubicar la compra recién hecha. Luego mostrar brevemente qué pasa si un comprador intenta entrar a <code>/agency</code> o <code>/admin</code> (“Sin permiso”).</dd>
+      <dt class="d">Decir</dt><dd class="say">“Cada agencia consulta exclusivamente sus propias operaciones paginadas y filtrables por comprador, destino, paquete o fechas.”</dd></dl></div></div>
   </div>
 
-  <!-- ACTO 5 -->
+  <!-- BLOQUE 4 -->
   <div class="act">
-    <header><span class="n">5</span><h3>El administrador: estadísticas</h3><span class="t">≈ 4 min</span></header>
-    <p>Todo desde la propia app, sin salir a Grafana. Ver la sección <a href="#admin">Administración</a>.</p>
-    <div class="beat"><b>1</b><div><h4>Necesita atención</h4><dl>
-      <dt>Mostrar</dt><dd>En <code>/admin</code>, el bloque de prioridades.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Acá aparece lo que requiere mirar: servicios con problemas, esperas, compensaciones fallidas y ofertas ocultas.”</dd></dl></div></div>
-    <div class="beat"><b>2</b><div><h4>Operación y negocio</h4><dl>
-      <dt>Mostrar</dt><dd><code>/admin/system</code>: compras vigentes, ingresos y ventas de 24 h; las que acabamos de hacer ya suben. Rankings por agencia y destino.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Esto sale de la base, no se pierde al reiniciar. Se actualiza cada 5 segundos con una sola llamada.”</dd></dl></div></div>
-    <div class="beat"><b>3</b><div><h4>Compras y cancelaciones</h4><dl>
-      <dt>Mostrar</dt><dd>Cómo terminó cada intento y el p95 por paso (leer, vender asientos, guardar).</dd>
-      <dt class="d">Decir</dt><dd class="say">“El paso que domina es vender asientos: es el que habla con vuelos y espera el bloqueo.”</dd></dl></div></div>
-    <div class="beat"><b>4</b><div><h4>Reportes Top 5 y ventas</h4><dl>
-      <dt>Mostrar</dt><dd><code>/admin/reports</code> (cuatro rankings, incluido destinos mejor puntuados con nuestra reseña) y <code>/admin/sales</code> con filtros.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Los destinos usan el código histórico guardado al comprar. La reseña que dejamos ya influye en el promedio.”</dd></dl></div></div>
-    <div class="beat"><b>5</b><div><h4>Consultas <span class="opt">opcional</span></h4><dl>
-      <dt>Mostrar</dt><dd>Usuarios, favoritos, reseñas y compras, de solo lectura.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Listados paginados sin edición, incluyendo agencias inactivas.”</dd></dl></div></div>
+    <header><span class="n">4</span><h3>El administrador: ciclo de vida, métricas y auditoría</h3><span class="t">Min 26–34 · ≈ 8 min</span></header>
+    <p>Ingresar con <code>vferreyra</code> / <code>vferreyra</code>. Mostrar las pantallas descritas en <a href="#admin">Administración</a>.</p>
+    <div class="beat"><b>1</b><div><h4>Tablero inicial y bloque “Necesita atención”</h4><dl>
+      <dt>Mostrar</dt><dd>En <code>/admin</code>, repasar los accesos de gestión y destacar las alertas operativas prioritarias (estado de servicios, esperas de bloqueo, compensaciones pendientes o ofertas archivadas).</dd>
+      <dt class="d">Decir</dt><dd class="say">“El administrador tiene un centro operativo único: apenas ingresa sabe si los servicios están arriba, si hubo demoras en bloqueos o si alguna compensación de asientos quedó pendiente.”</dd></dl></div></div>
+    <div class="beat"><b>2</b><div><h4>Archivado seguro y revocación inmediata de usuarios</h4><dl>
+      <dt>Mostrar</dt><dd>En <code>/admin/packages</code>, archivar el paquete recién vendido y mostrar que desaparece de <code>/trips</code> mientras sigue visible en <code>/purchases</code> del comprador; luego republicarlo. En <code>/admin/users</code>, deshabilitar y rehabilitar una cuenta.</dd>
+      <dt class="d">Decir</dt><dd class="say">“Nunca borramos un paquete con historial: se archiva para preservar tickets, favoritos y reseñas. Y si deshabilitamos a un usuario, el filtro de autenticación consulta la base en cada pedido: su token pierde acceso en la petición siguiente sin esperar expiración.”</dd></dl></div></div>
+    <div class="beat"><b>3</b><div><h4>Monitor operativo, negocio y reportes Top 5</h4><dl>
+      <dt>Mostrar</dt><dd>Entrar a <code>/admin/system</code> (auto-refresh cada 5 s: salud de backend/DB/vuelos, circuit breaker, pool Hikari, desglose p95 de lectura/asientos/ticket y métricas acumuladas de negocio), pasar por <code>/admin/reports</code> (cuatro Top 5 donde ya impacta la reseña y la compra de recién) y cerrar en <code>/admin/audit</code> y <code>/admin/sales</code>.</dd>
+      <dt class="d">Decir</dt><dd class="say">“Todas las cifras de ventas, ingresos y rankings se calculan en PostgreSQL, por lo que no se pierden al reiniciar un contenedor. En operación vemos al instante en qué paso se va la latencia p95: vender asientos es el tramo dominante porque coordina el servicio de vuelos y los locks.”</dd></dl></div></div>
   </div>
 
-  <!-- ACTO 6 -->
+  <!-- BLOQUE 5 -->
   <div class="act">
-    <header><span class="n">6</span><h3>Detrás de escena: seguir una compra y probar la concurrencia</h3><span class="t">≈ 5 min</span></header>
-    <p>Acá se demuestra la parte técnica.</p>
-    <div class="beat"><b>1</b><div><h4>Una compra, cuatro vistas</h4><dl>
-      <dt>Mostrar</dt><dd>En <i>Últimas operaciones</i>, abrir la compra: <b>Traza</b> (Zipkin: backend y flights-service en una traza), <b>Logs</b> (Kibana por <code>traceId</code>) y luego su fila en <code>/admin/audit</code>.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Una compra es una sola traza con sus dos llamadas a vuelos. El mismo identificador une trazas, logs y auditoría.”</dd></dl></div></div>
-    <div class="beat"><b>2</b><div><h4>Grafana</h4><dl>
-      <dt>Mostrar</dt><dd><i>CTV - Negocio</i>: compras por resultado, por qué no se compró y p95 por paso.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Las mismas señales, con historia y alertas. Hay siete alertas de negocio, la más crítica es la de asiento que no se pudo devolver.”</dd></dl></div></div>
-    <div class="beat"><b>3</b><div><h4>El último asiento</h4><dl>
-      <dt>Mostrar</dt><dd>Ejecutar <code>npm run test:stress -- last-seat-stress</code> con Grafana a la vista: sube “compras en curso” y “espera del lock”. Resultado: 5 de 12 (la suite local usa 12 compradores; la de la VM y el CI, 30).</dd>
-      <dt class="d">Decir</dt><dd class="say">“Doce compradores a la vez sobre cinco lugares: se venden exactamente cinco. Cada uno pide el bloqueo de la fila del vuelo; el que llega segundo espera y, al entrar, ve cero lugares y recibe un 400. El tiempo de espera del panel es ese bloqueo: el costo visible de no sobrevender. En la VM corrimos lo mismo con treinta.”</dd></dl></div></div>
-    <div class="beat"><b>4</b><div><h4>Resiliencia <span class="opt">opcional</span></h4><dl>
-      <dt>Mostrar</dt><dd>Apagar <code>flights-service</code>: la compra responde 503 y en <code>/actuator/health</code> el circuit breaker queda abierto. Catálogo y login siguen funcionando. Volver a prenderlo.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Reintentamos tres veces y, si fallan la mitad de las últimas diez llamadas, el circuit breaker corta diez segundos.”</dd></dl></div></div>
-    <div class="beat"><b>5</b><div><h4>Calidad y entrega <span class="opt">opcional</span></h4><dl>
-      <dt>Mostrar</dt><dd>Secciones <a href="#testing">Testing</a> e <a href="#infra">Infraestructura</a>; en Kubernetes, borrar un pod y ver cómo se repone.</dd>
-      <dt class="d">Decir</dt><dd class="say">“Probamos desde una regla de arquitectura hasta la concurrencia real, y la misma app corre en Compose, Kubernetes y Azure con un pipeline que repite todos los controles.”</dd></dl></div></div>
+    <header><span class="n">5</span><h3>Swagger UI en vivo: contrato, DTOs y autorización real</h3><span class="t">Min 34–40 · ≈ 6 min</span></header>
+    <p>Pasar a la pestaña <code>http://localhost:8080/swagger-ui/index.html</code> (referencia completa en la sección <a href="#swagger">Swagger / API</a>).</p>
+    <div class="beat"><b>1</b><div><h4>Autenticación Bearer y endpoints públicos vs protegidos</h4><dl>
+      <dt>Mostrar</dt><dd>Ejecutar <code>GET /packages</code> y <code>GET /flights</code> sin token (200 OK). Luego ejecutar <code>POST /auth/login</code> con <code>buyer / buyer123</code>, copiar el <code>token</code>, hacer clic en <b>Authorize</b> en Swagger UI y pegar el JWT.</dd>
+      <dt class="d">Decir</dt><dd class="say">“Swagger documenta los 40+ endpoints reales de nuestra API agrupados por dominio y rol. Como vimos, catálogo y vuelos responden 200 sin credenciales. Ahora nos autenticamos como comprador con Bearer JWT para probar las rutas privadas y sus códigos HTTP.”</dd></dl></div></div>
+    <div class="beat"><b>2</b><div><h4>Probar 403 Forbidden y 409 Conflict en vivo</h4><dl>
+      <dt>Mostrar</dt><dd>Con el token de <code>buyer</code>, intentar <code>GET /admin/system</code> o <code>POST /agencies</code> → responde <b>403 Forbidden</b> con formato uniforme <code>ErrorDto</code>. Luego ejecutar <code>POST /purchases</code> sobre el paquete ya comprado enviando el precio actual → responde <b>409 Conflict</b> (<i>“Ya compraste este paquete”</i>). Mostrar también la colección interna de <code>flights-service</code> (puerto <code>8081</code>) si corresponde.</dd>
+      <dt class="d">Decir</dt><dd class="say">“Acá demostramos que la seguridad no es cosmética en el frontend: cualquier intento directo contra la API devuelve 403 si el rol no corresponde, y nuestra restricción de compra activa única responde un 409 claro sin llegar a tocar el inventario de vuelos.”</dd></dl></div></div>
   </div>
 
-  <h3 class="sec">Si algo sale mal en vivo</h3>
+  <!-- BLOQUE 6 -->
+  <div class="act">
+    <header><span class="n">6</span><h3>Detrás de escena: trazabilidad, concurrencia y cierre CI/CD</h3><span class="t">Min 40–52 · ≈ 12 min</span></header>
+    <p>Demostración técnica en vivo: observabilidad distribuida, prueba de estrés sobre el último asiento y arquitectura de entrega.</p>
+    <div class="beat"><b>1</b><div><h4>Una compra vista en 4 herramientas por un mismo traceId</h4><dl>
+      <dt>Mostrar</dt><dd>En <code>/admin/system</code> (<i>Últimas operaciones</i>), tomar la compra realizada en el Bloque 2 y abrir: <b>Traza</b> en Zipkin (backend + llamada al lote de vuelos en una sola traza), <b>Logs</b> en Kibana filtrando por el <code>traceId</code>, y su registro en <code>/admin/audit</code>.</dd>
+      <dt class="d">Decir</dt><dd class="say">“Todo pedido lleva un <code>traceId</code> de punta a punta entre frontend, backend y vuelos. Con un clic saltamos de una alerta operativa al árbol de tiempos en Zipkin, a los logs estructurados en Kibana y al registro inmutable de auditoría.”</dd></dl></div></div>
+    <div class="beat"><b>2</b><div><h4>Estrés en vivo: 12 compradores compitiendo por 5 lugares</h4><dl>
+      <dt>Mostrar</dt><dd>Poner lado a lado la terminal y Grafana (<i>CTV - Negocio</i>). Ejecutar <code>npm run test:stress -- last-seat-stress</code>. Mostrar la curva de “compras en curso”, “espera del lock” y el resultado exacto: <b>5 compras exitosas y 7 rechazos (400)</b>.</dd>
+      <dt class="d">Decir</dt><dd class="say">“Doce compradores disparan al mismo segundo sobre un paquete con cinco lugares. El resultado es determinista: cinco obtienen 201 y siete obtienen 400 sin disponibilidad. El pico en la métrica de lock wait muestra el costo de encolar sobre <code>SELECT FOR UPDATE</code> en PostgreSQL: preferimos unos milisegundos de espera medible antes que sobrevender un solo asiento. En la VM ejecutamos este mismo escenario con 30 usuarios concurrentes y en Kubernetes con 2 réplicas.”</dd></dl></div></div>
+    <div class="beat"><b>3</b><div><h4>Outbox de reconciliación y resiliencia <span class="opt">opcional · 3 min</span></h4><dl>
+      <dt>Mostrar</dt><dd>Explicar el flujo de <code>purchase_outbox</code> y <code>PurchaseReconciliationService</code> con el diagrama de <a href="#consistencia">Consistencia</a>; opcionalmente detener <code>flights-service</code> (<code>docker compose stop flights-service</code>) para ver el catálogo intacto y la compra devolviendo <code>503</code> con Circuit Breaker abierto en <code>/actuator/health</code>, y levantarlo nuevamente.</dd>
+      <dt class="d">Decir</dt><dd class="say">“Si el servicio de vuelos cae, reintentamos tres veces fallos de red y al 50% de error abrimos el circuit breaker 10 segundos: el catálogo no se cae con él. Y si el backend muriera entre reservar asientos y confirmar la compra, nuestro outbox persistente y su conciliador periódico con lease por fila devuelven automáticamente los asientos por clave de reserva.”</dd></dl></div></div>
+    <div class="beat"><b>4</b><div><h4>Calidad, SonarQube Quality Gate e Infraestructura</h4><dl>
+      <dt>Mostrar</dt><dd>Cerrar recorriendo <a href="#testing">Testing</a> y <a href="#infra">Infraestructura</a>: ~780 pruebas entre unitarias, ArchUnit, Testcontainers Postgres, Cucumber, Cypress y k6, <code>ktlint</code>/<code>ESLint</code>, y cobertura en SonarQube Cloud (&gt;80% Quality Gate en código nuevo) antes de publicar imágenes en GHCR y desplegar a Docker Compose / Kubernetes / Azure VM.</dd>
+      <dt class="d">Decir</dt><dd class="say">“Cada cambio pasa por tests reales sobre PostgreSQL, reglas de arquitectura, pruebas de interfaz y Quality Gate de SonarQube antes de llegar a <code>main</code>. Muchas gracias, quedamos abiertos a sus preguntas.”</dd></dl></div></div>
+  </div>
+
+  <h3 class="sec">Si algo sale mal en vivo (plan B rápido)</h3>
   <div class="grid c3">
-    <div class="card"><span class="k cR">La compra dice “sin lugar”</span><p>Es el comportamiento correcto si el paquete tiene pocos lugares: aprovechalo para explicar el bloqueo. Elegí otro paquete.</p></div>
-    <div class="card"><span class="k cM">Grafana sin datos</span><p>El snapshot de negocio se actualiza cada 15 s y Prometheus lee cada 5 s. Esperá un ciclo y recargá.</p></div>
-    <div class="card"><span class="k cA">Datos raros después de ensayar</span><p>Volvé al estado inicial con <code>docker compose --profile monitoring down -v</code> y levantá de nuevo.</p></div>
+    <div class="card"><span class="k cR">La compra dice “sin lugar”</span><p>Es el comportamiento esperado si ese paquete quedó con stock agotado tras ensayos. Aprovechalo para mostrar la validación y elegí otro paquete.</p></div>
+    <div class="card"><span class="k cM">Grafana tarda en refrescar</span><p>El snapshot de negocio refresca cada 15 s y Prometheus scrapea cada 5 s. Esperá un ciclo de 15 s y recargá el panel.</p></div>
+    <div class="card"><span class="k cA">Base sucia entre ensayos</span><p>Restaurá al estado seed limpio con <code>docker compose --profile monitoring down -v</code> y volvé a levantar con <code>npm run start:monitoring</code>.</p></div>
   </div>
 
-  <h3 class="sec">Direcciones</h3>
+  <h3 class="sec">Direcciones clave</h3>
   <div class="tw"><table>
-    <thead><tr><th>Qué</th><th>Dirección</th></tr></thead>
+    <thead><tr><th>Servicio / Panel</th><th>URL local</th><th>Notas de acceso</th></tr></thead>
     <tbody>
-      <tr><td>Aplicación</td><td><code>http://localhost:8090</code></td></tr>
-      <tr><td>API y Swagger</td><td><code>http://localhost:8080</code> · <code>/swagger-ui/index.html</code> · <code>/actuator/health</code></td></tr>
-      <tr><td>Grafana · Zipkin · Kibana</td><td><code>:3001</code> (admin/admin) · <code>:9411</code> · <code>:5601</code></td></tr>
-      <tr><td>En la VM de Azure</td><td>Misma IP (<code>64.236.199.81</code>) y mismos puertos; Prometheus no se publica.</td></tr>
+      <tr><td>Frontend SPA</td><td><code>http://localhost:8090</code></td><td>Público en <code>/trips</code>, <code>/flights</code>, <code>/hotels</code></td></tr>
+      <tr><td>Backend API + Swagger UI</td><td><code>http://localhost:8080/swagger-ui/index.html</code></td><td>OpenAPI JSON en <code>/v3/api-docs</code> · Salud en <code>/actuator/health</code></td></tr>
+      <tr><td>Flights Service API</td><td><code>http://localhost:8081</code></td><td>Inventario aislado de vuelos y ventas por lote</td></tr>
+      <tr><td>Grafana · Zipkin · Kibana</td><td><code>:3001</code> · <code>:9411</code> · <code>:5601</code></td><td>Grafana: <code>admin/admin</code> (tablero <i>CTV - Negocio</i>)</td></tr>
+      <tr><td>Azure Demo VM</td><td><code>http://64.236.199.81:8090</code></td><td>Mismos puertos excepto Prometheus (interno)</td></tr>
     </tbody>
   </table></div>
+</section>
+
+<!-- ================= SWAGGER / API ================= -->
+<section id="swagger">
+  <p class="eyebrow">Contrato REST · OpenAPI</p>
+  <h2>Referencia de endpoints (tal cual Swagger)</h2>
+  <p class="sub">Guía rápida de cada endpoint expuesto por el <b>Backend</b> (<code>:8080/swagger-ui/index.html</code>) y por <b>Flights Service</b> (<code>:8081</code>) para explicar durante el Bloque 5 de la demo qué hace cada ruta, qué rol exige y qué códigos devuelve.</p>
+
+  <div class="sw-controls" role="region" aria-label="Filtros de endpoints">
+    <input class="sw-search" id="swSearch" type="search" placeholder="Filtrar por ruta, descripción o tag (ej. purchases, flights, admin)..." aria-label="Filtrar endpoints">
+    <div class="sw-filter-bar" id="swRoles">
+      <button type="button" class="sw-fbtn on" data-role="all">Todos</button>
+      <button type="button" class="sw-fbtn" data-role="publico">Público</button>
+      <button type="button" class="sw-fbtn" data-role="buyer">BUYER</button>
+      <button type="button" class="sw-fbtn" data-role="agency">AGENCY</button>
+      <button type="button" class="sw-fbtn" data-role="admin">ADMIN</button>
+      <button type="button" class="sw-fbtn" data-role="interno">Flights Interno</button>
+    </div>
+  </div>
+
+  <!-- Auth & Users -->
+  <div class="sw-tag">
+    <div class="sw-tag-head"><h3>Auth Services &amp; User Services</h3><span>Autenticación JWT y perfil del usuario autenticado</span></div>
+    <div class="sw-list">
+      <div class="sw-ep" data-role="publico"><span class="meth m-post">POST</span><span class="sw-path">/auth/register</span><span><span class="pill pb">Público</span></span><span class="sw-desc">Registra un comprador (<code>username, password, firstName, lastName</code>) y emite JWT.<small>Demo: falla con 400/409 si el usuario ya existe.</small></span><span class="sw-codes"><code>201</code><code>400</code><code>409</code></span></div>
+      <div class="sw-ep" data-role="publico"><span class="meth m-post">POST</span><span class="sw-path">/auth/login</span><span><span class="pill pb">Público</span></span><span class="sw-desc">Autentica credenciales y devuelve <code>token</code> JWT Bearer + datos del usuario.<small>Demo: primer endpoint a ejecutar en Swagger para copiar el token a Authorize.</small></span><span class="sw-codes"><code>200</code><code>401</code></span></div>
+      <div class="sw-ep" data-role="buyer agency admin"><span class="meth m-get">GET</span><span class="sw-path">/users/me</span><span><span class="pill pg">Autenticado</span></span><span class="sw-desc">Devuelve el perfil vigente del token (<code>id, username, role, agency</code>).</span><span class="sw-codes"><code>200</code><code>401</code></span></div>
+      <div class="sw-ep" data-role="buyer agency admin"><span class="meth m-patch">PATCH</span><span class="sw-path">/users/me</span><span><span class="pill pg">Autenticado</span></span><span class="sw-desc">Actualiza <code>firstName</code> y <code>lastName</code> del propio usuario.</span><span class="sw-codes"><code>200</code><code>400</code></span></div>
+      <div class="sw-ep" data-role="buyer agency admin"><span class="meth m-put">PUT</span><span class="sw-path">/users/me/password</span><span><span class="pill pg">Autenticado</span></span><span class="sw-desc">Cambia la contraseña validando la clave actual.</span><span class="sw-codes"><code>204</code><code>400</code></span></div>
+    </div>
+  </div>
+
+  <!-- Catalogo Publico & Admin/Agency Gestion -->
+  <div class="sw-tag">
+    <div class="sw-tag-head"><h3>Package, Flight, Hotel, City &amp; Agency Services</h3><span>Exploración pública + publicación de oferta (Agencia / Admin)</span></div>
+    <div class="sw-list">
+      <div class="sw-ep" data-role="publico"><span class="meth m-get">GET</span><span class="sw-path">/cities</span><span><span class="pill pb">Público</span></span><span class="sw-desc">Lista ciudades y códigos IATA disponibles para filtros de ruta.</span><span class="sw-codes"><code>200</code></span></div>
+      <div class="sw-ep" data-role="publico"><span class="meth m-get">GET</span><span class="sw-path">/agencies</span><span><span class="pill pb">Público</span></span><span class="sw-desc">Lista agencias activas para filtros del buscador.</span><span class="sw-codes"><code>200</code></span></div>
+      <div class="sw-ep" data-role="admin"><span class="meth m-post">POST</span><span class="sw-path">/agencies</span><span><span class="pill pr">ADMIN</span></span><span class="sw-desc">Crea una agencia junto con su usuario responsable (<code>unicidad normalizada</code>).</span><span class="sw-codes"><code>201</code><code>409</code></span></div>
+      <div class="sw-ep" data-role="admin"><span class="meth m-put">PUT</span><span class="sw-path">/agencies/{id}</span><span><span class="pill pr">ADMIN</span></span><span class="sw-desc">Renombra o activa/desactiva la agencia; desactivarla oculta sus paquetes y bloquea ventas.</span><span class="sw-codes"><code>200</code><code>404</code></span></div>
+      <div class="sw-ep" data-role="publico"><span class="meth m-get">GET</span><span class="sw-path">/flights</span><span><span class="pill pb">Público</span></span><span class="sw-desc">Busca vuelos en tiempo real filtrando por <code>origin</code>, <code>destination</code> y <code>date</code>.<small>Demo: alimenta /flights sin requerir login; devuelve 503 si flights-service cae.</small></span><span class="sw-codes"><code>200</code><code>503</code></span></div>
+      <div class="sw-ep" data-role="publico"><span class="meth m-get">GET</span><span class="sw-path">/flights/{id}</span><span><span class="pill pb">Público</span></span><span class="sw-desc">Obtiene el detalle y asientos disponibles de un vuelo puntual.</span><span class="sw-codes"><code>200</code><code>404</code><code>503</code></span></div>
+      <div class="sw-ep" data-role="admin"><span class="meth m-post">POST</span><span class="sw-path">/flights</span><span><span class="pill pr">ADMIN</span></span><span class="sw-desc">Carga un nuevo tramo aéreo delegando la creación al servicio de vuelos.</span><span class="sw-codes"><code>201</code><code>400</code><code>503</code></span></div>
+      <div class="sw-ep" data-role="publico"><span class="meth m-get">GET</span><span class="sw-path">/hotels · /hotels/{id}</span><span><span class="pill pb">Público</span></span><span class="sw-desc">Lista hoteles o devuelve el detalle de un alojamiento.</span><span class="sw-codes"><code>200</code><code>404</code></span></div>
+      <div class="sw-ep" data-role="admin"><span class="meth m-post">POST/PUT/DEL</span><span class="sw-path">/hotels · /hotels/{id}</span><span><span class="pill pr">ADMIN</span></span><span class="sw-desc">Alta, edición o baja de hoteles (protegido contra borrado si tiene paquetes).</span><span class="sw-codes"><code>201</code><code>200</code><code>204</code><code>400</code></span></div>
+      <div class="sw-ep" data-role="publico"><span class="meth m-get">GET</span><span class="sw-path">/packages</span><span><span class="pill pb">Público</span></span><span class="sw-desc">Búsqueda paginada (<code>name, origin, destination, minPrice, maxPrice, agencyId, hotel, minRating, sort</code>).<small>Demo: solo muestra paquetes activos de agencias activas.</small></span><span class="sw-codes"><code>200</code><code>400</code></span></div>
+      <div class="sw-ep" data-role="publico"><span class="meth m-get">GET</span><span class="sw-path">/packages/{id}</span><span><span class="pill pb">Público</span></span><span class="sw-desc">Detalle completo del paquete: hotel, vuelos ida/vuelta en vivo, reseñas y promedio.</span><span class="sw-codes"><code>200</code><code>404</code></span></div>
+      <div class="sw-ep" data-role="agency"><span class="meth m-get">GET</span><span class="sw-path">/packages/agency</span><span><span class="pill pa">AGENCY</span></span><span class="sw-desc">Lista únicamente los paquetes pertenecientes a la agencia autenticada.</span><span class="sw-codes"><code>200</code><code>403</code></span></div>
+      <div class="sw-ep" data-role="agency admin"><span class="meth m-post">POST/PUT/DEL</span><span class="sw-path">/packages · /packages/{id}</span><span><span class="pill pa">AGENCY/ADMIN</span></span><span class="sw-desc">Crea, edita o elimina paquetes validando itinerario, hotel y propiedad; <code>DELETE</code> rechaza si ya tuvo compras.</span><span class="sw-codes"><code>201</code><code>200</code><code>204</code><code>400</code></span></div>
+      <div class="sw-ep" data-role="admin"><span class="meth m-put">PUT</span><span class="sw-path">/packages/{id}/status</span><span><span class="pill pr">ADMIN</span></span><span class="sw-desc">Publica o archiva un paquete (<code>active: true/false</code>) sin perder historial.</span><span class="sw-codes"><code>200</code><code>404</code></span></div>
+    </div>
+  </div>
+
+  <!-- Compras, Favoritos y Resenas -->
+  <div class="sw-tag">
+    <div class="sw-tag-head"><h3>Purchase, Favorite &amp; Review Services</h3><span>Operaciones transaccionales del comprador</span></div>
+    <div class="sw-list">
+      <div class="sw-ep" data-role="buyer"><span class="meth m-post">POST</span><span class="sw-path">/purchases</span><span><span class="pill pg">BUYER</span></span><span class="sw-desc">Ejecuta la compra (<code>packageId, expectedPrice</code>): outbox → lote de vuelos → validación → persistencia.<small>Demo: probar recompra del mismo paquete para provocar 409 Conflict.</small></span><span class="sw-codes"><code>201</code><code>400</code><code>409</code><code>503</code></span></div>
+      <div class="sw-ep" data-role="buyer"><span class="meth m-get">GET</span><span class="sw-path">/purchases/me</span><span><span class="pill pg">BUYER</span></span><span class="sw-desc">Historial paginado y filtrable (destino, paquete, fechas, precio) del comprador.</span><span class="sw-codes"><code>200</code></span></div>
+      <div class="sw-ep" data-role="buyer"><span class="meth m-get">GET</span><span class="sw-path">/purchases/me/packages/{packageId}</span><span><span class="pill pg">BUYER</span></span><span class="sw-desc">Indica si el comprador tiene compra activa sobre ese paquete (para botón Comprar y Reseñar).</span><span class="sw-codes"><code>200</code></span></div>
+      <div class="sw-ep" data-role="agency"><span class="meth m-get">GET</span><span class="sw-path">/purchases/agency</span><span><span class="pill pa">AGENCY</span></span><span class="sw-desc">Ventas históricas filtrables y paginadas correspondientes a la agencia en sesión.</span><span class="sw-codes"><code>200</code><code>403</code></span></div>
+      <div class="sw-ep" data-role="buyer agency admin"><span class="meth m-get">GET</span><span class="sw-path">/purchases/{id}</span><span><span class="pill pg">Dueño/ADMIN</span></span><span class="sw-desc">Detalle inmutable de una compra puntual (validando pertenencia del comprador o agencia).</span><span class="sw-codes"><code>200</code><code>403</code><code>404</code></span></div>
+      <div class="sw-ep" data-role="buyer admin"><span class="meth m-del">DELETE</span><span class="sw-path">/purchases/{id}</span><span><span class="pill pg">BUYER/ADMIN</span></span><span class="sw-desc">Cancela lógicamente la compra antes de la partida del vuelo de ida y libera los dos asientos.</span><span class="sw-codes"><code>200</code><code>400</code><code>503</code></span></div>
+      <div class="sw-ep" data-role="buyer"><span class="meth m-get">GET</span><span class="sw-path">/favorites</span><span><span class="pill pg">BUYER</span></span><span class="sw-desc">Lista los paquetes guardados como favoritos por el comprador.</span><span class="sw-codes"><code>200</code></span></div>
+      <div class="sw-ep" data-role="buyer"><span class="meth m-post">POST</span><span class="sw-path">/favorites</span><span><span class="pill pg">BUYER</span></span><span class="sw-desc">Marca un paquete como favorito (<code>packageId</code>); idempotente / único por usuario.</span><span class="sw-codes"><code>201</code><code>404</code></span></div>
+      <div class="sw-ep" data-role="buyer"><span class="meth m-del">DELETE</span><span class="sw-path">/favorites/{packageId}</span><span><span class="pill pg">BUYER</span></span><span class="sw-desc">Quita un paquete de la lista de favoritos del comprador.</span><span class="sw-codes"><code>204</code></span></div>
+      <div class="sw-ep" data-role="publico"><span class="meth m-get">GET</span><span class="sw-path">/reviews/package/{packageId}</span><span><span class="pill pb">Público</span></span><span class="sw-desc">Lista puntaje y comentarios públicos de un paquete.</span><span class="sw-codes"><code>200</code></span></div>
+      <div class="sw-ep" data-role="buyer"><span class="meth m-post">POST</span><span class="sw-path">/reviews</span><span><span class="pill pg">BUYER</span></span><span class="sw-desc">Publica puntaje (0–10) y comentario; exige compra activa y única por paquete.</span><span class="sw-codes"><code>201</code><code>400</code><code>403</code></span></div>
+    </div>
+  </div>
+
+  <!-- Administracion y Observabilidad -->
+  <div class="sw-tag">
+    <div class="sw-tag-head"><h3>Admin Operations, Reports, System &amp; Audit</h3><span>Exclusivo rol ADMIN (todo <code>/admin/**</code> devuelve 403 a otros roles)</span></div>
+    <div class="sw-list">
+      <div class="sw-ep" data-role="admin"><span class="meth m-get">GET</span><span class="sw-path">/admin/packages</span><span><span class="pill pr">ADMIN</span></span><span class="sw-desc">Catálogo completo incluyendo paquetes archivados y agencias inactivas.</span><span class="sw-codes"><code>200</code><code>403</code></span></div>
+      <div class="sw-ep" data-role="admin"><span class="meth m-get">GET</span><span class="sw-path">/admin/users</span><span><span class="pill pr">ADMIN</span></span><span class="sw-desc">Listado paginado de usuarios filtrable por rol y estado.</span><span class="sw-codes"><code>200</code></span></div>
+      <div class="sw-ep" data-role="admin"><span class="meth m-post">POST/PUT</span><span class="sw-path">/admin/users · /admin/users/{id}</span><span><span class="pill pr">ADMIN</span></span><span class="sw-desc">Crea cuentas o modifica rol, habilitación y agencia asignada.</span><span class="sw-codes"><code>201</code><code>200</code><code>400</code></span></div>
+      <div class="sw-ep" data-role="admin"><span class="meth m-get">GET</span><span class="sw-path">/admin/sales</span><span><span class="pill pr">ADMIN</span></span><span class="sw-desc">Historial global de ventas de todas las agencias con filtros combinados.</span><span class="sw-codes"><code>200</code></span></div>
+      <div class="sw-ep" data-role="admin"><span class="meth m-get">GET</span><span class="sw-path">/admin/reports</span><span><span class="pill pr">ADMIN</span></span><span class="sw-desc">Devuelve los cuatro Top 5: compradores, agencias, destinos vendidos y destinos mejor puntuados.</span><span class="sw-codes"><code>200</code></span></div>
+      <div class="sw-ep" data-role="admin"><span class="meth m-get">GET</span><span class="sw-path">/admin/favorites · /reviews · /purchases</span><span><span class="pill pr">ADMIN</span></span><span class="sw-desc">Consultas administrativas paginadas de solo lectura sobre toda la base.</span><span class="sw-codes"><code>200</code></span></div>
+      <div class="sw-ep" data-role="admin"><span class="meth m-get">GET</span><span class="sw-path">/admin/system</span><span><span class="pill pr">ADMIN</span></span><span class="sw-desc">Snapshot operativo en vivo: salud, pool Hikari, circuit breaker, métricas p95 de flujos y últimas trazas.</span><span class="sw-codes"><code>200</code></span></div>
+      <div class="sw-ep" data-role="admin"><span class="meth m-get">GET</span><span class="sw-path">/admin/audit</span><span><span class="pill pr">ADMIN</span></span><span class="sw-desc">Bitácora inmutable de operaciones filtrable por recurso, actor, resultado, entidad y <code>correlation/traceId</code>.</span><span class="sw-codes"><code>200</code></span></div>
+    </div>
+  </div>
+
+  <!-- Flights Service -->
+  <div class="sw-tag">
+    <div class="sw-tag-head"><h3>Flights Service (Microservicio · Puerto 8081)</h3><span>Dueño único del inventario aéreo y locks en PostgreSQL</span></div>
+    <div class="sw-list">
+      <div class="sw-ep" data-role="interno"><span class="meth m-get">GET</span><span class="sw-path">/flights · /vuelos · /flights/{id}</span><span><span class="pill pb">Interno</span></span><span class="sw-desc">Consulta vuelos con disponibilidad &gt; 0 (y detalle puntual por ID).</span><span class="sw-codes"><code>200</code><code>404</code></span></div>
+      <div class="sw-ep" data-role="interno"><span class="meth m-post">POST</span><span class="sw-path">/flights</span><span><span class="pill pb">Interno</span></span><span class="sw-desc">Persiste un nuevo vuelo con su capacidad y disponibilidad inicial.</span><span class="sw-codes"><code>201</code><code>400</code></span></div>
+      <div class="sw-ep" data-role="interno"><span class="meth m-post">POST</span><span class="sw-path">/flights/sales/batch</span><span><span class="pill pb">Interno</span></span><span class="sw-desc">Reserva atómica de ida y vuelta en una transacción: ordena por <code>flightId</code>, toma <code>FOR UPDATE</code>, valida cupo de ambos y es idempotente por <code>reservationKey</code>.<small>Clave en la demo: evita sobreventas y eliminó agotados transitorios entre tramos.</small></span><span class="sw-codes"><code>201</code><code>400</code><code>404</code></span></div>
+      <div class="sw-ep" data-role="interno"><span class="meth m-post">POST</span><span class="sw-path">/flights/sales/release-by-keys</span><span><span class="pill pb">Interno</span></span><span class="sw-desc">Libera de manera idempotente cualquier asiento reservado con esas <code>reservationKeys</code> (usado por el conciliador de outbox).</span><span class="sw-codes"><code>204</code><code>400</code></span></div>
+      <div class="sw-ep" data-role="interno"><span class="meth m-post">POST</span><span class="sw-path">/flights/{id}/sales · /venta</span><span><span class="pill pb">Interno</span></span><span class="sw-desc">Reserva individual de un asiento bajo bloqueo pesimista.</span><span class="sw-codes"><code>201</code><code>400</code></span></div>
+      <div class="sw-ep" data-role="interno"><span class="meth m-del">DELETE</span><span class="sw-path">/flights/sales/{id}</span><span><span class="pill pb">Interno</span></span><span class="sw-desc">Anula una venta y reintegra el asiento a la disponibilidad del vuelo.</span><span class="sw-codes"><code>204</code><code>404</code></span></div>
+      <div class="sw-ep" data-role="interno"><span class="meth m-get">GET/POST</span><span class="sw-path">/internal/demo/flights · /reservations</span><span><span class="pill pb">Demo</span></span><span class="sw-desc">Endpoints auxiliares de seed y reseteo de reservas para las pruebas de estrés k6.</span><span class="sw-codes"><code>200</code></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= GLOSARIO ================= -->
+<section id="glosario">
+  <p class="eyebrow">Glosario de la demo</p>
+  <h2>Términos de negocio, arquitectura y confiabilidad</h2>
+  <p class="sub">Referencia rápida para responder con precisión terminológica durante la defensa y explicar qué significa cada concepto visible en la app, Swagger o Grafana.</p>
+
+  <div class="sw-controls" role="region" aria-label="Filtro del glosario">
+    <input class="sw-search" id="glossSearch" type="search" placeholder="Buscar término en el glosario (ej. outbox, p95, saga, idempotencia)..." aria-label="Filtrar glosario">
+  </div>
+
+  <div class="gloss-grid" id="glossGrid">
+    <article class="gloss-card"><span class="k cG">Negocio</span><h3>Paquete Turístico</h3><p>Oferta publicada por una agencia que combina un vuelo de ida, un vuelo de vuelta hacia/desde el origen y un hotel ubicado en la ciudad de destino a un precio final en USD.</p></article>
+    <article class="gloss-card"><span class="k cG">Negocio</span><h3>Snapshot Histórico</h3><p>Copia congelada de paquete, precio pagado, agencia, hotel y código de ciudad que se guarda dentro de cada <code>Purchase</code>. Garantiza que editar o archivar el paquete no altere tickets ni reportes.</p></article>
+    <article class="gloss-card"><span class="k cG">Negocio</span><h3>Archivado / Baja Lógica</h3><p>Desactivar un paquete (<code>active = false</code>) o cancelar una compra (<code>status = CANCELLED</code>) sin hacer <code>DELETE</code> físico, preservando integridad referencial, historial y auditoría.</p></article>
+    <article class="gloss-card"><span class="k cV">Concurrencia</span><h3>Bloqueo Pesimista (FOR UPDATE)</h3><p>Sentencia SQL (<code>SELECT … FOR UPDATE</code>) usada en <code>flights-service</code> para bloquear la fila del vuelo hasta el commit. Serializa compradores concurrentes y impide sobreventas.</p></article>
+    <article class="gloss-card"><span class="k cV">Concurrencia</span><h3>Orden Canónico de Bloqueo</h3><p>Regla por la que todo lote ordena los IDs de vuelo de menor a mayor antes de pedir locks, evitando deadlocks circulares cuando dos usuarios compran rutas cruzadas.</p></article>
+    <article class="gloss-card"><span class="k cV">Concurrencia</span><h3>Reserva Atómica en Lote</h3><p>Llamada única (<code>POST /flights/sales/batch</code>) que valida cupo de ida y vuelta en la misma transacción antes de descontar asientos, evitando retener un tramo cuando falta el otro.</p></article>
+    <article class="gloss-card"><span class="k cV">Concurrencia</span><h3>Idempotencia</h3><p>Propiedad que asegura que repetir una misma operación (p. ej. <code>sellBatch</code> o <code>releaseByKeys</code> con la misma <code>reservationKey</code>) produce exactamente el mismo efecto sin duplicar descuentos.</p></article>
+    <article class="gloss-card"><span class="k cM">Consistencia</span><h3>Saga con Compensación</h3><p>Coordinación entre dos microservicios sin transacción distribuida 2PC: cada paso local confirma y, ante un error posterior, se ejecuta una acción compensatoria (devolver asientos).</p></article>
+    <article class="gloss-card"><span class="k cM">Consistencia</span><h3>Outbox Pattern (purchase_outbox)</h3><p>Registro transaccional previo de la intención de compra en estado <code>RESERVING</code> con claves determinísticas. Permite recuperar y liberar asientos si el backend se cae a mitad de la saga.</p></article>
+    <article class="gloss-card"><span class="k cM">Consistencia</span><h3>Reconciliador con Lease</h3><p>Tarea periódica (<code>PurchaseReconciliationService</code>) que reclama filas vencidas o pendientes tomando un lease temporal para poder correr en múltiples réplicas sin pisarse, aplicando backoff exponencial.</p></article>
+    <article class="gloss-card"><span class="k cM">Consistencia</span><h3>Unicidad Activa (409 Conflict)</h3><p>Índice único parcial en PostgreSQL que impide dos compras activas o dos intentos simultáneos del mismo comprador sobre un paquete; ante doble clic devuelve <code>409 Conflict</code> sin llamar a vuelos.</p></article>
+    <article class="gloss-card"><span class="k cA">Resiliencia</span><h3>Circuit Breaker</h3><p>Patrón (Resilience4j) que protege al backend si <code>flights-service</code> falla (&gt;50% de últimas 10 llamadas): abre 10 s y responde <code>503</code> rápido sin colapsar hilos.</p></article>
+    <article class="gloss-card"><span class="k cA">Resiliencia</span><h3>Retry Selectivo</h3><p>Reintento automático (3 intentos) aplicado exclusivamente a fallas de red/conexión transitorias, nunca sobre errores de negocio como 400 (sin lugar) ni sobre endpoints no idempotentes.</p></article>
+    <article class="gloss-card"><span class="k cT">Observabilidad</span><h3>Trace ID (<code>X-Trace-Id</code>)</h3><p>Identificador único de correlación propagado desde la petición HTTP hacia logs (MDC/Logback → Kibana), spans distribuidos (Zipkin) y tabla de auditoría (<code>/admin/audit</code>).</p></article>
+    <article class="gloss-card"><span class="k cT">Observabilidad</span><h3>Percentil 95 (p95)</h3><p>Latencia por debajo de la cual respondió el 95 % de las solicitudes. A diferencia del promedio, expone colas lentas reales causadas por esperas de lock bajo contención.</p></article>
+    <article class="gloss-card"><span class="k cT">Observabilidad</span><h3>HikariCP Pool</h3><p>Pool de conexiones JDBC hacia PostgreSQL cuya saturación (<code>active</code> vs <code>pending</code>) se monitorea en <code>/admin/system</code> para detectar cuellos de botella.</p></article>
+    <article class="gloss-card"><span class="k cA">Seguridad</span><h3>JWT Stateless + Re-validación</h3><p>Token firmado por el backend que evita sesiones en memoria para escalar horizontalmente; el filtro re-lee el usuario en base en cada request para cortar al instante cuentas deshabilitadas.</p></article>
+    <article class="gloss-card"><span class="k cR">Calidad &amp; CI</span><h3>Quality Gate (SonarQube)</h3><p>Compuerta automática del pipeline que bloquea despliegues si la cobertura sobre código nuevo baja del 80 % o aparecen vulnerabilidades, code smells críticos o bugs.</p></article>
+    <article class="gloss-card"><span class="k cR">Calidad &amp; CI</span><h3>Testcontainers · ArchUnit · k6</h3><p>Tres pilares de validación: PostgreSQL real en contenedores para queries y locks, reglas de dependencia entre capas verificadas por código, y pruebas de carga/contención con umbrales automáticos.</p></article>
+    <article class="gloss-card"><span class="k cR">Infraestructura</span><h3>Flyway Migrations</h3><p>Versionado incremental y determinístico del esquema SQL (<code>V1..V10</code> en backend, <code>V1..V3</code> en vuelos) ejecutado automáticamente al arrancar cada servicio.</p></article>
+  </div>
 </section>
 
 <!-- ================= FAQ ================= -->
@@ -877,14 +1058,50 @@ footer{max-width:1040px;margin:60px auto 0;padding:24px;border-top:1px solid var
   nav.addEventListener('scroll',arrows,{passive:true});
   window.addEventListener('resize',arrows);
   arrows();
-  if(!('IntersectionObserver' in window))return;
-  var io=new IntersectionObserver(function(es){es.forEach(function(e){
-    if(!e.isIntersecting)return;
-    links.forEach(function(a){a.classList.remove('on');a.removeAttribute('aria-current')});
-    var a=map[e.target.id];if(!a)return;a.classList.add('on');a.setAttribute('aria-current','true');
-    a.scrollIntoView({block:'nearest',inline:'center'});
-  })},{rootMargin:'-20% 0px -70% 0px'});
-  Object.keys(map).forEach(function(id){var s=document.getElementById(id);if(s)io.observe(s)});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){
+      if(!e.isIntersecting)return;
+      links.forEach(function(a){a.classList.remove('on');a.removeAttribute('aria-current')});
+      var a=map[e.target.id];if(!a)return;a.classList.add('on');a.setAttribute('aria-current','true');
+      a.scrollIntoView({block:'nearest',inline:'center'});
+    })},{rootMargin:'-20% 0px -70% 0px'});
+    Object.keys(map).forEach(function(id){var s=document.getElementById(id);if(s)io.observe(s)});
+  }
+
+  // Filtro interactivo de Swagger
+  var swQ=document.getElementById('swSearch'),swRoles=document.getElementById('swRoles'),activeRole='all';
+  function filterSwagger(){
+    if(!swQ)return;
+    var q=swQ.value.trim().toLowerCase();
+    document.querySelectorAll('#swagger .sw-tag').forEach(function(tag){
+      var vis=0;
+      tag.querySelectorAll('.sw-ep').forEach(function(ep){
+        var r=(ep.getAttribute('data-role')||'').split(' ');
+        var okRole=activeRole==='all'||r.indexOf(activeRole)!==-1;
+        var okText=!q||ep.textContent.toLowerCase().indexOf(q)!==-1||tag.querySelector('.sw-tag-head').textContent.toLowerCase().indexOf(q)!==-1;
+        var show=okRole&&okText;
+        ep.hidden=!show;
+        if(show)vis++;
+      });
+      tag.hidden=vis===0;
+    });
+  }
+  if(swQ)swQ.addEventListener('input',filterSwagger);
+  if(swRoles)swRoles.addEventListener('click',function(e){
+    var btn=e.target.closest('.sw-fbtn');if(!btn)return;
+    activeRole=btn.getAttribute('data-role')||'all';
+    swRoles.querySelectorAll('.sw-fbtn').forEach(function(b){b.classList.toggle('on',b===btn)});
+    filterSwagger();
+  });
+
+  // Filtro interactivo del glosario
+  var glQ=document.getElementById('glossSearch');
+  if(glQ)glQ.addEventListener('input',function(){
+    var q=glQ.value.trim().toLowerCase();
+    document.querySelectorAll('#glossGrid .gloss-card').forEach(function(c){
+      c.hidden=Boolean(q)&&c.textContent.toLowerCase().indexOf(q)===-1;
+    });
+  });
 })();
 </script>
 </body>
