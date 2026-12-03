@@ -25,7 +25,16 @@ a{color:var(--accent)}
 header{position:sticky;top:0;z-index:20;background:rgba(251,250,247,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header .in{max-width:1040px;margin:auto;padding:12px 24px;display:flex;gap:20px;align-items:center}
 header b{font-weight:700;letter-spacing:-.01em;white-space:nowrap}
-nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.navwrap{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+.navwrap::before,.navwrap::after{content:"";position:absolute;top:0;bottom:0;width:28px;pointer-events:none;z-index:1;opacity:0;transition:opacity .15s}
+.navwrap::before{left:34px;background:linear-gradient(90deg,var(--bg),transparent)}
+.navwrap::after{right:34px;background:linear-gradient(270deg,var(--bg),transparent)}
+.navwrap.can-left::before,.navwrap.can-right::after{opacity:1}
+.navbtn{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:grid;place-items:center;font-size:1rem;line-height:1;padding:0;transition:opacity .15s,background .15s}
+.navbtn:hover{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.navbtn[hidden]{display:none}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;scroll-behavior:smooth}
+nav::-webkit-scrollbar{display:none}
 nav a{color:var(--mute);text-decoration:none;font-size:.86rem;padding:4px 11px;border-radius:99px;white-space:nowrap}
 nav a:hover{color:var(--ink);background:#f0ede4}
 nav a.on{color:var(--accent);background:var(--accent-soft);font-weight:600}
@@ -142,9 +151,13 @@ footer{max-width:1040px;margin:60px auto 0;padding:24px;border-top:1px solid var
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
 <header><div class="in"><b>Compra Tu Viaje</b>
+<div class="navwrap" id="navwrap">
+<button class="navbtn" id="navL" type="button" aria-label="Ver secciones anteriores" hidden>‹</button>
 <nav id="nav" aria-label="Secciones">
 <a href="#resumen">Resumen</a><a href="#arq">Arquitectura</a><a href="#recorrido">Recorrido</a><a href="#venta">La venta</a><a href="#consistencia">Consistencia</a><a href="#sync">Sincronización</a><a href="#testing">Testing</a><a href="#estres">Estrés</a><a href="#obs">Observabilidad</a><a href="#admin">Administración</a><a href="#infra">Infraestructura</a><a href="#guion">Guion</a><a href="#faq">Preguntas</a>
-</nav></div></header>
+</nav>
+<button class="navbtn" id="navR" type="button" aria-label="Ver más secciones">›</button>
+</div></div></header>
 
 <main id="main">
 
@@ -784,6 +797,21 @@ footer{max-width:1040px;margin:60px auto 0;padding:24px;border-top:1px solid var
 (function(){
   var links=[].slice.call(document.querySelectorAll('#nav a')),map={};
   links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a});
+  // Flechas del menú: aparecen solo si hay más secciones fuera de vista
+  var nav=document.getElementById('nav'),wrap=document.getElementById('navwrap');
+  var bl=document.getElementById('navL'),br=document.getElementById('navR');
+  function arrows(){
+    var max=nav.scrollWidth-nav.clientWidth,x=nav.scrollLeft;
+    var l=max>2&&x>2,r=max>2&&x<max-2;
+    bl.hidden=!l;br.hidden=!r;
+    wrap.classList.toggle('can-left',l);wrap.classList.toggle('can-right',r);
+  }
+  function step(d){nav.scrollBy({left:d*Math.max(160,nav.clientWidth*.6),behavior:'smooth'})}
+  bl.addEventListener('click',function(){step(-1)});
+  br.addEventListener('click',function(){step(1)});
+  nav.addEventListener('scroll',arrows,{passive:true});
+  window.addEventListener('resize',arrows);
+  arrows();
   if(!('IntersectionObserver' in window))return;
   var io=new IntersectionObserver(function(es){es.forEach(function(e){
     if(!e.isIntersecting)return;
