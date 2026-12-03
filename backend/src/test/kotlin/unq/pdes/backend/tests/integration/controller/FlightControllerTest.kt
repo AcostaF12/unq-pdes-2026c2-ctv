@@ -152,10 +152,16 @@ class FlightControllerTest {
 
     @Test
     @WithAnonymousUser
-    fun `07 - GET flights without authentication should be rejected`() {
+    fun `07 - GET flights without authentication should return the flights found`() {
+        Mockito.`when`(flightsClient.search(null, null, null)).thenReturn(listOf(flight(7L)))
+
         mvc
             .perform(get("/flights"))
-            .andExpect(status().isForbidden)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].id").value(7))
+
+        postFlight(requestWith()).andExpect(status().isForbidden)
     }
 
     @Test

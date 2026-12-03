@@ -22,7 +22,7 @@ import java.time.LocalDate
 @Tag(
     name = "Flight Services",
     description =
-        "Puerta de esta API hacia el servicio de vuelos. Buscar y ver puede cualquier usuario autenticado. " +
+        "Puerta de esta API hacia el servicio de vuelos. Buscar y ver es público. " +
             "Crear es solo admin. Vender o cancelar un asiento no está acá: lo dispara POST /purchases.",
 )
 @RestController
@@ -35,7 +35,7 @@ class FlightController(
         description =
             "Lista vuelos por origen, destino y fecha. Los tres filtros son opcionales.\n\n" +
                 "La fecha va como yyyy-MM-dd. No vende asientos: eso lo hace POST /purchases.\n\n" +
-                "**Quién:** cualquier usuario autenticado\n" +
+                "**Quién:** público\n" +
                 "**503** vuelos no responde",
     )
     @GetMapping
@@ -56,7 +56,7 @@ class FlightController(
         description =
             "Trae un vuelo por el id que guarda el paquete.\n\n" +
                 "Ese id vive en el servicio de vuelos, no en la base del negocio.\n\n" +
-                "**Quién:** cualquier usuario autenticado\n" +
+                "**Quién:** público\n" +
                 "**404** no existe\n" +
                 "**503** vuelos no responde",
     )
