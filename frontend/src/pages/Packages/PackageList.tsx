@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { listAgencies } from '../../api/agencies'
 import { listCities } from '../../api/cities'
@@ -7,12 +7,13 @@ import { searchPackages } from '../../api/packages'
 import { Button } from '../../components/Button/Button'
 import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { HeroScene } from '../../components/HeroScene/HeroScene'
-import { CloseIcon } from '../../components/Icons/Icons'
+import { CloseIcon, PlaneIcon, ShieldCheckIcon, SparklesIcon } from '../../components/Icons/Icons'
 import { ListSkeleton } from '../../components/ListSkeleton/ListSkeleton'
 import { PackageCard } from '../../components/PackageCard/PackageCard'
 import { Pagination } from '../../components/Pagination/Pagination'
 import { Select } from '../../components/Select/Select'
 import { useAuth } from '../../auth/AuthContext'
+import { photosForCity } from '../../data/cityPhotos'
 import { useFavorites } from '../../hooks/useFavorites'
 import { readPreferences } from '../../preferences/preferences'
 import { queryKeys } from '../../query/keys'
@@ -110,12 +111,32 @@ export function PackageList() {
 
   const cities = citiesQuery.data ?? []
   const agencies = agenciesQuery.data ?? []
-  const packages = packagesQuery.data?.content ?? []
+  const packages = useMemo(() => packagesQuery.data?.content ?? [], [packagesQuery.data?.content])
   const totalPages = packagesQuery.data?.totalPages ?? 0
   const totalElements = packagesQuery.data?.totalElements ?? 0
   const hasFilters = hasPackageSearchFilters(search.filters)
   const chips = buildPackageFilterChips(search.appliedValues, cities, agencies)
   const displayedKey = `${search.page}:${packages.map((item) => item.id).join(',')}`
+
+  const destinationStats = useMemo(() => {
+    const grouped = new Map<string, { code: string; name: string; count: number; minPrice: number }>()
+    for (const item of packages) {
+      const code = item.destination.code
+      const existing = grouped.get(code)
+      if (existing) {
+        existing.count += 1
+        existing.minPrice = Math.min(existing.minPrice, item.price)
+      } else {
+        grouped.set(code, {
+          code,
+          name: item.destination.name,
+          count: 1,
+          minPrice: item.price,
+        })
+      }
+    }
+    return Array.from(grouped.values()).sort((a, b) => b.count - a.count || a.minPrice - b.minPrice)
+  }, [packages])
   // la key del listado solo cambia con resultados reales, no con los datos previos de placeholder
   const [resultsKey, setResultsKey] = useState(displayedKey)
   if (!packagesQuery.isPlaceholderData && resultsKey !== displayedKey) {
@@ -143,6 +164,22 @@ export function PackageList() {
         onClearAll={search.clear}
         onSubmit={search.submit}
       />
+
+      <ul className="trust-strip" aria-label="Garantías de compra">
+        <li>
+          <PlaneIcon size={14} aria-hidden="true" />
+          <span>Vuelo + hotel coordinados en una reserva</span>
+        </li>
+        <li>
+          <ShieldCheckIcon size={14} aria-hidden="true" />
+          <span>Precios finales en USD sin cargos ocultos</span>
+        </li>
+        <li>
+          <SparklesIcon size={14} aria-hidden="true" />
+          <span>Reseñas verificadas de viajeros reales</span>
+        </li>
+      </ul>
+
       <div className="catalog__toolbar">
         <div className="catalog__summary">
           <p className="catalog__count" aria-live="polite">
@@ -152,6 +189,9 @@ export function PackageList() {
                   {totalElements}
                 </strong>{' '}
                 {totalElements === 1 ? 'paquete encontrado' : 'paquetes encontrados'}
+                {packagesQuery.isFetching && !packagesQuery.isPending ? (
+                  <span className="catalog__updating"> · Actualizando…</span>
+                ) : null}
               </>
             ) : (
               'Buscando paquetes…'
@@ -253,6 +293,52 @@ export function PackageList() {
         </ul>
       )}
       <Pagination page={search.page} totalPages={totalPages} onPageChange={search.setPage} />
+
+      {!hasFilters && destinationStats.length >= 2 && !packagesQuery.isPending ? (
+        <section className="destinations-discovery" aria-label="Explorá por destino">
+          <header className="destinations-discovery__head">
+            <div>
+              <span className="destinations-discovery__eyebrow">Destinos activos</span>
+              <h2>Explorá según tu próximo destino</h2>
+            </div>
+            <p>Tarifas mínimas calculadas en tiempo real sobre los paquetes disponibles.</p>
+          </header>
+          <div className="destinations-discovery__grid">
+            {destinationStats.map((dest) => {
+              const photo = photosForCity(dest.code)[0]
+              return (
+                <button
+                  key={dest.code}
+                  type="button"
+                  className="destination-tile"
+                  onClick={() => {
+                    search.applyPatch({ destination: dest.code })
+                    if (typeof window.scrollTo === 'function') {
+                      window.scrollTo({ top: 0, behavior: 'smooth' })
+                    }
+                  }}
+                >
+                  <img
+                    className="destination-tile__img"
+                    src={photo}
+                    alt={`${dest.name} (${dest.code})`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="destination-tile__scrim" aria-hidden="true" />
+                  <div className="destination-tile__body">
+                    <span className="destination-tile__code">{dest.code}</span>
+                    <strong className="destination-tile__name">{dest.name}</strong>
+                    <span className="destination-tile__meta">
+                      {dest.count} {dest.count === 1 ? 'paquete' : 'paquetes'} · Desde USD {dest.minPrice}
+                    </span>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      ) : null}
     </section>
   )
 }

@@ -436,4 +436,53 @@ describe('PackageDetail page', () => {
     expect(screen.getByRole('heading', { name: 'París Romántico' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Cargando paquete')).not.toBeInTheDocument()
   })
+
+  it('filters reviews by score bucket and inserts quick prompt chips into the review comment', async () => {
+    const user = userEvent.setup()
+    mockedGetFavorites.mockResolvedValue([])
+    mockedHasPurchasedPackage.mockResolvedValue(true)
+    mockedCreateReview.mockResolvedValue({
+      id: 99,
+      buyerUsername: 'buyer',
+      packageId: 10,
+      score: 10,
+      comment: 'Excelente hotel',
+    })
+    mockedGetPackage.mockResolvedValue({
+      ...travelPackage,
+      averageScore: 7.5,
+      reviews: [
+        { id: 1, buyerUsername: 'ana', packageId: 10, score: 10, comment: 'Insuperable' },
+        { id: 2, buyerUsername: 'luis', packageId: 10, score: 5, comment: 'Podría mejorar' },
+      ],
+    })
+    renderDetail()
+
+    expect(await screen.findByText('Insuperable')).toBeInTheDocument()
+    expect(screen.getByText('Podría mejorar')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Excelente \(9-10\)/i }))
+    expect(screen.getByText('Insuperable')).toBeInTheDocument()
+    expect(screen.queryByText('Podría mejorar')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '+ Excelente hotel' }))
+    expect(screen.getByLabelText(/Comentario/i)).toHaveValue('Excelente hotel')
+
+    await user.click(screen.getByRole('radio', { name: '10' }))
+    await user.click(screen.getByRole('button', { name: 'Publicar reseña' }))
+    expect(mockedCreateReview).toHaveBeenCalledWith(10, 10, 'Excelente hotel')
+  })
+
+  it('prevents duplicate purchase submissions on rapid double click', async () => {
+    const user = userEvent.setup()
+    mockedGetFavorites.mockResolvedValue([])
+    mockedBuyPackage.mockReturnValue(new Promise(() => undefined))
+    renderDetail()
+
+    await user.click(await screen.findByRole('button', { name: 'Comprar' }))
+    const confirm = screen.getByRole('button', { name: 'Confirmar compra' })
+    await user.dblClick(confirm)
+
+    expect(mockedBuyPackage).toHaveBeenCalledTimes(1)
+  })
 })

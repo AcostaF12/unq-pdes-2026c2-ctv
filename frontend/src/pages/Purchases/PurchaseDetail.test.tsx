@@ -2,19 +2,23 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError, type AxiosResponse } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { PurchaseDetail } from './PurchaseDetail'
 import { AuthProvider } from '../../auth/AuthContext'
 import { getCurrentUser } from '../../api/auth'
 import { getPurchase, type PurchaseDetail as PurchaseDetailModel } from '../../api/purchases'
+import { createReview } from '../../api/reviews'
 import { persistSession } from '../../api/session'
 import { createTestQueryClient } from '../../test/queryClient'
 
 vi.mock('../../api/auth', () => ({ getCurrentUser: vi.fn() }))
 vi.mock('../../api/purchases', () => ({ getPurchase: vi.fn() }))
+vi.mock('../../api/reviews', () => ({ createReview: vi.fn() }))
 
 const mockedGetCurrentUser = vi.mocked(getCurrentUser)
 const mockedGetPurchase = vi.mocked(getPurchase)
+const mockedCreateReview = vi.mocked(createReview)
 
 const buyer = { id: 5, username: 'bruno', firstName: 'Bruno', lastName: 'Buyer', role: 'BUYER' }
 const agency = {
@@ -136,5 +140,31 @@ describe('PurchaseDetail', () => {
 
     expect(await screen.findByText('No encontramos esta compra')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Volver' })).toHaveAttribute('href', '/purchases')
+  })
+
+  it('allows submitting a review inline directly from purchase detail', async () => {
+    const user = userEvent.setup()
+    mockedGetPurchase
+      .mockResolvedValueOnce(purchase)
+      .mockResolvedValue({
+        ...purchase,
+        review: { id: 9, buyerUsername: 'bruno', packageId: 10, score: 10, comment: 'Gran viaje' },
+      })
+    mockedCreateReview.mockResolvedValue({
+      id: 9,
+      buyerUsername: 'bruno',
+      packageId: 10,
+      score: 10,
+      comment: 'Gran viaje',
+    })
+    renderDetail()
+
+    await user.click(await screen.findByRole('button', { name: 'Calificar ahora' }))
+    await user.click(screen.getByRole('radio', { name: '10' }))
+    await user.type(screen.getByLabelText(/Comentario/i), 'Gran viaje')
+    await user.click(screen.getByRole('button', { name: 'Publicar reseña' }))
+
+    expect(mockedCreateReview).toHaveBeenCalledWith(10, 10, 'Gran viaje')
+    expect(await screen.findByText('Gran viaje')).toBeInTheDocument()
   })
 })

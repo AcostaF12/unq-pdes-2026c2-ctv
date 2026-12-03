@@ -38,7 +38,7 @@
 }
 
 .login-card__footer a {
-  color: var(--color-ink);
+  color: var(--color-primary);
   font-weight: 700;
 }
 
@@ -56,5 +56,5 @@
 }
 
 .login-card__explore a:hover {
-  color: var(--color-brand-dark);
+  color: var(--color-primary);
 }

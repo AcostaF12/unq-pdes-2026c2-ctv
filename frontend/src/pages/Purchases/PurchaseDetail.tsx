@@ -1,8 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { getApiErrorMessage, isNotFoundError } from '../../api/errors'
 import type { Flight } from '../../api/packages'
 import { getPurchase } from '../../api/purchases'
+import { createReview } from '../../api/reviews'
 import { useAuth } from '../../auth/AuthContext'
 import { Button } from '../../components/Button/Button'
 import { CancelPurchase } from '../../components/CancelPurchase/CancelPurchase'
@@ -10,6 +12,9 @@ import { EmptyState } from '../../components/EmptyState/EmptyState'
 import { HotelPhoto } from '../../components/HotelPhoto/HotelPhoto'
 import { ListSkeleton } from '../../components/ListSkeleton/ListSkeleton'
 import { PurchaseStatusBadge } from '../../components/PurchaseStatusBadge/PurchaseStatusBadge'
+import { Rating } from '../../components/Rating/Rating'
+import { ReviewComposer } from '../../components/Reviews/ReviewComposer'
+import { useToast } from '../../components/Toast/ToastProvider'
 import {
   confirmationCode,
   flightNumber,
@@ -60,6 +65,9 @@ export function PurchaseDetail() {
   const purchaseId = Number(id)
   const invalidId = !Number.isInteger(purchaseId)
   const { isBuyer, isAdmin, user } = useAuth()
+  const queryClient = useQueryClient()
+  const toast = useToast()
+  const [composerOpen, setComposerOpen] = useState(false)
   const backPath = isAdmin ? '/admin/sales' : isBuyer ? '/purchases' : '/agency/sales'
   const backLabel = isBuyer ? '← Mis compras' : '← Ventas'
 
@@ -67,6 +75,21 @@ export function PurchaseDetail() {
     queryKey: queryKeys.purchases.detail(purchaseId),
     queryFn: () => getPurchase(purchaseId),
     enabled: !invalidId,
+  })
+
+  const reviewMutation = useMutation({
+    mutationFn: ({ packageId, score, comment }: { packageId: number; score: number; comment?: string }) =>
+      createReview(packageId, score, comment),
+    onSuccess: async (_created, variables) => {
+      setComposerOpen(false)
+      toast.show('Reseña publicada. ¡Gracias por contar tu experiencia!')
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.purchases.detail(purchaseId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.packages.detail(variables.packageId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.packages.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.favorites }),
+      ])
+    },
   })
 
   if (!invalidId && purchaseQuery.isPending) {
@@ -203,21 +226,53 @@ export function PurchaseDetail() {
         <section className="detail-card detail-card--review reveal" style={{ ['--i' as string]: 5 }}>
           <h2>Tu reseña</h2>
           {review ? (
-            <>
-              <p className="detail-card__strong">{review.score}/10</p>
-              {review.comment ? <p className="detail-card__comment">{review.comment}</p> : null}
-            </>
+            <div className="detail-card__review-published">
+              <div className="detail-card__review-head">
+                <p className="detail-card__strong">{review.score}/10</p>
+                <Rating score={review.score} size="md" />
+              </div>
+              {review.comment ? (
+                <p className="detail-card__comment">{review.comment}</p>
+              ) : (
+                <p className="catalog__muted">Sin comentario escrito.</p>
+              )}
+            </div>
           ) : cancelled ? (
             <p className="catalog__muted">Las compras canceladas no admiten reseña.</p>
           ) : (
             <>
-              <p className="catalog__muted">Todavía no calificaste este viaje.</p>
-              <Link
-                className="purchase-ticket__link purchase-ticket__link--ghost"
-                to={`/trips/${travelPackage.id}`}
-              >
-                Dejar reseña →
-              </Link>
+              <p className="catalog__muted">
+                Todavía no calificaste este viaje. Podés dejar tu reseña acá mismo o en la ficha del paquete.
+              </p>
+              {composerOpen ? (
+                <ReviewComposer
+                  compact
+                  isPending={reviewMutation.isPending}
+                  error={reviewMutation.isError ? reviewMutation.error : undefined}
+                  onCancel={() => {
+                    setComposerOpen(false)
+                    reviewMutation.reset()
+                  }}
+                  onSubmit={(score, comment) =>
+                    reviewMutation
+                      .mutateAsync({ packageId: travelPackage.id, score, comment })
+                      .catch(() => undefined)
+                  }
+                />
+              ) : (
+                <div className="detail-card__review-actions">
+                  <Button type="button" onClick={() => setComposerOpen(true)}>
+                    Calificar ahora
+                  </Button>
+                  <Link
+                    className="purchase-ticket__link purchase-ticket__link--ghost"
+                    to={`/trips/${travelPackage.id}`}
+                    viewTransition
+                  >
+                    Dejar reseña →
+                  </Link>
+                </div>
+              )}
             </>
           )}
         </section>
