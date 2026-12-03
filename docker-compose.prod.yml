@@ -49,24 +49,26 @@ services:
       - --storage.tsdb.retention.time=6h
       - --storage.tsdb.retention.size=64MB
 
+  # Under load the backend went past 128 MB of Metaspace and ExitOnOutOfMemoryError restarted it every
+  # ~30 s. 256 MB of Metaspace plus the 256 MB heap, threads and code cache need a 768m container.
   flights-service:
     <<: *app-security
     build: !reset null
     image: ghcr.io/acostaf12/ctv-flights-service:${CTV_IMAGE_TAG:?CTV_IMAGE_TAG must identify the tested release commit}
-    mem_limit: 512m
+    mem_limit: 768m
     environment:
       SPRING_PROFILES_ACTIVE: prod
       # This Compose overlay is used by the demo VM. Production defaults to seed disabled.
       SEED_ENABLED: ${SEED_ENABLED:-true}
       # One span in twenty. Enough to abrir una traza en la demo, y el stress no arma un span por compra.
       TRACING_SAMPLING_PROBABILITY: "0.05"
-      JAVA_TOOL_OPTIONS: -Duser.timezone=America/Argentina/Buenos_Aires -Xms128m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:+ExitOnOutOfMemoryError
+      JAVA_TOOL_OPTIONS: -Duser.timezone=America/Argentina/Buenos_Aires -Xms128m -Xmx256m -XX:MaxMetaspaceSize=256m -XX:+ExitOnOutOfMemoryError
 
   backend:
     <<: *app-security
     build: !reset null
     image: ghcr.io/acostaf12/ctv-backend:${CTV_IMAGE_TAG:?CTV_IMAGE_TAG must identify the tested release commit}
-    mem_limit: 512m
+    mem_limit: 768m
     environment:
       SPRING_PROFILES_ACTIVE: prod
       SEED_ENABLED: ${SEED_ENABLED:-true}
@@ -74,7 +76,7 @@ services:
       # Never fall back to the public development secret outside local runs.
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set (the deploy writes it to /opt/ctv/.env)}
       TRACING_SAMPLING_PROBABILITY: "0.05"
-      JAVA_TOOL_OPTIONS: -Duser.timezone=America/Argentina/Buenos_Aires -Xms128m -Xmx256m -XX:MaxMetaspaceSize=128m -XX:+ExitOnOutOfMemoryError
+      JAVA_TOOL_OPTIONS: -Duser.timezone=America/Argentina/Buenos_Aires -Xms128m -Xmx256m -XX:MaxMetaspaceSize=256m -XX:+ExitOnOutOfMemoryError
 
   frontend:
     <<: *app-security
